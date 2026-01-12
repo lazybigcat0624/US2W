@@ -1,0 +1,158 @@
+import { WCDATATYPE } from "./types";
+
+const WC_DATA: { [key: number]: WCDATATYPE} = {
+  1950: {
+    year: 1950,
+    venue: 'Brazil',
+    losses: [
+      'Group stage exit after unexpected defeat to USA',
+      'Tactical error: Underestimated opponents and lacked proper preparation',
+      'Failed to adapt to different playing conditions',
+    ],
+    pivots: [
+      'Changed formation after initial defeat',
+      'Attempted to adjust tactics mid-tournament',
+    ],
+    wins: [],
+  },
+  1954: {
+    year: 1954,
+    venue: 'Switzerland',
+    losses: [
+      'Quarter-final exit',
+      'Struggled with high-altitude conditions',
+    ],
+    pivots: [
+      'Modified training approach for altitude',
+    ],
+    wins: [],
+  },
+  1958: {
+    year: 1958,
+    venue: 'Sweden',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1962: {
+    year: 1962,
+    venue: 'Chile',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1966: {
+    year: 1966,
+    venue: 'England',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1970: {
+    year: 1970,
+    venue: 'Mexico',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1974: {
+    year: 1974,
+    venue: 'West Germany',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1978: {
+    year: 1978,
+    venue: 'Argentina',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1982: {
+    year: 1982,
+    venue: 'Spain',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1986: {
+    year: 1986,
+    venue: 'Mexico',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1990: {
+    year: 1990,
+    venue: 'Italy',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1994: {
+    year: 1994,
+    venue: 'USA',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  1998: {
+    year: 1998,
+    venue: 'France',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2002: {
+    year: 2002,
+    venue: 'Japan, South Korea',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2006: {
+    year: 2006,
+    venue: 'Germany',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2010: {
+    year: 2010,
+    venue: 'South Africa',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2014: {
+    year: 2014,
+    venue: 'Brazil',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2018: {
+    year: 2018,
+    venue: 'Russia',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2022: {
+    year: 2022,
+    venue: 'Qatar',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+  2026: {
+    year: 2026,
+    venue: 'USA, Mexico, Canada',
+    losses: [],
+    pivots: [],
+    wins: [],
+  },
+};
+
+export default WC_DATA;

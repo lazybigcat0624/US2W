@@ -1,10 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width < 375;
-const isTablet = width >= 768;
 
 interface ScoreboardProps {
   stats: {
@@ -16,41 +14,12 @@ interface ScoreboardProps {
 }
 
 export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
-  const router = useRouter();
-
-  const handleLossesPress = () => {
-    if (stats.losses > 0) {
-      router.push({
-        pathname: '/wc-detail',
-        params: selectedYear ? { year: selectedYear.toString() } : {},
-      });
-    }
-  };
-
-  const handlePivotsPress = () => {
-    if (stats.pivots > 0) {
-      router.push({
-        pathname: '/wc-detail',
-        params: selectedYear ? { year: selectedYear.toString() } : {},
-      });
-    }
-  };
-
-  const handleWinsPress = () => {
-    if (stats.wins > 0) {
-      router.push({
-        pathname: '/wc-detail',
-        params: selectedYear ? { year: selectedYear.toString() } : {},
-      });
-    }
-  };
-
   return (
-    <View style={styles.container}>
+    <>
       {/* First L - Cyan, Right-facing (Losses) */}
       <TouchableOpacity
         style={styles.counterContainer}
-        onPress={handleLossesPress}
+        // onPress={handleLossesPress}
         disabled={stats.losses === 0}
         activeOpacity={stats.losses > 0 ? 0.7 : 1}
       >
@@ -64,7 +33,7 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
       {/* Second L - Orange, Left-facing (Pivots) */}
       <TouchableOpacity
         style={styles.counterContainer}
-        onPress={handlePivotsPress}
+        // onPress={handlePivotsPress}
         disabled={stats.pivots === 0}
         activeOpacity={stats.pivots > 0 ? 0.7 : 1}
       >
@@ -78,7 +47,7 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
       {/* W - Yellow (Wins) */}
       <TouchableOpacity
         style={styles.counterContainer}
-        onPress={handleWinsPress}
+        // onPress={handleWinsPress}
         disabled={stats.wins === 0}
         activeOpacity={stats.wins > 0 ? 0.7 : 1}
       >
@@ -88,18 +57,11 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
           WC Wins/Successes
         </Text>
       </TouchableOpacity>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    flex: 1,
-    paddingVertical: isSmallScreen ? 5 : 8,
-  },
   counterContainer: {
     alignItems: 'center',
     flex: 1,
@@ -107,10 +69,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: isSmallScreen ? 2 : 5,
   },
   letter: {
-    fontSize: isSmallScreen ? 32 : isTablet ? 40 : 36,
+    fontSize: isSmallScreen ? 32 : 36,
     fontWeight: '600',
     marginBottom: isSmallScreen ? 4 : 6,
-    lineHeight: isSmallScreen ? 32 : isTablet ? 40 : 36,
+    lineHeight: isSmallScreen ? 32 : 36,
   },
   cyanL: {
     color: '#00FFFF', // Cyan
@@ -124,19 +86,19 @@ const styles = StyleSheet.create({
     color: '#FFFF00', // Yellow
   },
   counter: {
-    fontSize: isSmallScreen ? 18 : isTablet ? 28 : 24,
+    fontSize: isSmallScreen ? 18 : 24,
     fontWeight: 'bold',
     color: '#FFFFFF',
     marginBottom: isSmallScreen ? 3 : 5,
     minHeight: isSmallScreen ? 20 : 24,
   },
   label: {
-    fontSize: isSmallScreen ? 8 : isTablet ? 12 : 10,
+    fontSize: isSmallScreen ? 8 : 10,
     color: '#FFFFFF',
     textAlign: 'center',
     fontWeight: '600',
     paddingHorizontal: 2,
-    lineHeight: isSmallScreen ? 10 : isTablet ? 14 : 12,
+    lineHeight: isSmallScreen ? 10 : 12,
   },
 });
 
