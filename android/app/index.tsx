@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import WCGrid from '@/components/wcgrid';
 import Scoreboard from '@/components/scoreboard';
 import { WCDATASEARCHTYPE } from '@/constants/types';
-import WC_DATA from '@/constants/wcdata';
+import { WC_DATA } from '@/constants/wcdata';
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -30,7 +30,7 @@ export default function HomeScreen() {
 
   const searchWCData = (query: string): WCDATASEARCHTYPE => {
     const lowerQuery = query.toLowerCase().trim();
-    
+
     if (!lowerQuery) {
       return {
         losses: 0,
@@ -49,7 +49,7 @@ export default function HomeScreen() {
     const digitMatch = query.match(/\d+/);
     const hasDigits = digitMatch !== null;
     const digitString = digitMatch ? digitMatch[0] : '';
-    
+
     // Extract venue text (query without digits)
     const venueText = lowerQuery.replace(/\d+/g, '').trim();
 
@@ -60,7 +60,7 @@ export default function HomeScreen() {
         // Check if year contains the digit string (e.g., "198" matches 1982, 1986)
         if (yearString.includes(digitString)) {
           const matchedData = WC_DATA[year];
-          
+
           // If there's also venue text, verify it matches
           if (venueText) {
             const venueLower = matchedData.venue.toLowerCase();
@@ -120,7 +120,7 @@ export default function HomeScreen() {
     }
 
     const result = searchWCData(query);
-    
+
     // Update scoreboard with the sum of array sizes (lengths) from all matched WC boxes
     setScoreboardStats({
       losses: result.losses,
@@ -141,8 +141,8 @@ export default function HomeScreen() {
 
   return (
     <>
-      <StatusBar style="light" hidden={true} translucent={true} />
       <SafeAreaView edges={['top']} style={styles.container}>
+        <StatusBar style="light" hidden={true} translucent={true} />
         <View style={styles.header}>
           <Text style={styles.title}>3L2W</Text>
           <Text style={styles.subtitle}>Lions to Win</Text>
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     color: '#FFD700',
     fontWeight: '700',
     fontSize: isSmallScreen ? 32 : 40,
-  }, 
+  },
   subtitle: {
     color: '#FFFFFF',
     fontWeight: '700',

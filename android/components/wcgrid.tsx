@@ -1,5 +1,5 @@
 import { WCDATATYPE } from "@/constants/types";
-import WC_DATA from "@/constants/wcdata";
+import { WC_DATA } from "@/constants/wcdata";
 import { PLAN_COLORS } from "@/constants/constant";
 import { useRouter } from "expo-router";
 import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
