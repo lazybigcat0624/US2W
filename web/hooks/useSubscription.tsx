@@ -1,11 +1,8 @@
 'use client';
 
 import { SubscriptionContextType, SubscriptionTier } from "@/constants/types";
+import { getToken, authAPI, subscriptionAPI } from "@/lib/api";
 import React, { createContext, useContext, useEffect, useState } from "react";
-
-const SUBSCRIPTION_KEY = 'subscription_tier';
-const SUBSCRIPTION_EXPIRY_KEY = 'subscription_expiry';
-const USER_LOGGED_IN_KEY = 'user_logged_in';
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
@@ -28,9 +25,18 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const checkLoginStatus = async () => {
     try {
-      if (typeof window !== 'undefined') {
-        const loggedIn = localStorage.getItem(USER_LOGGED_IN_KEY);
-        setIsLoggedIn(loggedIn === 'true');
+      const token = getToken();
+      if (token) {
+        // Verify token is valid by checking user info
+        try {
+          await authAPI.getMe();
+          setIsLoggedIn(true);
+        } catch {
+          // Token is invalid
+          setIsLoggedIn(false);
+        }
+      } else {
+        setIsLoggedIn(false);
       }
     } catch (error) {
       console.error('Error checking login status:', error);
@@ -39,24 +45,16 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   };
 
   const login = async (email: string) => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(USER_LOGGED_IN_KEY, 'true');
-        setIsLoggedIn(true);
-        console.log(`User logged in: ${email}`);
-      }
-    } catch (error) {
-      console.error('Error logging in:', error);
-      throw error;
-    }
+    // This is called after successful auth, token is already stored
+    setIsLoggedIn(true);
+    await checkLoginStatus();
   };
 
   const logout = async () => {
     try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(USER_LOGGED_IN_KEY, 'false');
-        setIsLoggedIn(false);
-      }
+      await authAPI.logout();
+      setIsLoggedIn(false);
+      setSubscriptionTier('free');
     } catch (error) {
       console.error('Error logging out:', error);
     }
@@ -64,21 +62,15 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const checkSubscription = async () => {
     try {
-      if (typeof window !== 'undefined') {
-        const tier = localStorage.getItem(SUBSCRIPTION_KEY);
-        const expiry = localStorage.getItem(SUBSCRIPTION_EXPIRY_KEY);
-
-        if (tier && expiry) {
-          const expiryDate = new Date(expiry);
-          if (expiryDate > new Date()) {
-            setSubscriptionTier(tier as SubscriptionTier);
-            return;
-          }
-        }
-
+      const token = getToken();
+      if (!token) {
         setSubscriptionTier('free');
-        localStorage.setItem(SUBSCRIPTION_KEY, 'free');
+        return;
       }
+
+      // Fetch from API
+      const data = await subscriptionAPI.getSubscription();
+      setSubscriptionTier(data.subscriptionTier || 'free');
     } catch (error) {
       console.error('Error checking subscription:', error);
       setSubscriptionTier('free');
@@ -87,31 +79,16 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const subscribe = async (planId: string, isAnnual: boolean) => {
     try {
-      if (typeof window !== 'undefined') {
-        // For now, just store the subscription locally
-        // In production, this would call the payment service
-        const tier = planId as SubscriptionTier;
-
-        const expiryDate = new Date();
-        if (isAnnual) {
-          expiryDate.setFullYear(expiryDate.getFullYear() + 1);
-        } else {
-          expiryDate.setMonth(expiryDate.getMonth() + 1);
-        }
-
-        localStorage.setItem(SUBSCRIPTION_KEY, tier);
-        localStorage.setItem(SUBSCRIPTION_EXPIRY_KEY, expiryDate.toISOString());
-        
-        // Auto-login when subscribing
-        if (!isLoggedIn) {
-          localStorage.setItem(USER_LOGGED_IN_KEY, 'true');
-          setIsLoggedIn(true);
-        }
-
-        setSubscriptionTier(tier);
-
-        console.log(`Successfully subscribed to ${tier} plan (${isAnnual ? 'annual' : 'monthly'})`);
+      const token = getToken();
+      if (!token) {
+        throw new Error('Please login first');
       }
+
+      // Update via API
+      const data = await subscriptionAPI.updateSubscription(planId, isAnnual);
+      setSubscriptionTier(data.subscriptionTier);
+
+      console.log(`Successfully subscribed to ${planId} plan (${isAnnual ? 'annual' : 'monthly'})`);
     } catch (error) {
       console.error('Error subscribing:', error);
       throw error;

@@ -47,6 +47,11 @@ export default function SubscriptionPlans() {
   const handleSubscribe = async (planId: string, isAnnual: boolean) => {
     if (planId === 'free') return;
     
+    // Prevent repurchasing the exact same plan
+    if (subscriptionTier === planId) {
+      return;
+    }
+    
     setIsProcessing(`${planId}-${isAnnual ? 'annual' : 'monthly'}`);
     try {
       await subscribe(planId, isAnnual);

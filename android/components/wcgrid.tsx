@@ -1,8 +1,10 @@
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
 import { PLAN_COLORS } from "@/constants/constant";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { getSubscriptionTier, getRequiredTierForYear, hasAccess } from "../utils/subscription";
+import { useState, useCallback } from "react";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -21,12 +23,24 @@ interface WCGridProps {
 
 export default function WCGrid({ selectedYears = [], hasActiveSearch = false }: WCGridProps) {
   const router = useRouter();
+  const [subscriptionTier, setSubscriptionTier] = useState<'free' | 'basic' | 'standard' | 'premium'>('free');
+
+  // Refresh subscription tier when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      const loadSubscription = async () => {
+        const tier = await getSubscriptionTier();
+        setSubscriptionTier(tier);
+      };
+      loadSubscription();
+    }, [])
+  );
 
   const handleWCButtonPress = (year: number) => {
     router.push({
-      pathname: '/wc-detail',
+      pathname: '/(tabs)/wc-detail',
       params: { year: year.toString()}
-    })
+    } as any)
   }
 
   const getRequiredTierForYear = (year: number): 'free' | 'basic' | 'standard' | 'premium' => {
@@ -39,8 +53,9 @@ export default function WCGrid({ selectedYears = [], hasActiveSearch = false }: 
 
   const renderItem = ({ item }: { item: WCDATATYPE }) => {
     const is1966 = item.year === 1966;
-
     const requiredTier = getRequiredTierForYear(item.year);
+    // Check if user has access to this year
+    const userHasAccess = is1966 ? true : hasAccess(subscriptionTier, requiredTier);
     const planColor = PLAN_COLORS[requiredTier];
 
     return (
@@ -89,21 +104,21 @@ export default function WCGrid({ selectedYears = [], hasActiveSearch = false }: 
           ]}>
             {item.venue}
           </Text>
-          <View style={[
-            styles.planBadge,
-            !is1966 && {
-              backgroundColor: planColor.border,
-            },
-            is1966 && {
-              borderColor: 'transparent',
-            }
-          ]}>
-            <Text style={[
-              styles.planBadgeText,
+          {/* Plan badge - only show if user doesn't have access (locked) */}
+          {!userHasAccess && (
+            <View style={[
+              styles.planBadge,
+              {
+                backgroundColor: planColor.border,
+              }
             ]}>
-              {is1966 ? '🏆' : planNames[requiredTier]?.charAt(0)}
-            </Text>
-          </View>
+              <Text style={[
+                styles.planBadgeText,
+              ]}>
+                {is1966 ? '🏆' : planNames[requiredTier]?.charAt(0)}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
     )

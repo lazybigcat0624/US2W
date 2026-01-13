@@ -1,29 +1,74 @@
-// Using a simple in-memory storage for now
-// In production, this would use AsyncStorage or SecureStore
+import { getToken } from './api';
+import { subscriptionAPI } from './api';
+
+// Using in-memory storage for caching
 let subscriptionTier: SubscriptionTier = 'free';
 let subscriptionExpiry: string | null = null;
+let isLoggedIn: boolean = false;
 
 export type SubscriptionTier = 'free' | 'basic' | 'standard' | 'premium';
 
-export const getSubscriptionTier = (): SubscriptionTier => {
-  // Check if subscription is still valid
-  if (subscriptionExpiry) {
-    const expiryDate = new Date(subscriptionExpiry);
-    if (expiryDate > new Date()) {
-      return subscriptionTier;
-    } else {
-      // Expired, reset to free
-      subscriptionTier = 'free';
-      subscriptionExpiry = null;
-    }
-  }
-  return subscriptionTier;
+export const getIsLoggedIn = async (): Promise<boolean> => {
+  const token = await getToken();
+  isLoggedIn = token !== null;
+  return isLoggedIn;
 };
 
-export const setSubscriptionTier = (tier: SubscriptionTier, expiryDate?: Date) => {
-  subscriptionTier = tier;
-  if (expiryDate) {
-    subscriptionExpiry = expiryDate.toISOString();
+export const setIsLoggedIn = (loggedIn: boolean) => {
+  isLoggedIn = loggedIn;
+};
+
+export const getSubscriptionTier = async (): Promise<SubscriptionTier> => {
+  try {
+    const token = await getToken();
+    if (!token) {
+      return 'free';
+    }
+
+    // Fetch from API
+    const data = await subscriptionAPI.getSubscription();
+    subscriptionTier = data.subscriptionTier || 'free';
+    subscriptionExpiry = data.subscriptionExpiry || null;
+
+    // Check if subscription is still valid
+    if (subscriptionExpiry) {
+      const expiryDate = new Date(subscriptionExpiry);
+      if (expiryDate <= new Date()) {
+        // Expired, reset to free
+        subscriptionTier = 'free';
+        subscriptionExpiry = null;
+      }
+    }
+
+    return subscriptionTier;
+  } catch (error) {
+    console.error('Error getting subscription tier:', error);
+    return 'free';
+  }
+};
+
+export const setSubscriptionTier = async (tier: SubscriptionTier, expiryDate?: Date) => {
+  try {
+    const token = await getToken();
+    if (!token) {
+      throw new Error('Not authenticated');
+    }
+
+    // Update via API
+    const isAnnual = expiryDate ? 
+      (expiryDate.getTime() - new Date().getTime() > 365 * 24 * 60 * 60 * 1000 / 2) : 
+      false;
+    
+    await subscriptionAPI.updateSubscription(tier, isAnnual);
+    
+    // Update local cache
+    subscriptionTier = tier;
+    if (expiryDate) {
+      subscriptionExpiry = expiryDate.toISOString();
+    }
+  } catch (error) {
+    console.error('Error setting subscription tier:', error);
+    throw error;
   }
 };
 

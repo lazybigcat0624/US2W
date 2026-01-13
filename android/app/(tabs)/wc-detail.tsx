@@ -4,8 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useEffect } from "react";
-import { WC_DETAIL_DATA } from "../constants/wcdata";
-import { getSubscriptionTier, getRequiredTierForYear, hasAccess, SubscriptionTier } from "../utils/subscription";
+import { WC_DETAIL_DATA } from "../../constants/wcdata";
+import { getSubscriptionTier, getRequiredTierForYear, hasAccess, getIsLoggedIn, SubscriptionTier } from "../../utils/subscription";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -154,8 +154,11 @@ export default function WCDetailScreen() {
 
   useEffect(() => {
     // Check subscription on mount
-    const tier = getSubscriptionTier();
-    setSubscriptionTierState(tier);
+    const loadSubscription = async () => {
+      const tier = await getSubscriptionTier();
+      setSubscriptionTierState(tier);
+    };
+    loadSubscription();
   }, []);
 
   // Determine if user has access
@@ -165,10 +168,10 @@ export default function WCDetailScreen() {
 
   if (!yearNum || !detailData) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <StatusBar style="light" hidden={true} translucent={true} />
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
+          <TouchableOpacity onPress={() => router.push('/(tabs)' as any)} style={styles.backButton}>
             <Ionicons name="home-sharp" size={isSmallScreen ? 28 : 32} color="#FFFFFF" />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
@@ -261,9 +264,16 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
           </View>
           <TouchableOpacity
             style={styles.subscribeButton}
-            onPress={() => {
-              // Navigate to subscription page when implemented
-              // router.push('/subscription');
+            onPress={async () => {
+              // Check if user is logged in
+              const loggedIn = await getIsLoggedIn();
+              if (loggedIn) {
+                // Navigate to subscription tab
+                router.push('/(tabs)/subscription' as any);
+              } else {
+                // Navigate to signup tab
+                router.push('/(tabs)/signup' as any);
+              }
             }}
           >
             <Text style={styles.subscribeButtonText}>Subscribe to {planName}</Text>
@@ -311,12 +321,12 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="light" hidden={true} translucent={true} />
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
+        <TouchableOpacity onPress={() => router.push('/(tabs)' as any)} style={styles.backButton}>
           <Ionicons name="home-sharp" size={isSmallScreen ? 28 : 32} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
@@ -524,7 +534,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: 100, // Add padding to prevent overlap with tab bar
   },
   content: {
     flex: 1,
@@ -955,3 +965,4 @@ const styles = StyleSheet.create({
     color: '#FFD700',
   },
 })
+
