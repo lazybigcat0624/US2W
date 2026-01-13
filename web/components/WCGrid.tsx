@@ -18,6 +18,7 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
   const gridRef = useRef<HTMLDivElement>(null);
   const [showSignUpModal, setShowSignUpModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [clickedYear, setClickedYear] = useState<number | null>(null);
 
   // Scroll to selected year or 1966 on mount/update
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
     if (isAccessible) {
       router.push(`/wc-detail?year=${year}`);
     } else {
+      setClickedYear(year);
       setShowSignUpModal(true);
     }
   };
@@ -42,8 +44,15 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
   const handleSubscribe = async (isAnnual: boolean) => {
     setIsProcessing(true);
     try {
-      await subscribe('basic', isAnnual);
+      // Determine which plan to subscribe to based on the clicked year
+      if (clickedYear) {
+        const requiredTier = getRequiredTierForYear(clickedYear);
+        await subscribe(requiredTier, isAnnual);
+      } else {
+        await subscribe('basic', isAnnual);
+      }
       setShowSignUpModal(false);
+      setClickedYear(null);
     } catch (error) {
       console.error('Error subscribing:', error);
     } finally {
@@ -126,11 +135,11 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
                 {is1966 && ' 🏆'}
               </span>
               
-              {/* Plan indicator badge */}
-              {!is1966 && (
+              {/* Plan indicator badge - only show if locked (user doesn't have access) */}
+              {!is1966 && isLocked && (
                 <div
                   className="absolute top-1 right-1 rounded-full w-5 h-5 flex items-center justify-center border-2 border-white shadow-md"
-                  style={{ backgroundColor: isLocked ? planColor.badge : planColor.border, opacity: !isLocked ? 0.6 : 1 }}
+                  style={{ backgroundColor: planColor.badge }}
                 >
                   <span className="text-xs font-bold text-white">
                     {planNames[requiredTier]?.charAt(0) || requiredTier.charAt(0).toUpperCase()}
@@ -162,7 +171,10 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
       </div>
       <SignUpModal
         visible={showSignUpModal}
-        onClose={() => setShowSignUpModal(false)}
+        onClose={() => {
+          setShowSignUpModal(false);
+          setClickedYear(null);
+        }}
         onSubscribe={handleSubscribe}
         isProcessing={isProcessing}
       />
