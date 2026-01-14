@@ -1,17 +1,18 @@
 {
   "expo": {
-    "name": "android",
-    "slug": "android",
+    "name": "3L2W",
+    "slug": "3l2w-mobile-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "android",
+    "scheme": "3l2w-mobile-app",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.imur.l2w3",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -43,6 +44,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "f117a91f-0822-4a39-a84c-7f71708eedf7"
+      }
     }
   }
 }

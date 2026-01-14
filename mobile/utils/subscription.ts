@@ -2,6 +2,7 @@
 // In production, this would use AsyncStorage or SecureStore
 let subscriptionTier: SubscriptionTier = 'free';
 let subscriptionExpiry: string | null = null;
+let isLoggedIn: boolean = false;
 
 export type SubscriptionTier = 'free' | 'basic' | 'standard' | 'premium';
 
@@ -40,4 +41,21 @@ export const hasAccess = (userTier: SubscriptionTier, requiredTier: Subscription
   const userIndex = tierOrder.indexOf(userTier);
   const requiredIndex = tierOrder.indexOf(requiredTier);
   return userIndex >= requiredIndex;
+};
+
+// Login state management
+export const setIsLoggedIn = (loggedIn: boolean): void => {
+  isLoggedIn = loggedIn;
+};
+
+export const getIsLoggedIn = async (): Promise<boolean> => {
+  return isLoggedIn;
+};
+
+// Login function (simple implementation - in production, use authAPI)
+export const login = async (email: string): Promise<void> => {
+  // Simple login implementation
+  // In production, you would use authAPI.login here
+  isLoggedIn = true;
+  return Promise.resolve();
 };
