@@ -28,9 +28,14 @@ export default function WCGrid({ selectedYears = [], hasActiveSearch = false }: 
   // Refresh subscription tier when screen comes into focus
   useFocusEffect(
     useCallback(() => {
-      const loadSubscription = async () => {
-        const tier = await getSubscriptionTier();
-        setSubscriptionTier(tier);
+      const loadSubscription = () => {
+        try {
+          const tier = getSubscriptionTier();
+          setSubscriptionTier(tier);
+        } catch (error) {
+          console.error('Error loading subscription tier:', error);
+          setSubscriptionTier('free');
+        }
       };
       loadSubscription();
     }, [])

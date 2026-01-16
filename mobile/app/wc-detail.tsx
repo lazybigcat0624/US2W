@@ -154,8 +154,13 @@ export default function WCDetailScreen() {
 
   useEffect(() => {
     // Check subscription on mount
-    const tier = getSubscriptionTier();
-    setSubscriptionTierState(tier);
+    try {
+      const tier = getSubscriptionTier();
+      setSubscriptionTierState(tier);
+    } catch (error) {
+      console.error('Error loading subscription tier:', error);
+      setSubscriptionTierState('free');
+    }
   }, []);
 
   // Determine if user has access

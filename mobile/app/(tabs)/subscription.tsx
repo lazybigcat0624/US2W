@@ -47,9 +47,14 @@ export default function SubscriptionTabScreen() {
   // Refresh subscription tier when screen comes into focus
   useFocusEffect(
     useCallback(() => {
-      const loadSubscription = async () => {
-        const tier = await getSubscriptionTier();
-        setSubscriptionTierState(tier);
+      const loadSubscription = () => {
+        try {
+          const tier = getSubscriptionTier();
+          setSubscriptionTierState(tier);
+        } catch (error) {
+          console.error('Error loading subscription tier:', error);
+          setSubscriptionTierState('free');
+        }
       };
       loadSubscription();
     }, [])

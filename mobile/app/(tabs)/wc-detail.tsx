@@ -154,9 +154,14 @@ export default function WCDetailScreen() {
 
   useEffect(() => {
     // Check subscription on mount
-    const loadSubscription = async () => {
-      const tier = await getSubscriptionTier();
-      setSubscriptionTierState(tier);
+    const loadSubscription = () => {
+      try {
+        const tier = getSubscriptionTier();
+        setSubscriptionTierState(tier);
+      } catch (error) {
+        console.error('Error loading subscription tier:', error);
+        setSubscriptionTierState('free');
+      }
     };
     loadSubscription();
   }, []);
