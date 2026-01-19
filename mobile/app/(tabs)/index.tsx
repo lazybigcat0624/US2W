@@ -140,34 +140,32 @@ export default function HomeScreen() {
   };
 
   return (
-    <>
-      <SafeAreaView edges={['top']} style={styles.container}>
-        <StatusBar style="light" hidden={true} translucent={true} />
-        <View style={styles.header}>
-          <Text style={styles.title}>3L2W</Text>
-          <Text style={styles.subtitle}>Lions to Win</Text>
-        </View>
-        <View style={styles.wccontainer}>
-          <WCGrid selectedYears={selectedYears} hasActiveSearch={searchQuery.trim().length > 0} />
-        </View>
-        <View style={styles.scoreboardSection}>
-          <Scoreboard stats={scoreboardStats} selectedYear={selectedYears.length === 1 ? selectedYears[0] : null} />
-        </View>
-        <View style={styles.searchSection}>
-          <TextInput
-            style={styles.searchBar}
-            placeholder="Search (1950, Brazil, Brazil 1950)"
-            placeholderTextColor="#888"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onSubmitEditing={handleSearch}
-          />
-          <TouchableOpacity style={styles.goButton} onPress={handleSearch}>
-            <Text style={styles.goButtonText}>GO</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    </>
+    <SafeAreaView edges={[]} style={styles.container}>
+      <StatusBar style="light" hidden={true} translucent={true} />
+      <View style={styles.header}>
+        <Text style={styles.title}>3L2W</Text>
+        <Text style={styles.subtitle}>Lions to Win</Text>
+      </View>
+      <View style={styles.wccontainer}>
+        <WCGrid selectedYears={selectedYears} hasActiveSearch={searchQuery.trim().length > 0} />
+      </View>
+      <View style={styles.scoreboardSection}>
+        <Scoreboard stats={scoreboardStats} selectedYear={selectedYears.length === 1 ? selectedYears[0] : null} />
+      </View>
+      <View style={styles.searchSection}>
+        <TextInput
+          style={styles.searchBar}
+          placeholder="Search (1950, Brazil, Brazil 1950)"
+          placeholderTextColor="#888"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={handleSearch}
+        />
+        <TouchableOpacity style={styles.goButton} onPress={handleSearch}>
+          <Text style={styles.goButtonText}>GO</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   )
 }
 

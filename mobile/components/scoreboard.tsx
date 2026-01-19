@@ -23,7 +23,9 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
         disabled={stats.losses === 0}
         activeOpacity={stats.losses > 0 ? 0.7 : 1}
       >
-        <Text style={[styles.letter, styles.cyanL]}>L</Text>
+        <View style={styles.letterBox}>
+          <Text style={[styles.letter, styles.cyanL]}>L</Text>
+        </View>
         <Text style={styles.counter}>{stats.losses}</Text>
         <Text style={styles.label} numberOfLines={2}>
           WC Losses/Failures
@@ -37,7 +39,9 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
         disabled={stats.pivots === 0}
         activeOpacity={stats.pivots > 0 ? 0.7 : 1}
       >
-        <Text style={[styles.letter, styles.orangeL]}>L</Text>
+        <View style={styles.letterBox}>
+          <Text style={[styles.letter, styles.orangeL]}>L</Text>
+        </View>
         <Text style={styles.counter}>{stats.pivots}</Text>
         <Text style={styles.label} numberOfLines={2}>
           WC Iterations/Pivots
@@ -51,7 +55,9 @@ export default function Scoreboard({ stats, selectedYear }: ScoreboardProps) {
         disabled={stats.wins === 0}
         activeOpacity={stats.wins > 0 ? 0.7 : 1}
       >
-        <Text style={[styles.letter, styles.yellowW]}>W</Text>
+        <View style={styles.letterBox}>
+          <Text style={[styles.letter, styles.yellowW]}>W</Text>
+        </View>
         <Text style={styles.counter}>{stats.wins}</Text>
         <Text style={styles.label} numberOfLines={2}>
           WC Wins/Successes
@@ -68,10 +74,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: isSmallScreen ? 2 : 5,
   },
+  letterBox: {
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 4,
+    paddingHorizontal: isSmallScreen ? 8 : 10,
+    paddingVertical: isSmallScreen ? 4 : 6,
+    marginBottom: isSmallScreen ? 12 : 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: isSmallScreen ? 40 : 48,
+    minHeight: isSmallScreen ? 40 : 48,
+  },
   letter: {
     fontSize: isSmallScreen ? 32 : 36,
     fontWeight: '600',
-    marginBottom: isSmallScreen ? 4 : 6,
     lineHeight: isSmallScreen ? 32 : 36,
   },
   cyanL: {
