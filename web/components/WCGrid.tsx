@@ -1,6 +1,6 @@
 'use client';
 
-import { WC_YEARS, getRequiredTierForYear, getWCData } from '@/constants/wcData';
+import { WC_YEARS, getRequiredTierForYear, getWCData, WC_DATA } from '@/constants/wcData';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
@@ -8,10 +8,19 @@ import SignUpModal from './SignUpModal';
 
 interface WCButtonGridProps {
   subscriptionTier?: string;
-  selectedYear?: number | null;
+  selectedYears?: number[];
+  hasActiveSearch?: boolean;
 }
 
-export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear }: WCButtonGridProps) {
+// Helper function to check if user has access (matches mobile logic)
+const hasAccess = (userTier: string, requiredTier: string): boolean => {
+  const tierOrder = ['free', 'basic', 'standard', 'premium'];
+  const userIndex = tierOrder.indexOf(userTier);
+  const requiredIndex = tierOrder.indexOf(requiredTier);
+  return userIndex >= requiredIndex;
+};
+
+export default function WCButtonGrid({ subscriptionTier: propTier, selectedYears = [], hasActiveSearch = false }: WCButtonGridProps) {
   const router = useRouter();
   const { subscribe, subscriptionTier: hookTier } = useSubscription();
   const subscriptionTier = propTier || hookTier;
@@ -20,9 +29,9 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
   const [isProcessing, setIsProcessing] = useState(false);
   const [clickedYear, setClickedYear] = useState<number | null>(null);
 
-  // Scroll to selected year or 1966 on mount/update
+  // Scroll to first selected year or 1966 on mount/update
   useEffect(() => {
-    const yearToScroll = selectedYear || 1966;
+    const yearToScroll = selectedYears.length > 0 ? selectedYears[0] : 1966;
     const index = WC_YEARS.indexOf(yearToScroll);
     if (index >= 0 && gridRef.current) {
       const buttonElement = gridRef.current.querySelector(`[data-year="${yearToScroll}"]`);
@@ -30,7 +39,7 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
         buttonElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
-  }, [selectedYear]);
+  }, [selectedYears]);
 
   const handleWCButtonPress = (year: number, isAccessible: boolean) => {
     if (isAccessible) {
@@ -60,22 +69,17 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
     }
   };
 
-  const getAccessibleYears = () => {
-    switch (subscriptionTier) {
-      case 'free':
-        return [1966];
-      case 'basic':
-        return WC_YEARS.filter(y => y >= 1950 && y <= 1982);
-      case 'standard':
-        return WC_YEARS.filter(y => y >= 1986 && y <= 2006);
-      case 'premium':
-        return WC_YEARS.filter(y => y >= 2010 && y <= 2026);
-      default:
-        return [1966];
-    }
-  };
-
-  const accessibleYears = getAccessibleYears();
+  // Filter data based on search state (matches mobile logic):
+  // - If there are selected years, show only those
+  // - If there's an active search but no matches, show nothing
+  // - If there's no active search, show all
+  const displayData = selectedYears.length > 0
+    ? selectedYears
+        .map(year => WC_DATA[year])
+        .filter(Boolean)
+    : hasActiveSearch
+    ? [] // Active search with no results - show nothing
+    : Object.values(WC_DATA); // No search - show all
 
   // Plan colors
   const planColors: { [key: string]: { border: string; bg: string; badge: string } } = {
@@ -95,75 +99,61 @@ export default function WCButtonGrid({ subscriptionTier: propTier, selectedYear 
   return (
     <div className="flex-1 bg-white p-2 overflow-auto" ref={gridRef}>
       <div className="grid grid-cols-3 gap-2 p-2">
-        {WC_YEARS.map((year) => {
-          const isAccessible = accessibleYears.includes(year);
-          const isLocked = !isAccessible;
+        {displayData.map((item) => {
+          const year = item.year;
           const is1966 = year === 1966;
-          const isSelected = selectedYear === year;
-          const wcData = getWCData(year, subscriptionTier);
-          const host = wcData?.venue || '';
           const requiredTier = getRequiredTierForYear(year);
+          // Check if user has access to this year
+          const userHasAccess = is1966 ? true : hasAccess(subscriptionTier, requiredTier);
           const planColor = planColors[requiredTier] || planColors['premium'];
           
           return (
             <button
               key={year}
               data-year={year}
-              onClick={() => handleWCButtonPress(year, isAccessible)}
+              onClick={() => handleWCButtonPress(year, userHasAccess)}
               className={`
-                w-full h-24 rounded-md justify-center items-center relative overflow-hidden
-                ${isLocked ? 'bg-gray-50 border-2.5' : 'bg-black border-1.5'}
+                w-full aspect-square rounded-md justify-center items-center relative overflow-hidden
+                ${!userHasAccess ? 'bg-gray-50 border-2.5' : 'bg-black border-1.5'}
                 ${is1966 ? 'bg-yellow-400 border-2 border-orange-500' : ''}
-                ${isSelected && !is1966 ? 'bg-blue-600 border-3 border-cyan-400' : ''}
-                ${!isLocked && !is1966 && !isSelected ? 'border-white opacity-90' : ''}
-                ${isLocked ? 'cursor-pointer hover:opacity-80' : 'cursor-pointer hover:opacity-90'}
+                ${!userHasAccess && !is1966 ? 'cursor-pointer hover:opacity-80' : 'cursor-pointer hover:opacity-90'}
                 transition-all
               `}
               style={{
-                borderColor: isLocked ? planColor.border : (is1966 ? '#FFA500' : (isSelected ? '#00BFFF' : '#FFFFFF')),
-                backgroundColor: isLocked ? planColor.bg : (is1966 ? '#FFD700' : (isSelected ? '#4169E1' : '#000000')),
-                boxShadow: isLocked ? `0 2px 4px ${planColor.border}40` : 'none',
+                borderColor: !userHasAccess ? planColor.border : (is1966 ? '#FFA500' : '#FFFFFF'),
+                backgroundColor: !userHasAccess ? planColor.bg : (is1966 ? '#FFD700' : '#000000'),
+                boxShadow: !userHasAccess ? `0 2px 4px ${planColor.border}40` : 'none',
               }}
             >
               <span className={`
                 text-sm font-bold text-center
-                ${isLocked ? 'text-gray-500 text-xs' : 'text-white'}
+                ${!userHasAccess ? 'text-gray-500 text-xs' : 'text-white'}
                 ${is1966 ? 'text-black text-base' : ''}
-              `} style={{ color: isLocked ? planColor.border : undefined }}>
+              `} style={{ color: !userHasAccess ? planColor.border : undefined }}>
                 {year}
-                {isLocked && ' 🔒'}
-                {is1966 && ' 🏆'}
               </span>
               
-              {/* Plan indicator badge - only show if locked (user doesn't have access) */}
-              {!is1966 && isLocked && (
+              <span className={`
+                text-xs text-center mt-1 font-medium
+                ${!userHasAccess ? 'text-gray-600 text-xs' : 'text-white'}
+                ${is1966 ? 'text-black font-semibold' : ''}
+              `} style={{ color: !userHasAccess ? planColor.border : undefined, opacity: !userHasAccess ? 0.8 : 1 }}>
+                {item.venue}
+              </span>
+              
+              {/* Plan badge - only show if user doesn't have access (locked) */}
+              {!userHasAccess && (
                 <div
-                  className="absolute top-1 right-1 rounded-full w-5 h-5 flex items-center justify-center border-2 border-white shadow-md"
-                  style={{ backgroundColor: planColor.badge }}
+                  className="absolute top-0 right-0 rounded-full w-6 h-6 flex items-center justify-center border-2 border-white shadow-md"
+                  style={{ 
+                    backgroundColor: planColor.border,
+                    transform: 'translate(25%, -25%)'
+                  }}
                 >
                   <span className="text-xs font-bold text-white">
-                    {planNames[requiredTier]?.charAt(0) || requiredTier.charAt(0).toUpperCase()}
+                    {is1966 ? '🏆' : planNames[requiredTier]?.charAt(0) || requiredTier.charAt(0).toUpperCase()}
                   </span>
                 </div>
-              )}
-              
-              {/* Plan label for locked boxes */}
-              {isLocked && !is1966 && (
-                <div className="absolute bottom-0.5 left-0 right-0 flex items-center justify-center">
-                  <span className="text-xs font-bold uppercase tracking-wide" style={{ color: planColor.border }}>
-                    {planNames[requiredTier] || requiredTier}
-                  </span>
-                </div>
-              )}
-              
-              {host && (
-                <span className={`
-                  text-xs text-center mt-1 font-medium
-                  ${isLocked ? 'text-gray-600 text-xs' : 'text-white'}
-                  ${is1966 ? 'text-black font-semibold' : ''}
-                `} style={{ color: isLocked ? planColor.border : undefined, opacity: isLocked ? 0.8 : 1 }}>
-                  {host}
-                </span>
               )}
             </button>
           );

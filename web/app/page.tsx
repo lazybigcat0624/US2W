@@ -2,58 +2,138 @@
 
 import Scoreboard from '@/components/Scoreboard';
 import WCGrid from '@/components/WCGrid';
-import { searchWCData } from '@/constants/wcData';
+import { WC_DATA } from '@/constants/wcData';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
+type WCDATASEARCHTYPE = {
+  losses: number;
+  pivots: number;
+  wins: number;
+  matchedYears: number[];
+};
 
 export default function HomeScreen() {
   const router = useRouter();
   const { subscriptionTier } = useSubscription();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedYears, setSelectedYears] = useState<number[]>([]);
   const [scoreboardStats, setScoreboardStats] = useState({
     losses: 0,
     pivots: 0,
     wins: 0,
   });
 
-  const handleSearch = () => {
-    if (!searchQuery.trim()) {
-      setSelectedYear(null);
+  const searchWCData = (query: string): WCDATASEARCHTYPE => {
+    const lowerQuery = query.toLowerCase().trim();
+
+    if (!lowerQuery) {
+      return {
+        losses: 0,
+        pivots: 0,
+        wins: 0,
+        matchedYears: [],
+      };
+    }
+
+    const matchedYears: number[] = [];
+    let totalLosses = 0;
+    let totalPivots = 0;
+    let totalWins = 0;
+
+    // Extract any digits from query (for partial year matches like "198" matching 1982, 1986)
+    const digitMatch = query.match(/\d+/);
+    const hasDigits = digitMatch !== null;
+    const digitString = digitMatch ? digitMatch[0] : '';
+
+    // Extract venue text (query without digits)
+    const venueText = lowerQuery.replace(/\d+/g, '').trim();
+
+    // If query contains digits, search for years containing those digits
+    if (hasDigits) {
+      for (const year of Object.keys(WC_DATA).map(Number)) {
+        const yearString = year.toString();
+        // Check if year contains the digit string (e.g., "198" matches 1982, 1986)
+        if (yearString.includes(digitString)) {
+          const matchedData = WC_DATA[year];
+
+          // If there's also venue text, verify it matches
+          if (venueText) {
+            const venueLower = matchedData.venue.toLowerCase();
+            if (venueLower.includes(venueText)) {
+              // Both year and venue match
+              if (!matchedYears.includes(year)) {
+                matchedYears.push(year);
+                totalLosses += matchedData.losses.length;
+                totalPivots += matchedData.pivots.length;
+                totalWins += matchedData.wins.length;
+              }
+            }
+          } else {
+            // Only year digits provided, add match
+            if (!matchedYears.includes(year)) {
+              matchedYears.push(year);
+              totalLosses += matchedData.losses.length;
+              totalPivots += matchedData.pivots.length;
+              totalWins += matchedData.wins.length;
+            }
+          }
+        }
+      }
+    }
+
+    // If no year matches found or query doesn't contain digits, search by venue
+    if (matchedYears.length === 0 || !hasDigits) {
+      for (const data of Object.values(WC_DATA)) {
+        const venueLower = data.venue.toLowerCase();
+        // Check if venue contains the query (or venue text if digits were present)
+        const searchText = venueText || lowerQuery;
+        if (venueLower.includes(searchText)) {
+          // Avoid duplicates if year was already matched
+          if (!matchedYears.includes(data.year)) {
+            matchedYears.push(data.year);
+            totalLosses += data.losses.length;
+            totalPivots += data.pivots.length;
+            totalWins += data.wins.length;
+          }
+        }
+      }
+    }
+
+    return {
+      losses: totalLosses,
+      pivots: totalPivots,
+      wins: totalWins,
+      matchedYears: matchedYears,
+    };
+  };
+
+  const performSearch = (query: string) => {
+    if (!query.trim()) {
+      setSelectedYears([]);
       setScoreboardStats({ losses: 0, pivots: 0, wins: 0 });
       return;
     }
 
-    const result = searchWCData(searchQuery, subscriptionTier);
-    
-    // Check if upgrade is required
-    if (result.requiresUpgrade && result.matchedYear) {
-      const tierName = result.requiredTier 
-        ? result.requiredTier.charAt(0).toUpperCase() + result.requiredTier.slice(1)
-        : 'Basic';
-      
-      const confirmed = window.confirm(
-        `Access to the ${result.matchedYear} World Cup requires a ${tierName} plan or higher. Would you like to view subscription plans?`
-      );
-      
-      if (confirmed) {
-        router.push('/subscription');
-        setSelectedYear(null);
-        setScoreboardStats({ losses: 0, pivots: 0, wins: 0 });
-      } else {
-        setSelectedYear(null);
-        setScoreboardStats({ losses: 0, pivots: 0, wins: 0 });
-      }
-      return;
-    }
+    const result = searchWCData(query);
 
+    // Update scoreboard with the sum of array sizes (lengths) from all matched WC boxes
     setScoreboardStats({
       losses: result.losses,
       pivots: result.pivots,
       wins: result.wins,
     });
-    setSelectedYear(result.matchedYear || null);
+    setSelectedYears(result.matchedYears);
+  };
+
+  // Real-time search - updates whenever search query changes
+  useEffect(() => {
+    performSearch(searchQuery);
+  }, [searchQuery]);
+
+  const handleSearch = () => {
+    performSearch(searchQuery);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -74,12 +154,12 @@ export default function HomeScreen() {
 
       {/* Viewing Section */}
       <div className="flex-1 min-h-[250px] bg-white p-2.5 overflow-hidden">
-        <WCGrid subscriptionTier={subscriptionTier} selectedYear={selectedYear} />
+        <WCGrid subscriptionTier={subscriptionTier} selectedYears={selectedYears} hasActiveSearch={searchQuery.trim().length > 0} />
       </div>
 
       {/* Scoreboard Section */}
       <div className="bg-blue-700 flex justify-center px-4">
-        <Scoreboard stats={scoreboardStats} selectedYear={selectedYear} />
+        <Scoreboard stats={scoreboardStats} selectedYear={selectedYears.length === 1 ? selectedYears[0] : null} />
       </div>
 
       {/* Search Section */}
