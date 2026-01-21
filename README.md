@@ -1,56 +1,50 @@
-# 3L2W Project
+# Welcome to your Expo app 👋
 
-This is a monorepo containing both mobile and web versions of the 3L2W application.
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## Project Structure
+## Get started
 
-```
-.
-├── mobile/          # React Native mobile app (Expo)
-├── web/             # Next.js web application
-└── README.md        # This file
-```
+1. Install dependencies
 
-## Mobile App
+   ```bash
+   npm install
+   ```
 
-The mobile directory contains a React Native application built with Expo.
+2. Start the app
 
-### Getting Started
+   ```bash
+   npx expo start
+   ```
 
-```bash
-cd mobile
-npm install
-npm start
-```
+In the output, you'll find options to open the app in a
 
-For more information, see [mobile/README.md](./mobile/README.md)
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-## Web App
+You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-The web directory contains a Next.js application with Tailwind CSS and shadcn UI.
+## Get a fresh project
 
-### Getting Started
+When you're ready, run:
 
 ```bash
-cd web
-npm install
-npm run dev
+npm run reset-project
 ```
 
-For more information, see [web/README.md](./web/README.md)
+This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
-## Development
+## Learn more
 
-Each directory (`mobile/` and `web/`) is an independent project with its own:
-- `package.json` and dependencies
-- `.gitignore` file
-- Configuration files
+To learn more about developing your project with Expo, look at the following resources:
 
-You can work on them independently or simultaneously.
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-## Git Setup
+## Join the community
 
-This repository uses:
-- Root-level `.gitignore` for common files (IDE, OS files, etc.)
-- Directory-specific `.gitignore` files in `mobile/` and `web/` for project-specific ignores
+Join our community of developers creating universal apps.
 
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
