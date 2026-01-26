@@ -3,9 +3,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useState, useEffect } from "react";
-import { WC_DETAIL_DATA } from "../constants/wcdata";
-import { getSubscriptionTier, getRequiredTierForYear, hasAccess, SubscriptionTier } from "../utils/subscription";
+import { WC_DATA } from "../constants/wcdata";
+import { getSubscriptionTier, getRequiredTierForYear, hasAccess, getIsLoggedIn, SubscriptionTier } from "../utils/subscription";
+import Scoreboard from "../components/scoreboard";
+import SubscribeModal from "../components/SubscribeModal";
+import SignUpModal from "../components/SignUpModal";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -149,18 +153,23 @@ export default function WCDetailScreen() {
   const { year } = useLocalSearchParams();
   const router = useRouter();
   const yearNum = year ? parseInt(year.toString()) : null;
-  const detailData = yearNum ? WC_DETAIL_DATA[yearNum] : null;
+  const detailData = yearNum ? WC_DATA[yearNum] : null;
   const [subscriptionTier, setSubscriptionTierState] = useState<SubscriptionTier>('free');
+  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+  const [showSignupModal, setShowSignupModal] = useState(false);
 
   useEffect(() => {
     // Check subscription on mount
-    try {
-      const tier = getSubscriptionTier();
-      setSubscriptionTierState(tier);
-    } catch (error) {
-      console.error('Error loading subscription tier:', error);
-      setSubscriptionTierState('free');
-    }
+    const loadSubscription = () => {
+      try {
+        const tier = getSubscriptionTier();
+        setSubscriptionTierState(tier);
+      } catch (error) {
+        console.error('Error loading subscription tier:', error);
+        setSubscriptionTierState('free');
+      }
+    };
+    loadSubscription();
   }, []);
 
   // Determine if user has access
@@ -170,10 +179,10 @@ export default function WCDetailScreen() {
 
   if (!yearNum || !detailData) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <StatusBar style="light" hidden={true} translucent={true} />
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
+          <TouchableOpacity onPress={() => router.push('/' as any)} style={styles.backButton}>
             <Ionicons name="home-sharp" size={isSmallScreen ? 28 : 32} color="#FFFFFF" />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
@@ -266,9 +275,16 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
           </View>
           <TouchableOpacity
             style={styles.subscribeButton}
-            onPress={() => {
-              // Navigate to subscription page when implemented
-              // router.push('/subscription');
+            onPress={async () => {
+              // Check if user is logged in
+              const loggedIn = await getIsLoggedIn();
+              if (loggedIn) {
+                // Open subscription modal
+                setShowSubscribeModal(true);
+              } else {
+                // Open signup modal
+                setShowSignupModal(true);
+              }
             }}
           >
             <Text style={styles.subscribeButtonText}>Subscribe to {planName}</Text>
@@ -316,22 +332,26 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <StatusBar style="light" hidden={true} translucent={true} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push('/')} style={styles.backButton}>
-          <Ionicons name="home-sharp" size={isSmallScreen ? 28 : 32} color="#FFFFFF" />
-        </TouchableOpacity>
-        <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>{yearNum} World Cup</Text>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.push('/' as any)} style={styles.backButton}>
+            <Image
+              source={require("../assets/images/logo.png")}
+              style={styles.headerLogo}
+              contentFit="contain"
+            />
+          </TouchableOpacity>
+          <View style={styles.headerTitleContainer}>
+            <Text style={styles.headerTitle}>{yearNum} World Cup</Text>
+          </View>
         </View>
-      </View>
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        // contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Section */}
@@ -399,7 +419,11 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
             {detailData.final && (
               <View style={styles.section}>
                 <View style={[styles.sectionHeader, styles.finalHeader]}>
-                  <Ionicons name="trophy" size={24} color="#FFD700" />
+                  <Image
+                    source={require("../assets/images/world-cup.png")}
+                    style={styles.trophyIcon}
+                    contentFit="contain"
+                  />
                   <Text style={[styles.sectionTitle, styles.finalTitle]}>Final</Text>
                 </View>
                 <View style={styles.finalCard}>
@@ -480,6 +504,29 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
           </>
         )}
       </ScrollView>
+      {userHasAccess && yearNum && (
+        <Scoreboard year={yearNum} />
+      )}
+      <SubscribeModal
+        visible={showSubscribeModal}
+        onClose={() => setShowSubscribeModal(false)}
+        onSubscribeSuccess={() => {
+          setShowSubscribeModal(false);
+          // Reload subscription tier
+          const tier = getSubscriptionTier();
+          setSubscriptionTierState(tier);
+        }}
+      />
+      <SignUpModal
+        visible={showSignupModal}
+        onClose={() => setShowSignupModal(false)}
+        isProcessing={false}
+        onLoginSuccess={() => {
+          setShowSignupModal(false);
+          // After login, open subscribe modal
+          setShowSubscribeModal(true);
+        }}
+      />
     </SafeAreaView>
   )
 }
@@ -504,6 +551,10 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 4,
   },
+  headerLogo: {
+    width: isSmallScreen ? 32 : 40,
+    height: isSmallScreen ? 32 : 40,
+  },
   backButton: {
     position: 'absolute',
     left: 16,
@@ -512,7 +563,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   headerTitleContainer: {
     flex: 1,
@@ -527,9 +577,6 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 40,
   },
   content: {
     flex: 1,
@@ -614,6 +661,10 @@ const styles = StyleSheet.create({
   },
   finalHeader: {
     marginBottom: 16,
+  },
+  trophyIcon: {
+    width: isSmallScreen ? 32 : 40,
+    height: isSmallScreen ? 32 : 40,
   },
   finalTitle: {
     fontSize: isSmallScreen ? 22 : 24,
@@ -960,3 +1011,4 @@ const styles = StyleSheet.create({
     color: '#FFD700',
   },
 })
+

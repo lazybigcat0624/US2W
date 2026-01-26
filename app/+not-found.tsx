@@ -24,7 +24,7 @@ export default function NotFoundScreen() {
         </Text>
         <TouchableOpacity
           style={styles.button}
-          onPress={() => router.replace('/(tabs)' as any)}
+          onPress={() => router.replace('/' as any)}
           activeOpacity={0.8}
         >
           <Ionicons name="home" size={isSmallScreen ? 20 : 24} color="#000000" />

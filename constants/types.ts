@@ -1,9 +1,37 @@
 export type WCDATATYPE = {
   year: number;
-  venue: string;
-  losses: string[];
-  pivots: string[];
-  wins: string[];
+  hostNation: string;
+  startDate: string;
+  endDate: string;
+  drawHeading: string;
+  groupStage: {
+    date: string;
+    match: string;
+    result: string;
+  }[];
+  quarterFinal?: {
+    date: string;
+    match: string;
+    result: string;
+  };
+  semiFinal?: {
+    date: string;
+    match: string;
+    result: string;
+  };
+  final?: {
+    date: string;
+    match: string;
+    result: string;
+  };
+  goalScorers?: string;
+  summary: string;
+  losses: number;
+  pivots: number;
+  wins: number;
+  lossesContent?: string[];
+  pivotsContent?: string[];
+  winsContent?: string[];
 }
 
 export type WCDATASEARCHTYPE = {
