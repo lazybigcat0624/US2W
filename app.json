@@ -33,12 +33,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/react-logo.png",
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#DC143C",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#DC143C"
           }
         }
       ]
@@ -50,7 +50,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "a80ba7e7-7201-4e5d-8436-31a1981a0606"
+        "projectId": "9fdd4d77-9973-4485-9fe7-653588e761f3"
       }
     }
   }

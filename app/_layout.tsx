@@ -1,12 +1,12 @@
-import { Stack } from "expo-router";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useEffect } from "react";
-import * as SplashScreen from "expo-splash-screen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { SubscriptionProvider } from "@/hooks/useSubscription";
 import TabBar from "@/components/TabBar";
+import { SubscriptionProvider } from "@/hooks/useSubscription";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
 import { View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
@@ -44,6 +44,7 @@ export default function RootLayout() {
               >
                 <Stack.Screen name="index" />
                 <Stack.Screen name="settings" />
+                <Stack.Screen name="plans" />
                 <Stack.Screen name="wc" />
                 <Stack.Screen name="wc-detail" />
               </Stack>

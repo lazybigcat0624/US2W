@@ -88,7 +88,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={[]} style={styles.container}>
-      <StatusBar style="light" hidden={true} translucent={true} />
+      <StatusBar style="auto" hidden={true} translucent={true} />
       <View style={styles.header}>
         <View style={styles.headerContent}>
           <Image

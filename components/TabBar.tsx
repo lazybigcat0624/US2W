@@ -1,17 +1,15 @@
-import { useState } from "react";
-import { StyleSheet, Text, View, Pressable } from "react-native";
 import { useSubscription } from "@/hooks/useSubscription";
-import { useRouter, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { usePathname, useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import SignUpModal from "./SignUpModal";
-import SubscribeModal from "./SubscribeModal";
 
 export default function TabBar() {
   const { isLoggedIn } = useSubscription();
   const router = useRouter();
   const pathname = usePathname();
   const [showSignupModal, setShowSignupModal] = useState(false);
-  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
 
   const isActive = (path: string) => {
     if (path === '/') {
@@ -102,20 +100,20 @@ export default function TabBar() {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => setShowSubscribeModal(true)}
+          onPress={() => handleTabClick('/plans')}
           style={[
             styles.tabButton,
-            showSubscribeModal && styles.tabButtonActive
+            isActive('/plans') && styles.tabButtonActive
           ]}
         >
           <Ionicons 
-            name={showSubscribeModal ? "card" : "card-outline"} 
+            name={isActive('/plans') ? "card" : "card-outline"} 
             size={24} 
-            color={showSubscribeModal ? '#FFD700' : '#FFFFFF'} 
+            color={isActive('/plans') ? '#FFD700' : '#FFFFFF'} 
           />
           <Text style={[
             styles.tabLabel,
-            showSubscribeModal && styles.tabLabelActive
+            isActive('/plans') && styles.tabLabelActive
           ]}>
             Plans
           </Text>
@@ -140,13 +138,6 @@ export default function TabBar() {
           </Text>
         </Pressable>
       </View>
-      <SubscribeModal
-        visible={showSubscribeModal}
-        onClose={() => setShowSubscribeModal(false)}
-        onSubscribeSuccess={() => {
-          setShowSubscribeModal(false);
-        }}
-      />
     </>
   );
 }

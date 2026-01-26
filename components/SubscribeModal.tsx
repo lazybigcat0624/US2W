@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { StyleSheet, Text, View, Pressable, Modal, ScrollView } from "react-native";
-import { SubscriptionTier } from "@/hooks/useSubscription";
-import { useSubscription } from "@/hooks/useSubscription";
+import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
 import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const PLANS = [
   {
@@ -69,11 +68,12 @@ export default function SubscribeModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <View style={styles.backdrop}>
         <Pressable 
-          style={styles.modalContent}
-          onPress={(e) => e.stopPropagation()}
-        >
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+        <View style={styles.modalContent}>
           <View style={styles.header}>
             <Pressable onPress={onClose} style={styles.closeButton}>
               <Ionicons name="close" size={24} color="#6B7280" />
@@ -86,6 +86,9 @@ export default function SubscribeModal({
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={true}
+            bounces={true}
+            scrollEventThrottle={16}
+            keyboardShouldPersistTaps="handled"
             nestedScrollEnabled={true}
           >
             {error && (
@@ -153,11 +156,13 @@ export default function SubscribeModal({
                       <View style={styles.pricingOption}>
                         <View style={styles.pricingInfo}>
                           <Text style={styles.pricingLabel}>Annual</Text>
-                          <View style={styles.annualPricing}>
-                            <Text style={styles.pricingAmount}>
-                              £{plan.annualPrice}
-                              <Text style={styles.pricingPeriod}>/yr</Text>
-                            </Text>
+                          <View style={styles.annualPricingContainer}>
+                            <View style={styles.annualPricing}>
+                              <Text style={styles.pricingAmount}>
+                                £{plan.annualPrice}
+                                <Text style={styles.pricingPeriod}>/yr</Text>
+                              </Text>
+                            </View>
                             <Text style={styles.savingsText}>
                               Save £{plan.monthlyPrice * 12 - plan.annualPrice}
                             </Text>
@@ -198,8 +203,8 @@ export default function SubscribeModal({
               })}
             </View>
           </ScrollView>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -224,6 +229,8 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
     flexDirection: 'column',
+    overflow: 'hidden',
+    zIndex: 1,
   },
   header: {
     paddingHorizontal: 24,
@@ -258,8 +265,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   scrollView: {
-    flexGrow: 1,
-    flexShrink: 1,
+    flex: 1,
   },
   scrollContent: {
     padding: 24,
@@ -320,14 +326,17 @@ const styles = StyleSheet.create({
   },
   pricingOption: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     padding: 12,
     backgroundColor: '#F9FAFB',
     borderRadius: 8,
+    gap: 12,
   },
   pricingInfo: {
     flex: 1,
+    marginRight: 12,
+    minWidth: 0,
   },
   pricingLabel: {
     fontSize: 14,
@@ -345,21 +354,27 @@ const styles = StyleSheet.create({
     fontWeight: 'normal',
     color: '#6B7280',
   },
+  annualPricingContainer: {
+    flexDirection: 'column',
+    gap: 4,
+  },
   annualPricing: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 8,
   },
   savingsText: {
     fontSize: 12,
     fontWeight: '600',
     color: '#22C55E',
+    marginTop: 2,
   },
   subscribeButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: '#DC143C',
+    alignSelf: 'flex-start',
+    minWidth: 100,
   },
   subscribeButtonDisabled: {
     backgroundColor: '#D1D5DB',

@@ -1,13 +1,11 @@
-import { useState, useEffect } from "react";
-import { StyleSheet, Text, View, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
-import { useSubscription } from "@/hooks/useSubscription";
+import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
 import { authAPI } from "@/utils/api";
-import { SubscriptionTier } from "@/hooks/useSubscription";
-import SubscribeModal from "@/components/SubscribeModal";
-import { useRouter } from "expo-router";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Dimensions } from "react-native";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -42,8 +40,6 @@ export default function SettingsPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Subscription
-  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
 
   // Toast
   const [showToast, setShowToast] = useState(false);
@@ -148,6 +144,11 @@ export default function SettingsPage() {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.loadingContainer}>
+          <Image
+            source={require("../assets/images/logo.png")}
+            style={styles.loadingLogo}
+            contentFit="contain"
+          />
           <Text style={styles.loadingText}>Loading...</Text>
         </View>
       </SafeAreaView>
@@ -156,6 +157,7 @@ export default function SettingsPage() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar style="auto" hidden={true} translucent={true} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -359,17 +361,6 @@ export default function SettingsPage() {
           </View>
         )}
 
-        <SubscribeModal
-          visible={showSubscribeModal}
-          onClose={() => setShowSubscribeModal(false)}
-          onSubscribeSuccess={() => {
-            setToastMessage('Subscription updated successfully!');
-            setShowToast(true);
-            setShowSubscribeModal(false);
-            checkSubscription();
-            setTimeout(() => setShowToast(false), 3000);
-          }}
-        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -387,6 +378,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  loadingLogo: {
+    width: 120,
+    height: 120,
+    marginBottom: 20,
   },
   loadingText: {
     fontSize: 16,

@@ -1,15 +1,14 @@
-import { StyleSheet, Text, View, ScrollView, Dimensions, TouchableOpacity } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useState, useEffect } from "react";
-import { WC_DATA } from "../constants/wcdata";
-import { getSubscriptionTier, getRequiredTierForYear, hasAccess, getIsLoggedIn, SubscriptionTier } from "../utils/subscription";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Scoreboard from "../components/scoreboard";
-import SubscribeModal from "../components/SubscribeModal";
 import SignUpModal from "../components/SignUpModal";
+import { WC_DATA } from "../constants/wcdata";
+import { getIsLoggedIn, getRequiredTierForYear, getSubscriptionTier, hasAccess, SubscriptionTier } from "../utils/subscription";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -155,7 +154,6 @@ export default function WCDetailScreen() {
   const yearNum = year ? parseInt(year.toString()) : null;
   const detailData = yearNum ? WC_DATA[yearNum] : null;
   const [subscriptionTier, setSubscriptionTierState] = useState<SubscriptionTier>('free');
-  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
 
   useEffect(() => {
@@ -279,8 +277,8 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
               // Check if user is logged in
               const loggedIn = await getIsLoggedIn();
               if (loggedIn) {
-                // Open subscription modal
-                setShowSubscribeModal(true);
+                // Navigate to plans page
+                router.push('/plans');
               } else {
                 // Open signup modal
                 setShowSignupModal(true);
@@ -507,24 +505,14 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
       {userHasAccess && yearNum && (
         <Scoreboard year={yearNum} />
       )}
-      <SubscribeModal
-        visible={showSubscribeModal}
-        onClose={() => setShowSubscribeModal(false)}
-        onSubscribeSuccess={() => {
-          setShowSubscribeModal(false);
-          // Reload subscription tier
-          const tier = getSubscriptionTier();
-          setSubscriptionTierState(tier);
-        }}
-      />
       <SignUpModal
         visible={showSignupModal}
         onClose={() => setShowSignupModal(false)}
         isProcessing={false}
         onLoginSuccess={() => {
           setShowSignupModal(false);
-          // After login, open subscribe modal
-          setShowSubscribeModal(true);
+          // After login, navigate to plans page
+          router.push('/plans');
         }}
       />
     </SafeAreaView>

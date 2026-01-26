@@ -1,10 +1,8 @@
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { SubscriptionTier } from "../utils/subscription";
 import { useSubscription } from "@/hooks/useSubscription";
-import { getIsLoggedIn } from "../utils/subscription";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import SubscribeModal from "./SubscribeModal";
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { getIsLoggedIn, SubscriptionTier } from "../utils/subscription";
 import SignUpModal from "./SignUpModal";
 
 const { width } = Dimensions.get('window');
@@ -39,15 +37,15 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
 
 export default function UnlockDetail({ year, tier }: { year: number; tier: SubscriptionTier }) {
   const { isLoggedIn } = useSubscription();
+  const router = useRouter();
   const [showSignupModal, setShowSignupModal] = useState(false);
-  const [showSubscribeModal, setShowSubscribeModal] = useState(false);
 
   const unlockContent = WC_UNLOCK_CONTENT[tier];
 
   const handleClick = async () => {
     const loggedIn = await getIsLoggedIn();
     if (isLoggedIn || loggedIn) {
-      setShowSubscribeModal(true);
+      router.push('/plans');
     } else {
       setShowSignupModal(true);
     }
@@ -83,15 +81,8 @@ export default function UnlockDetail({ year, tier }: { year: number; tier: Subsc
         onLoginSuccess={() => {
           setShowSignupModal(false);
           setTimeout(() => {
-            setShowSubscribeModal(true);
+            router.push('/plans');
           }, 500);
-        }}
-      />
-      <SubscribeModal
-        visible={showSubscribeModal}
-        onClose={() => setShowSubscribeModal(false)}
-        onSubscribeSuccess={() => {
-          setShowSubscribeModal(false);
         }}
       />
     </>
