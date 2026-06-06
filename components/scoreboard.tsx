@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { WC_DATA } from '@/constants/wcdata';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -24,63 +24,78 @@ interface StatCardProps {
 const StatCard = ({ label, value, icon, iconRevert, iconColor, isActive, onPress }: StatCardProps) => {
   return (
     <View style={styles.statCardContainer}>
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={!isActive}
-        style={[
-          styles.iconButton,
-          isActive && styles.iconButtonActive
-        ]}
-        activeOpacity={isActive ? 0.7 : 1}
-      >
-        <Text 
-          style={[
-            styles.icon,
-            iconRevert && styles.iconRevert,
-            { color: iconColor }
-          ]}
+      <View style={styles.iconRow}>
+        <TouchableOpacity
+          onPress={onPress}
+          disabled={!isActive}
+          style={[styles.iconButton, isActive && styles.iconButtonActive]}
+          activeOpacity={isActive ? 0.7 : 1}
         >
-          {icon}
+          <Text
+            style={[styles.icon, iconRevert && styles.iconRevert, { color: iconColor }]}
+          >
+            {icon}
+          </Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.valueRow}>
+        <Text style={styles.value}>{value}</Text>
+      </View>
+      <View style={styles.labelRow}>
+        <Text style={styles.label} numberOfLines={2}>
+          {label}
         </Text>
-      </TouchableOpacity>
-      
-      <Text style={styles.value}>{value}</Text>
-      
-      <Text style={styles.label} numberOfLines={2}>
-        {label}
-      </Text>
+      </View>
     </View>
   );
 };
 
 export default function Scoreboard({ year }: ScoreboardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const wcData = year ? WC_DATA[year] : null;
+  const summaryPath = year ? `/wc/${year}` : '';
   
-  // Handle both array and number formats (mobile uses arrays, web uses numbers)
-  const stats = wcData 
-    ? { 
-        losses: Array.isArray(wcData.losses) ? wcData.losses.length : (wcData.losses || 0), 
-        pivots: Array.isArray(wcData.pivots) ? wcData.pivots.length : (wcData.pivots || 0), 
-        wins: Array.isArray(wcData.wins) ? wcData.wins.length : (wcData.wins || 0) 
+  const stats = wcData
+    ? {
+        losses: wcData.lossesContent?.length ?? 0,
+        pivots: wcData.pivotsContent?.length ?? 0,
+        wins: wcData.winsContent?.length ?? 0,
       }
     : { losses: 0, pivots: 0, wins: 0 };
 
+  const goTo = (segment: 'losses' | 'pivots' | 'wins') => {
+    if (!year) return;
+    router.push(`/wc/${year}/${segment}` as never);
+  };
+
   const handleLossesClick = () => {
     if (year && stats.losses > 0) {
-      router.push(`/wc/${year}/losses` as any);
+      if (pathname?.includes('/losses')) {
+        router.push(summaryPath as never);
+      } else {
+        goTo('losses');
+      }
     }
   };
 
   const handlePivotsClick = () => {
     if (year && stats.pivots > 0) {
-      router.push(`/wc/${year}/pivots` as any);
+      if (pathname?.includes('/pivots')) {
+        router.push(summaryPath as never);
+      } else {
+        goTo('pivots');
+      }
     }
   };
 
   const handleWinsClick = () => {
     if (year && stats.wins > 0) {
-      router.push(`/wc/${year}/wins` as any);
+      if (pathname?.includes('/wins')) {
+        router.push(summaryPath as never);
+      } else {
+        goTo('wins');
+      }
     }
   };
 
@@ -105,8 +120,7 @@ export default function Scoreboard({ year }: ScoreboardProps) {
           <StatCard
             label="WC PIVOTS/SHIFTS"
             value={stats.pivots}
-            icon="L"
-            iconRevert={true}
+            icon="P"
             iconColor="#FB923C"
             isActive={stats.pivots > 0}
             onPress={handlePivotsClick}
@@ -138,14 +152,32 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     gap: 4,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: 16,
+    paddingBottom: 14,
   },
   statCardContainer: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  iconRow: {
+    height: 44,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+  },
+  valueRow: {
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  labelRow: {
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    marginTop: 2,
+    width: '100%',
   },
   iconButton: {
     width: 40,
@@ -169,9 +201,10 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: 'system-ui',
+    lineHeight: 24,
+    textAlign: 'center',
   },
   label: {
     fontSize: isSmallScreen ? 9 : 10,
@@ -179,8 +212,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '600',
     lineHeight: isSmallScreen ? 12 : 14,
-    fontFamily: 'system-ui',
-    
+    width: '100%',
   },
 });
 

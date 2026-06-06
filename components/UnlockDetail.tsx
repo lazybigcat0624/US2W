@@ -1,39 +1,13 @@
-import { useSubscription } from "@/hooks/useSubscription";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { getIsLoggedIn, SubscriptionTier } from "../utils/subscription";
-import SignUpModal from "./SignUpModal";
+import { useSubscription } from '@/hooks/useSubscription';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { getIsLoggedIn, SubscriptionTier } from '../utils/subscription';
+import { WC_UNLOCK_CONTENT } from '../constants/wcdata';
+import SignUpModal from './SignUpModal';
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
-
-const WC_UNLOCK_CONTENT: Record<SubscriptionTier, { content: string; planName: string; price: string }> = {
-  basic: {
-    content: `Enjoy the iconic moments of 1966 again with our FREE plan— Bobby Moore lifting the Jules Rimet Trophy at Wembley, Geoff Hurst's legendary hat-trick, the roar of 90,000+ fans as England became world champions — scenes that still give true England supporters goosebumps!
-
-It's that time, and the fever is real! The Three Lions are roaring louder than ever. The squad is stacked, and belief is sky-high. After 60 long years, could the cup be coming home again?
-
-Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Show your interest, by signing up for our Basic Plan, due out at the end of January. For just £3/month, you will get access to a history of England's campaigns from 1950 to 1982!`,
-    planName: 'Basic Plan',
-    price: '£3/month',
-  },
-  standard: {
-    content: `Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Start today by signing up for our Standard Plan, due out at the end of January. For just £5/month, you will get access to England's campaigns from 1986 to 2002!`,
-    planName: 'Standard Plan',
-    price: '£5/month',
-  },
-  premium: {
-    content: `Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Show your interest by signing up for our Premium Plan, due out at the start of February. For just £7/month, you will get access to England's campaigns from 2006 to 2022- including the build up to 2026!`,
-    planName: 'Premium Plan',
-    price: '£7/month',
-  },
-  free: {
-    content: '',
-    planName: 'Free Plan',
-    price: 'Free',
-  },
-};
 
 export default function UnlockDetail({ year, tier }: { year: number; tier: SubscriptionTier }) {
   const { isLoggedIn } = useSubscription();
@@ -41,6 +15,10 @@ export default function UnlockDetail({ year, tier }: { year: number; tier: Subsc
   const [showSignupModal, setShowSignupModal] = useState(false);
 
   const unlockContent = WC_UNLOCK_CONTENT[tier];
+  const planLabel =
+    unlockContent.planName === 'free'
+      ? 'Free'
+      : unlockContent.planName.charAt(0).toUpperCase() + unlockContent.planName.slice(1);
 
   const handleClick = async () => {
     const loggedIn = await getIsLoggedIn();
@@ -69,9 +47,8 @@ export default function UnlockDetail({ year, tier }: { year: number; tier: Subsc
           activeOpacity={0.8}
         >
           <Text style={styles.buttonText}>
-            Subscribe to {unlockContent.planName}
+            Subscribe to {planLabel} Plan ${unlockContent.price} USD/mo
           </Text>
-          <Text style={styles.buttonPrice}>{unlockContent.price}</Text>
         </TouchableOpacity>
       </View>
       <SignUpModal

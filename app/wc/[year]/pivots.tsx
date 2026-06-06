@@ -1,6 +1,7 @@
-import { View, Text, ScrollView, StyleSheet, Dimensions } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { WC_DATA } from "../../../constants/wcdata";
+import { View, Text, ScrollView, StyleSheet, Dimensions } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { WC_DATA } from '../../../constants/wcdata';
+import WcNarrativeList from '@/components/WcNarrativeList';
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -33,24 +34,7 @@ export default function PivotsPage() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.container}>
-        <View style={styles.headerCard}>
-          <Text style={styles.headerTitle}>
-            ENGLAND PIVOTS / SHIFTS - WC {yearNum}
-          </Text>
-          <Text style={styles.headerSubtitle}>
-            Pivots, shifts, changes, and adaptations in tactics and strategy
-          </Text>
-        </View>
-
-        <View style={styles.contentList}>
-          {pivotsContent.map((item, index) => (
-            <View key={index} style={styles.contentCard}>
-              <Text style={styles.contentText}>● {item}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
+      <WcNarrativeList year={yearNum!} variant="pivots" items={pivotsContent} />
     </ScrollView>
   );
 }
@@ -64,47 +48,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: isSmallScreen ? 16 : 20,
     paddingTop: isSmallScreen ? 16 : 20,
     paddingBottom: isSmallScreen ? 40 : 40,
-  },
-  container: {
-    gap: 16,
-  },
-  headerCard: {
-    backgroundColor: '#FFFBEB',
-    borderLeftWidth: 4,
-    borderLeftColor: '#D97706',
-    padding: isSmallScreen ? 16 : 20,
-    borderRadius: 8,
-  },
-  headerTitle: {
-    fontSize: isSmallScreen ? 20 : 24,
-    fontWeight: '800',
-    color: '#92400E',
-    marginBottom: 8,
-  },
-  headerSubtitle: {
-    fontSize: isSmallScreen ? 12 : 14,
-    color: '#B45309',
-    fontWeight: '600',
-  },
-  contentList: {
-    gap: 12,
-  },
-  contentCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: isSmallScreen ? 16 : 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FB923C',
-  },
-  contentText: {
-    fontSize: isSmallScreen ? 14 : 16,
-    lineHeight: isSmallScreen ? 22 : 24,
-    color: '#1F2937',
   },
   emptyContainer: {
     flex: 1,

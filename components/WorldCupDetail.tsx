@@ -1,7 +1,10 @@
 import { View, Text, StyleSheet, Dimensions } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { WC_DATA } from "../constants/wcdata";
+import England1966Hero from "./England1966Hero";
+import YearQuizPromo from "./YearQuizPromo";
+import { hasQuizForYear } from "@/constants/quizzes";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -85,6 +88,10 @@ const getResultIcon = (result: string) => {
 };
 
 const formatResultText = (result: string) => {
+  const normalized = result.toLowerCase();
+  if (normalized.includes('win') && (normalized.includes('a.e.t') || normalized.includes('aet'))) {
+    return 'Win After Extra Time';
+  }
   let formatted = result.replace(/[()]/g, '').toUpperCase();
   formatted = formatted.replace(/A\.E\.T\./g, 'After Extra Time');
   formatted = formatted.replace(/AET/g, 'After Extra Time');
@@ -191,12 +198,35 @@ const renderKnockoutMatch = (match: { date: string; match: string; result: strin
   );
 };
 
-export default function WorldCupDetail({ year }: { year: number }) {
+export default function WorldCupDetail({
+  year,
+  onFixturesPress,
+  onFixturesLayout,
+}: {
+  year: number;
+  onFixturesPress?: () => void;
+  onFixturesLayout?: (y: number) => void;
+}) {
   const detailData = WC_DATA[year];
   if (!detailData) return null;
 
+  const show1966Hero =
+    year === 1966 && detailData.storyMoments && detailData.campaignStats;
+
   return (
     <>
+      {show1966Hero && (
+        <England1966Hero
+          year={year}
+          storyMoments={detailData.storyMoments!}
+          campaignStats={detailData.campaignStats!}
+          startDate={detailData.startDate}
+          endDate={detailData.endDate}
+          conversationStarters={detailData.conversationStarters}
+          onFixturesPress={onFixturesPress}
+        />
+      )}
+
       {/* Hero Section */}
       <View style={styles.heroSection}>
         <View style={styles.infoRow}>
@@ -211,14 +241,25 @@ export default function WorldCupDetail({ year }: { year: number }) {
         </View>
       </View>
 
-      {/* Draw Heading */}
-      <View style={styles.drawSection}>
-        <Text style={styles.drawHeading}>{detailData.drawHeading}</Text>
-      </View>
+      {!show1966Hero && hasQuizForYear(year) && (
+        <View style={styles.quizPromoWrap}>
+          <YearQuizPromo year={year} variant="light" />
+        </View>
+      )}
+
+      {/* Draw Heading — hidden for 1966 (hero covers intro) */}
+      {!show1966Hero && (
+        <View style={styles.drawSection}>
+          <Text style={styles.drawHeading}>{detailData.drawHeading}</Text>
+        </View>
+      )}
 
       {/* Group Stage */}
       {detailData.groupStage.length > 0 && (
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(e) => onFixturesLayout?.(e.nativeEvent.layout.y)}
+        >
           <View style={styles.sectionHeader}>
             <Ionicons name="people" size={20} color="#DC143C" />
             <Text style={styles.sectionTitle}>Group Stage</Text>
@@ -233,7 +274,7 @@ export default function WorldCupDetail({ year }: { year: number }) {
       {detailData.quarterFinal && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="trophy" size={20} color="#DC143C" />
+            {/* <Ionicons name="trophy" size={20} color="#DC143C" /> */}
             <Text style={styles.sectionTitle}>Quarter-Final</Text>
           </View>
           {renderKnockoutMatch(detailData.quarterFinal)}
@@ -244,7 +285,7 @@ export default function WorldCupDetail({ year }: { year: number }) {
       {detailData.semiFinal && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="trophy" size={20} color="#DC143C" />
+            {/* <Ionicons name="trophy" size={20} color="#DC143C" /> */}
             <Text style={styles.sectionTitle}>Semi-Final</Text>
           </View>
           {renderKnockoutMatch(detailData.semiFinal)}
@@ -259,6 +300,7 @@ export default function WorldCupDetail({ year }: { year: number }) {
               source={require("../assets/images/world-cup.png")}
               style={styles.trophyIcon}
               contentFit="contain"
+              accessibilityLabel="World Cup trophy"
             />
             <Text style={[styles.sectionTitle, styles.finalTitle]}>Final</Text>
           </View>
@@ -324,17 +366,42 @@ export default function WorldCupDetail({ year }: { year: number }) {
           <Text style={styles.sectionTitle}>Summary</Text>
         </View>
         <View style={styles.summaryCard}>
-          <Text style={styles.summaryText}>
-            {detailData.summary.includes('3L2W') ? (
-              <>
-                {detailData.summary.split('3L2W')[0]}
-                <Text style={styles.brandText}>3L2W - Three Lions To Win!</Text>
-                {detailData.summary.split('3L2W')[1]}
-              </>
-            ) : (
-              detailData.summary
-            )}
-          </Text>
+          {Array.isArray(detailData.summary) ? (
+            detailData.summary.map((paragraph, index) => {
+              if (paragraph.includes('3L2W')) {
+                const parts = paragraph.split('3L2W');
+                return (
+                  <Text key={index} style={styles.summaryText}>
+                    {parts[0]}
+                    <Text style={styles.brandText}>
+                      3L2W - Three Lions To Win!
+                    </Text>
+                    {parts[1]}
+                  </Text>
+                );
+              }
+
+              return (
+                <Text key={index} style={styles.summaryText}>
+                  {paragraph}
+                </Text>
+              );
+            })
+          ) : (
+            <Text style={styles.summaryText}>
+              {detailData.summary.includes('3L2W') ? (
+                <>
+                  {detailData.summary.split('3L2W')[0]}
+                  <Text style={styles.brandText}>
+                    3L2W - Three Lions To Win!
+                  </Text>
+                  {detailData.summary.split('3L2W')[1]}
+                </>
+              ) : (
+                detailData.summary
+              )}
+            </Text>
+          )}
         </View>
       </View>
     </>
@@ -368,6 +435,10 @@ const styles = StyleSheet.create({
     fontSize: isSmallScreen ? 13 : 14,
     color: '#374151',
     fontWeight: '600',
+  },
+  quizPromoWrap: {
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
   drawSection: {
     backgroundColor: '#FFFFFF',
@@ -406,6 +477,10 @@ const styles = StyleSheet.create({
   trophyIcon: {
     width: isSmallScreen ? 32 : 40,
     height: isSmallScreen ? 32 : 40,
+  },
+  julesRimetEmoji: {
+    fontSize: isSmallScreen ? 32 : 40,
+    lineHeight: isSmallScreen ? 36 : 44,
   },
   finalTitle: {
     fontSize: isSmallScreen ? 22 : 24,

@@ -1,20 +1,15 @@
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
 import { PLAN_COLORS } from "@/constants/constant";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { getSubscriptionTier, hasAccess } from "../utils/subscription";
-import { useState, useCallback } from "react";
+import { getDisplayLevel, getOrderedWcYears } from "../utils/wcLevels";
+import { useState, useCallback, useMemo } from "react";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
-
-const planNames: { [key: string]: string } = {
-  'free': 'Free',
-  'basic': 'Basic',
-  'standard': 'Standard',
-  'premium': 'Premium',
-};
 
 interface WCBoxItemProps {
   item: WCDATATYPE;
@@ -24,9 +19,10 @@ interface WCBoxItemProps {
 
 function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
   const is1966 = item.year === 1966;
+  const level = getDisplayLevel(item.year);
   const requiredTier = getRequiredTierForYear(item.year);
   // Check if user has access to this year
-  const userHasAccess = is1966 ? true : hasAccess(subscriptionTier, requiredTier);
+  const isLocked = !is1966;
   const planColor = PLAN_COLORS[requiredTier];
 
   return (
@@ -81,23 +77,28 @@ function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
         ]}>
           {item.hostNation}
         </Text>
+        <Text style={[styles.levelText, is1966 && styles.levelText1966]}>
+          Level {level}
+        </Text>
         {/* Trophy badge for 1966 - always show */}
         {is1966 && (
           <View style={styles.trophyBadge}>
             <Text style={styles.trophyBadgeText}>🏆</Text>
           </View>
         )}
-        {/* Plan badge - only show if user doesn't have access (locked) and not 1966 */}
-        {!is1966 && !userHasAccess && (
-          <View style={[
-            styles.planBadge,
-            {
-              backgroundColor: planColor.border,
-            }
-          ]}>
-            <Text style={styles.planBadgeText}>
-              {planNames[requiredTier]?.charAt(0)}
-            </Text>
+        {isLocked && (
+          <View style={styles.lockBadge}>
+            <Ionicons name="lock-closed" size={isSmallScreen ? 12 : 14} color="#FFFFFF" />
+          </View>
+        )}
+        {is1966 && (
+          <View style={styles.quizBadge}>
+            <Text style={styles.quizBadgeText}>Free · Quiz</Text>
+          </View>
+        )}
+        {isLocked && (
+          <View style={styles.comingSoonBadge}>
+            <Text style={styles.comingSoonText}>Coming 2026</Text>
           </View>
         )}
         </TouchableOpacity>
@@ -144,8 +145,12 @@ export default function WCGrid({ subscriptionTier: propSubscriptionTier, selecte
   );
 
   const handleWCButtonPress = (year: number) => {
-    router.push(`/wc/${year}` as any)
-  }
+    if (year === 1966) {
+      router.push("/quiz/1966" as never);
+      return;
+    }
+    router.push(`/wc/${year}` as never);
+  };
 
   const renderItem = ({ item }: { item: WCDATATYPE }) => {
     return (
@@ -161,13 +166,21 @@ export default function WCGrid({ subscriptionTier: propSubscriptionTier, selecte
   // - If there are selected years, show only those
   // - If there's an active search but no matches, show nothing
   // - If there's no active search, show all
-  const displayData = selectedYears.length > 0
-    ? selectedYears
-        .map(year => WC_DATA[year])
-        .filter(Boolean) as WCDATATYPE[]
-    : hasActiveSearch
-    ? [] // Active search with no results - show nothing
-    : (Object.values(WC_DATA) as WCDATATYPE[]); // No search - show all
+  const orderedYears = useMemo(() => getOrderedWcYears(), []);
+
+  const displayData = useMemo(() => {
+    const toItems = (years: number[]) =>
+      years.map((year) => WC_DATA[year]).filter(Boolean) as WCDATATYPE[];
+
+    if (selectedYears.length > 0) {
+      const order = new Map(orderedYears.map((y, i) => [y, i]));
+      return toItems(selectedYears).sort(
+        (a, b) => (order.get(a.year) ?? 0) - (order.get(b.year) ?? 0)
+      );
+    }
+    if (hasActiveSearch) return [];
+    return toItems(orderedYears);
+  }, [selectedYears, hasActiveSearch, orderedYears]);
 
   const flatListKey = `grid-${selectedYears.length > 0 ? selectedYears.join('-') : 'all'}`;
 
@@ -233,6 +246,16 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
+  levelText: {
+    marginTop: 4,
+    fontSize: isSmallScreen ? 10 : 11,
+    fontWeight: '700',
+    color: '#475569',
+    textTransform: 'uppercase',
+  },
+  levelText1966: {
+    color: '#92400E',
+  },
   trophyBadge: {
     position: 'absolute',
     top: 0,
@@ -256,16 +279,17 @@ const styles = StyleSheet.create({
   trophyBadgeText: {
     fontSize: isSmallScreen ? 18 : 20,
   },
-  planBadge: {
+  lockBadge: {
     position: 'absolute',
     top: 0,
     right: 0,
     transform: [{ translateX: 8 }, { translateY: -8 }],
     borderRadius: 999,
-    width: isSmallScreen ? 28 : 32,
-    aspectRatio: 1,
+    width: isSmallScreen ? 24 : 28,
+    height: isSmallScreen ? 24 : 28,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
     borderWidth: 2,
     borderColor: '#FFFFFF',
     shadowColor: '#000',
@@ -274,9 +298,34 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 5,
   },
-  planBadgeText: {
-    fontSize: isSmallScreen ? 14 : 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+  comingSoonBadge: {
+    position: 'absolute',
+    bottom: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+  },
+  comingSoonText: {
+    fontSize: isSmallScreen ? 8 : 9,
+    fontWeight: '800',
+    color: '#E2E8F0',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  quizBadge: {
+    position: 'absolute',
+    bottom: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#0F172A',
+  },
+  quizBadgeText: {
+    fontSize: isSmallScreen ? 7 : 8,
+    fontWeight: '800',
+    color: '#FCD34D',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
 })

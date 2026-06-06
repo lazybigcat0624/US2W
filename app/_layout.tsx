@@ -3,8 +3,9 @@ import TabBar from "@/components/TabBar";
 import { SubscriptionProvider } from "@/hooks/useSubscription";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -13,6 +14,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   useEffect(() => {
+    // Configure system UI (navigation bar) for Android
+    if (Platform.OS === 'android') {
+      SystemUI.setBackgroundColorAsync('#000000');
+    }
+
     // Hide splash screen once the app is ready
     const hideSplash = async () => {
       try {
@@ -45,6 +51,7 @@ export default function RootLayout() {
                 <Stack.Screen name="index" />
                 <Stack.Screen name="settings" />
                 <Stack.Screen name="plans" />
+                <Stack.Screen name="quiz/[year]" />
                 <Stack.Screen name="wc" />
                 <Stack.Screen name="wc-detail" />
               </Stack>

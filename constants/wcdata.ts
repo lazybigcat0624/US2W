@@ -1,4 +1,4 @@
-import { WCDATATYPE } from "./types";
+import { SubscriptionTier, SubscriptionUnlockContentType, WCDATATYPE } from "./types";
 
 export const WC_DATA: { [key: number]: WCDATATYPE } = {
   1950: {
@@ -12,10 +12,43 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       { date: '29 June', match: 'England 0:1 United States', result: '(loss)' },
       { date: '2 July', match: 'England 0:1 Spain', result: '(loss)' },
     ],
-    losses: 2,
-    pivots: 0,
-    wins: 1,
-    summary: 'England finished third in Group 2 after unexpected defeats to the United States and Spain. This remains one of England\'s most disappointing World Cup campaigns, failing to advance from the group stage.',
+    losses: 8,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "A 1-0 defeat to the USA became the biggest shock in World Cup history, as England were massive favorites to win, against a team of part-timers and amateurs.",
+      "Joe Gaetjens headed the winning goal just before half-time, catching England off guard. The Three Lions dominated possession but couldn't convert numerous chances.",
+      "Some English newspapers initially thought the scoreline was a typo and printed it as 10-1 to England.",
+      "The final group match ended in a 1-0 loss to Spain, which sealed their elimination from the World Cup, as a win was needed to advance.",
+      "Goalkeeping errors in the Spain game contributed to the loss, underscoring defensive vulnerabilities.",
+      "Overconfidence was a major factor, with players, media, and the FA assuming easy wins based on England's post-war record and self-perceived superiority.",
+      "Paul Hayward describes it as a major \"culture shock\" in his book, where England\'s long isolation met harsh global reality.",
+      "Lengthy travel by plane, poor acclimatization to Brazil\'s intense heat and humidity, and inadequate preparation added to player fatigue and inconsistent performances."
+    ],
+    pivotsContent: [
+      "Manager Walter Winterbottom oversaw the team, but a traditional selection committee still picked the squad.",
+      "England stuck to the classic WM formation (a 3-2-2-3 setup common in that era) without significant changes or innovation.",
+      "No real tactical flexibility was shown, especially when facing the USA\'s compact defensive approach.",
+      "Stanley Matthews was initially left out and only joined the squad later. He didn\'t play in the crucial USA game, limiting options on the wings.",
+      "The team made few in-game adjustments, struggling to adapt to unfamiliar conditions, opponents\' styles, and the demands of a major tournament after years away from global football.",
+      "Manager Walter Winterbottom\'s counter-attacking approach was outmaneuvered by Spain\'s effective transitions, highlighting gaps in defense."
+    ],
+    winsContent: [
+      "England qualified for the tournament via the 1949-50 British Home Championship \(used as a qualifier\), topping the group with strong wins.",
+      "England started the 1950 World Cup brightly with a convincing 2-0 win over Chile in Rio, providing early optimism.",
+      "Stan Mortensen opened the scoring with a powerful finish in the first half, showcasing his clinical striking ability.",
+      "Wilf Mannion added the second goal early in the second half from a smooth team move, highlighting good passing play.",
+      "Stars like Billy Wright \(rock-solid in defense\), Tom Finney \(creative on the wing\), and Mortensen brought quality and experience in flashes.",
+      "The victory gave a brief moment of pride and confidence before the shocks unfolded.",
+      "It reflected England\'s strong pre-tournament form from domestic and Home internationals, though the isolation from world football meant they were quickly exposed to new challenges."
+    ],
+    summary: [
+      "This was England\'s first-ever World Cup finals appearance, marking their debut after a long absence from global competition.",
+      "British isolationism reflected England\'s view of themselves as a superior footballing nation, with little need for a global tournament.",
+      "During the tournament England\'s games were played in Rio de Janeiro and Belo Horizonte.",
+      "In the finals, England were in Group 2 with Spain, Chile, and the USA; only the group winner advanced to the final pool.",
+      "Final placing: Finished 2nd in Group 2 behind Spain, eliminated at the group stage without reaching the knockout rounds.",
+    ]
   },
   1954: {
     year: 1954,
@@ -24,6 +57,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     endDate: '4 July',
     drawHeading: 'England Draw',
     groupStage: [
+      { date: '', match: 'England : Italy', result: '(Seeded teams didn\'t play each other)'},
       { date: '17 June', match: 'England 4:4 Belgium', result: '(draw)' },
       { date: '20 June', match: 'England 2:0 Switzerland', result: '(win)' },
     ],
@@ -32,10 +66,40 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       match: 'England 2:4 Uruguay',
       result: '(loss)',
     },
-    losses: 1,
-    pivots: 1,
-    wins: 1,
-    summary: 'England advanced from the group stage but were eliminated in the quarter-finals by Uruguay. The tournament marked England\'s return to the World Cup after a 16-year absence.',
+    losses: 5,
+    pivots: 8,
+    wins: 6,
+    lossesContent: [
+      "Lingering overconfidence from the press and FA persisted, despite warnings. This was compounded by a grueling tour before the World Cup that left players exhausted.",
+      "Defeats to Hungary at Wembley and in Budapest served as a stark wake-up call, exposing England's long isolation from modern international football.",
+      "During the WC group stage, England squandered a 3-1 lead in their 4-4 draw with Belgium. The disappointing result was due to late concentration lapses and sloppy defending.",
+      "In their quarter-final with Uruguay, England were tied after 90 minutes, but conceded twice in extra time and lost 4-2.",
+      "Uruguay's flair and movement overwhelmed tired defenders, exploiting England's fatigue and defensive errors."
+    ],
+    pivotsContent: [
+      "Manager Walter Winterbottom advocated for a more tactical, technical playing style after 1950.",
+      "England shifted toward studying foreign tactics. They played more continental teams to learn evolving styles and gameplay.",
+      "Losses to Hungary and Yugoslavia exposed tactical gaps. They highlighted rigid positioning. But Winterbottom\'s push for coaching reforms laid the groundwork for future changes.",
+      "But interference from the selectors, limited his ability to experiment with formations or selections, and led to England\'s conservative tactics at the finals.",
+      "England retained the traditional WM formation\(3-2-2-3\), but showed slight evolution toward fluidity in attack.",
+      "Rotation helped: Jimmy Mullen and Dennis Wilshaw were recalled for the Switzerland match, and scored in a more dynamic forward setup.",
+      "Substitutions were rare\(limited rules, mostly injury-only\), so in-game changes were minimal.",
+      "No major changes were made against Uruguay, and England struggled to adapt to extra-time demands and their opponents\' innovative movement."
+    ],
+    winsContent: [
+      "England qualified easily for the World Cup, via the British Home Championship with Scotland, Wales, Northern Ireland.",
+      "Their opening match against Belgium ended in a thrilling 4-4 draw. It featured strong attacking output from Nat Lofthouse and Ivor Broadis - among the scorers in a high-scoring spectacle.",
+      "The Three Lions\' key stars delivered, as seen in Tom Finney\'s wing magic, Nat Lofthouse\'s physical presence, and Billy Wright\'s steady leadership in defense.",
+      "Reaching the quarter-finals was a clear improvement on 1950, providing optimism and praise for Winterbottom\'s efforts to modernize the team.",
+      "England scored twice in the quarter-final\(through Lofthouse and Finney\) to briefly raise hopes, before the collapse in extra-time.",
+      "This campaign saw a blending of talent, with veterans like Stanley Matthews playing a limited role, beside rising stars like Roger Byrne and Tommy Taylor, showing promise in patches."
+    ],
+    summary: [
+      "England hoped to build on lessons learned from 1950, and intervening years. In fact, they suffered an historic 7-1 loss to Hungary just prior to the 1954 tournament.",
+      "Players were \"shell-shocked\" according to Paul Hayward, by Hungary's fluid, short-passing game that made England's rigid structure look archaic, and exposed individual shortcomings.",
+      "England entered the tournament as seeded favourites. The group stage had 4 groups of 4 teams. Each team played two matches (due to seeding), with the top two advancing to the quarter-finals.",
+      "England advanced to the quarter-finals, but were eliminated by Uruguay, and finished in 6th place."
+    ]
   },
   1958: {
     year: 1958,
@@ -49,10 +113,36 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       { date: '15 June', match: 'England 2:2 Austria', result: '(draw)' },
       { date: '17 June', match: 'England 0:1 Soviet Union', result: '(loss - play-off)' },
     ],
-    losses: 1,
-    pivots: 3,
-    wins: 0,
-    summary: 'England finished level on points with the Soviet Union in Group 4, requiring a play-off match. They lost the play-off 0:1 and were eliminated in the group stage.',
+    losses: 4,
+    pivots: 5,
+    wins: 6,
+    lossesContent: [
+      "The Munich Air Disaster emotionally drained the team and the nation. England\'s form slumped, with just one win from five friendlies played in 1958 before the finals.",
+      "Fatigue from a demanding schedule, and inconsistent performances, led to widespread disappointment back home.",
+      "All three group games ended in draws, exposing a lack of cutting edge attack without prolific scorer Tommy Taylor and creative force Duncan Edwards.",
+      "Over-reliance on a rigid playing style left the Three Lions vulnerable to dynamic opponents, like Brazil with their flair, and the Soviets\' physicality"
+    ],
+    pivotsContent: [
+      "Manager Walter Winterbottom fast-tracked survivors Bobby Charlton and Bill Foulkes into the squad for fresh energy and morale.",
+      "England retained the traditional WM formation \(3-2-2-3\) but showed minor adaptations toward more defensive solidity, as seen in the clean sheet against Brazil.",
+      "In-game changes were limited by era rules \(no subs except injuries\), but Winterbottom rotated forwards like Derek Kevan and Bryan Douglas to compensate for lost attacking options.",
+      "The group stage result of 3 draws from 3 games reflected a pragmatic shift toward avoiding losses. But it lacked creativity against innovative teams.",
+      "Winterbottom was frustrated by the selectors interfering and limiting bolder tactical experiments."
+    ],
+    winsContent: [
+      "England remained unbeaten in the group stage, earning a historic draw against eventual champions Brazil. The only team to not lose to Brazil.",
+      "In their draw with the Soviet Union, Derek Kevan scored early with a header, and Tom Finney converted a late penalty with composure past Lev Yashin.",
+      "Against Austria, Johnny Haynes netted a stunning long-range strike, and Kevan added another, showcasing moments of individual brilliance.",
+      "Reaching the play-off with the Soviet Union provided brief optimism, and highlighted England\'s fighting spirit.",
+      "Standout performances included Tom Finney\'s wing play and leadership, Billy Wright\'s defensive organization, and young Bobby Charlton\'s debut World Cup energy.",
+      "The Three Lions\' display of resilience in the wake of personal tragedy was celebrated as a moral victory, with the team earning praise for unity and not collapsing under pressure."
+    ],
+    summary: [
+      "England\'s World Cup preparations were severely disrupted by the Munich Air Disaster in February 1958, which killed eight Manchester United players, including three England internationals.",
+      "The loss of Tommy Taylor, Roger Byrne, and Duncan Edwards weakened the national squad greatly and forced a hasty rebuild.",
+      "Survivors like Bobby Charlton and Bill Foulkes were integrated into the team, symbolizing the country\'s resilience amid national mourning.",
+      "England drew all three group matches, which saw them tied for second place with the Soviet Union. But they lost that play-off 1-0 and exited the tournament early."
+    ],
   },
   1962: {
     year: 1962,
@@ -70,10 +160,40 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       match: 'England 1:3 Brazil',
       result: '(loss)',
     },
-    losses: 2,
-    pivots: 1,
-    wins: 1,
-    summary: 'England advanced from Group 4 and reached the quarter-finals, where they were defeated by eventual champions Brazil. This was England\'s best World Cup performance since 1954.',
+    losses: 6,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "Chile was still recovering from the devastating Valdivia earthquake of 1960. Only half of damaged venues could be rebuilt quickly, having the most basic training and changing facilities.",
+      "Long flights to South America and adjusting to Chilean conditions added some fatigue, though no major controversies arose.",
+      "The opening 1-2 loss to Hungary exposed defensive weaknesses against fast European attacks.",
+      "The 0-0 draw with Bulgaria felt disappointing, after England dominated possession without a breakthrough. It secured them second place in the group, but highlighted scoring troubles.",
+      "The 1-3 quarter-final defeat to Brazil was devastating. Garrincha scored twice and Vavá once, while Jimmy Greaves replied for England. There was a real sense of \"What if\" among players.",
+      "Walter Winterbottom\'s exit after the tournament ended a long era, leaving mixed emotions about his leadership and results."
+    ],
+    pivotsContent: [
+      "International friendlies held before the tournament allowed small tweaks to be made to England\'s physical and set-piece play.",
+      "Walter Winterbottom mainly kept the traditional WM formation \(3-2-2-3\) but picked more attacking players to match South American speed.",
+      "Rotation helped up front, with Jimmy Greaves and Bobby Charlton getting key roles for better movement.",
+      "Substitutions stayed limited to injuries only, so that changes made during games were rare.",
+      "Winterbottom experienced ongoing frustration with the selection committee\'s interference with team strategy and tactics, during this campaign and previous ones.",
+      "The Brazil defeat clearly showed the need for more dynamic wings, setting the stage for big changes to be made when his replacement Alf Ramsey took over in 1963."
+    ],
+    winsContent: [
+      "After the disappointment of their opening loss, England bounced back strongly with a 3-1 win against Argentina.",
+      "The Argentina win featured Ron Flowers scoring from the penalty spot, Bobby Charlton with a fine strike, and Jimmy Greaves adding the third.",
+      "There was a buzz within the team following this, as it allowed them to advance to the knockout stages and proved they could beat tough, often physical, South American sides.",
+      "A clean sheet in the 0-0 draw with Bulgaria showed solid defensive organisation.",
+      "Reaching the quarter-finals again was celebrated as real progress toward bigger goals.",
+      "Standout stars included Jimmy Greaves with sharp finishing, Ron Flowers leading from midfield with penalties, and Bobby Charlton\'s creative touches.",
+      "The performances of young talents like Greaves were a positive sign that better times were ahead for the next Manager Alf Ramsey"
+    ],
+    summary: [
+      "England played more international friendlies between World Cups to study foreign tactics and styles, building on lessons from earlier campaigns.",
+      "This was England\'s fourth consecutive finals appearance under Walter Winterbottom in what would be his final tournament.",
+      "The squad featured emerging stars like Bobby Charlton and Jimmy Greaves alongside veterans like Billy Wright.",
+      "The Three Lions came second in their group and advanced to the quarter-finals, where they lost to eventual tournament champions Brazil."
+    ],
   },
   1966: {
     year: 1966,
@@ -99,7 +219,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     final: {
       date: '30 July',
       match: 'England 4:2 West Germany',
-      result: '(a.e.t. win)',
+      result: '(win a.e.t.)',
     },
     goalScorers: 'Geoff Hurst (4) Bobby Charlton (3) Roger Hunt (3) Martin Peters (1)',
     losses: 8,
@@ -108,17 +228,17 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     lossesContent: [
       'The opening 0-0 draw vs Uruguay drew heavy criticism from the English press and public. It was seen as a failure and eroded confidence in the home team.',
       'Striker Jimmy Greaves suffered an injury that sidelined him, costing England a key goal scorer. He was replaced and took no further part in the tournament.',
-      'Nobby Stiles\' dangerous tackle during the France game, was condemned by FIFA, who demanded that he be dropped. But coach Alf Ramsey refused.',
+      'Nobby Stiles\' dangerous tackle during the France game, was condemned by FIFA, who demanded that he be dropped. But manager Alf Ramsey refused.',
       'The Quarter-Final against Argentina was marred by a red card, claims of bias, and rough play. Ramsey refused to swap jerseys and criticized them in the press.',
-      'Up 2-0 in the Semi-Final against Portugal, Jack Charlton handed the ball and conceded a late penalty, exposing England\'s defensive lapses under pressure.',
+      'Up 2-0 in the Semi-Final against Portugal, Jack Charlton handled the ball and conceded a late penalty, exposing England\'s defensive lapses under pressure.',
       'A defensive lapse in the 89th-minute of the Final allowed West Germany to score a late equalizer, which forced extra time. Just when victory seemed secure.',
       'Geoff Hurst\'s strike in the 101st-minute was awarded, despite German claims that the ball did not cross the line. And this "ghost goal" debate continues today.',
       'Alf Ramsey was criticized for his low-scoring defensive strategy (with 11 goals in six games). It was effective but lacked flair and seemed to rely on home luck.',
     ],
     pivotsContent: [
-      'In 1963, Alf Ramsey said: "England will win [the World Cup]." He said it before the tournament too, which inspired team confidence, despite early setbacks.',
+      'In 1963, Alf Ramsey said that England would win the World Cup. He said it just before the tournament too, which inspired team confidence, despite early setbacks.',
       'After the draw with Uruguay, Ramsey took the team to the James Bond film set of "You Only Live Twice." To regroup, relax, meet film stars, and refocus mentally.',
-      'Jimmy Greaves recovered from his injury. But England stuck with replacement Geoff Hurst, whose hold-up style of play suited the coach\'s game plan better.',
+      'Jimmy Greaves recovered from his injury. But England stuck with replacement Geoff Hurst, whose hold-up style of play suited the manager\'s game plan better.',
       'Ramsey defied FIFA over the Nobby Stiles incident, because he was crucial to the Three Lion\'s defense. This is clearly seen throughout the knockout stage.',
       'England switched from a 4-3-3 team formation during group games to a wingless 4-4-2 or 4-3-1-2 formation for the knockouts, which proved highly effective.',
       'Ramsey\'s system focused on a compact midfield, central attacks, collective defending, and ball winning. It was developed before and during the World Cup.',
@@ -138,10 +258,71 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       'Geoff Hurst rewarded Ramsey\'s faith in him by scoring the crucial goal against Argentina. He became the first person to score a hat trick in a World Cup final.',
       'After the initial disappointment of going to Extra-time, England showed their mental toughness and superior physical fitness, in beating West Germany 4-2.',
       'Ramsey\'s wingless 4-4-2 and 4-3-1-2 system was used to great effect, as shown by the back four, led by Bobby Moore, who conceded just 3 goals in 6 matches.',
-      'Despite early doubts and criticism from the press and public, England became the World Champions- boosting national pride and sparking joyous celebration!',
+      'Despite early doubts and criticism from the press and public, England became the World Champions - boosting national pride and sparking joyous celebration!',
       'England\'s triumph in 1966 remains one of the most iconic events in British sporting history! 3L2W - Three Lions To Win the 2026 FIFA World Cup!',
     ],
-    summary: 'England topped Group 1, and advanced through the quarters and semis to the final, which they won in extra-time. It remains England\'s first and only FIFA World Cup title! For now... 3L2W - Three Lions To Win!',
+    campaignStats: {
+      matchesPlayed: 6,
+      goalsFor: 11,
+      goalsAgainst: 3,
+      topScorerLine: 'Geoff Hurst — 4 goals (incl. final hat-trick)',
+    },
+    conversationStarters: [
+      'Over the line or not — where do you stand on Hurst’s third, and has VAR changed how we argue about it?',
+      'If Greaves was fit for the final, does Hurst still start? Who loses their place?',
+      'Ramsey’s “wingless” midfield: genius pragmatism or the reason England bored people stiff?',
+      'Could Nobby Stiles’ France tackle even survive a VAR review today?',
+      'Argentina 66: dirtiest game you have seen at a World Cup, or just what knockout football looked like then?',
+      'Moore lifting the Jules Rimet — name three things you’d tell a younger fan who only knows the highlights reel.',
+      'England at home in 66: massive advantage, or did the pressure nearly undo them after the Uruguay draw?',
+    ],
+    storyMoments: [
+      {
+        phase: 'Group',
+        emoji: '🏟️',
+        title: 'Wembley nerves',
+        teaser: 'A goalless opener vs Uruguay had the press on Ramsey’s back — before the clean sheets and control returned.',
+      },
+      {
+        phase: 'Group',
+        emoji: '⚽',
+        title: 'Hunt & Charlton fire',
+        teaser: 'Back-to-back 2-0 wins over Mexico and France: England topped the group without conceding.',
+      },
+      {
+        phase: 'Knockout',
+        emoji: '🎬',
+        title: 'Bond, team-bond',
+        teaser: 'Ramsey took the squad to the You Only Live Twice set — a reset that matched the drama to come.',
+      },
+      {
+        phase: 'Knockout',
+        emoji: '🦁',
+        title: 'Stiles vs Eusébio',
+        teaser: 'In the semi, Nobby Stiles man-marked Portugal’s genius; Bobby Charlton’s brace sent England to the final.',
+      },
+      {
+        phase: 'Final',
+        emoji: '⏱️',
+        title: 'Late German equaliser',
+        teaser: '2-1 up in the 89th minute — then Weber forced extra time. Tension you can still feel on old TV clips.',
+      },
+      {
+        phase: 'Final',
+        emoji: '🎯',
+        title: 'Hat-trick history',
+        teaser: 'Geoff Hurst’s extra-time goals — including the debated third — sealed 4-2 and immortality.',
+      },
+      {
+        phase: 'Legacy',
+        emoji: '🏆',
+        title: 'Still the one',
+        teaser: 'England’s only men’s World Cup — the reference point for every “coming home” generation since.',
+      },
+    ],
+    summary: [
+      'England topped Group 1 and advanced through the quarter-final and semi-final to the final, where they faced West Germany. After an intense match against formidable opponents, the Three Lions won in extra-time and became world champions! It remains England\'s only World Cup title! For now... 3L2W - Lions to Win in 2026!',
+    ],
   },
   1970: {
     year: 1970,
@@ -157,12 +338,43 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     quarterFinal: {
       date: '14 June',
       match: 'England 2:3 West Germany',
-      result: '(a.e.t. loss)',
+      result: '(loss a.e.t.)',
     },
-    losses: 2,
-    pivots: 0,
-    wins: 2,
-    summary: 'England topped Group 3 and reached the quarter-finals, where they suffered a heartbreaking 2:3 defeat to West Germany after extra time, despite leading 2:0. This marked the end of England\'s reign as world champions.',
+    losses: 7,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "High altitude, intense heat, and humidity were major factors facing all teams at the tournament.",
+      "Before the tournament, Bobby Moore was falsely arrested in Colombia for alleged theft, which greatly distracted the team build up.",
+      "The Three Lions lost 1-0 to Brazil in the group stage, in what is widely considered one of the most iconic matches in football history.",
+      "On the eve of the quarter-final with West Germany, Gordon Banks was taken ill with severe food poisoning and could not play.",
+      "Peter Bonetti replaced Banks in goal and drew huge criticism over errors, such as failing to stop Franz Beckenbauer's straightforward shot from distance.",
+      "The quarter-final defeat was heartbreaking, as England led 2-0 through Allan Mullery and Martin Peters, before the Germans pulled one back, equalized, and then scored the winner.",
+      "England's exit from the tournament shocked, dismayed and saddened the nation. This side was seen as superior to the one which won in 1966, which made the loss even more unbearable."
+    ],
+    pivotsContent: [
+      "Alf Ramsey stuck to his successful \"wingless wonders\" 4-4-2 formation from 1966, with an emphasis on midfield control and solid defence.",
+      "Ramsey's pre-tournament focus on high altitude training helped in the group stage, with the team delivering practical, disciplined play that suited the conditions.",
+      "To avoid local sickness, England brought its own food and drink and implemented dietary restrictions, including taking salt tablets. Gordon Banks was the only one to suffer food poisoning.",
+      "Against Brazil, England adapted defensively to contain their brilliance and flair. Brazil were held to just one goal, while England created several chances of their own.",
+      "Player substitutions were new at this World Cup (with two being allowed per game). Ramsey used them cautiously and contentiously in the quarter-final with West Germany.",
+      "With England up 2-0, Bobby Charlton (69\') and Martin Peters (81\') were substituted to rest them for the semi-finals. It was a move that backfired when Beckenbauer led Germany's fightback."
+    ],
+    winsContent: [
+      "Narrow 1-0 wins over Romania (through a Geoff Hurst goal) and Czechoslovakia (through an Allan Clarke penalty) showed England\'s defensive resilience, and helped secure a quarter-final spot.",
+      "The group match between England and Brazil is considered one of the greatest games in football history. Known as \'Clash of the Champions\' the 1966 winners played the 1958/1962 winners.",
+      "Gordon Banks produced the stunning \'save of the century\'. Diving low to his right to deny Pele\'s high-powered header, he flicked the ball up and over the crossbar.",
+      "Bobby Moore produced the \'tackle of the century\'. As Jairzinho sprinted into the penalty area, Moore waited until the last possible second to do a clean sliding tackle and win the ball.",
+      "Sports writers and commentators have stated that this was perhaps the finest England XI, with players matching Brazil's brilliance in a classic encounter.",
+      "Bobby Moore and Pele engaged in a legendary duel throughout the match. And afterwards, the two captains swapped shirts and embraced: an iconic symbol of mutual respect and fair play.",
+      "Tournament highlights included Bobby Moore's captaincy and composure, Bobby Charlton's midfield influence, Francis Lee's energy, and Alan Mullery/Martin Peters' goals in the quarters."
+    ],
+    summary: [
+      "This was the first tournament to be held in North America and the first to be broadcast worldwide in colour. England qualified automatically as World Cup winners in 1966.",
+      "Pre-tournament preparations included two weeks of altitude training, for the team to acclimatize to conditions, with England playing friendlies against Colombia and Ecuador.",
+      "Manager Alf Ramsey took practical steps to help players adjust to the climate, avoid local sicknesses, and steer clear of negative press. He managed player controversies in the media.",
+      "England advanced to the quarter-finals stage, meeting West Germany in a replay of the 1966 final. Leading the match 2-0, they eventually lost 3-2 in extra-time and fell short of defending their title.",
+    ],
   },
   1974: {
     year: 1974,
@@ -171,10 +383,41 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     endDate: '7 July',
     drawHeading: 'England Draw',
     groupStage: [],
-    losses: 0,
-    pivots: 0,
-    wins: 0,
-    summary: 'England failed to qualify for the 1974 World Cup, missing out on the tournament for the first time since 1950. This was a significant disappointment for English football.',
+    losses: 8,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "The decisive 1-1 Wembley draw against Poland sealed elimination. England dominated but couldn't score more than Clarke's penalty.",
+      "Jan Domarski scored for Poland in the 57th minute with a low shot under Peter Shilton after a defensive slip.",
+      "Jan Tomaszewski's heroic, unorthodox goalkeeping (many saves, goal-line clearances) frustrated England; Brian Clough famously called him a \"clown\" on TV pre-match, which backfired spectacularly.",
+      "Earlier 2-0 loss in Poland included Alan Ball's red card, showing discipline issues.",
+      "The draw with Wales at Wembley wasted a chance to build momentum.",
+      "Paul Hayward in his book describes the emotional fallout as profound, with players and fans feeling the weight of lost invincibility post-1966, and the Wembley night as a symbol of national deflation amid desperate attacks.",
+      "Storey highlights the campaign as a low point in England's post-glory transition, with Ramsey's sacking soon after underscoring managerial and selection failures.",
+      "Overconfidence lingered from past success, but Poland's Olympic-winning form (1972 gold) was underestimated.",
+    ],
+    pivotsContent: [
+      "Alf Ramsey largely stuck to the 4-4-2 \"wingless wonders\" style from 1966, focusing on midfield control and discipline.",
+      "Limited tactical changes and rigid positioning struggled against Poland's counter-attacking flair and physicality.",
+      "Substitutions were minimal (era rules allowed few, mostly injuries); no bold in-game shifts in key matches.",
+      "Ramsey experimented slightly with selections (e.g., relying on veterans like Bobby Moore, Martin Peters), but selectors' influence restricted flexibility.",
+      "Hayward notes Ramsey's frustration with interference, which prevented adaptation to emerging Eastern European styles.",
+      "Storey discusses how the qualifiers showed England's tactics had not evolved enough since the late 1960s, leaving them exposed to fresher approaches.",
+    ],
+    winsContent: [
+      "Solid 1-0 away win in Cardiff over Wales gave early confidence, with Norman Hunter's goal from a set-piece.",
+      "Allan Clarke's penalty in the final Wembley game provided a brief lifeline and moment of hope.",
+      "Standout performers included Peter Shilton's efforts in goal (despite the slip), Allan Clarke's reliability from the spot, and Norman Hunter's physical presence.",
+      "England created many chances at Wembley, hitting the woodwork, forcing heroic saves and showing attacking intent.",
+      "Paul Hayward recounts player anecdotes of pride in dominating possession against strong Poland, viewing the performance as unlucky rather than poor.",
+      "Storey notes flashes of the old class from 1966 veterans, offering brief optimism before the harsh reality set in.",
+      "The early win and competitive showings kept faint hopes alive until the end.",
+    ],
+    summary: [
+      "Only the group winner advanced to the finals in West Germany. England finished 2nd in their qualifying group behind Poland, and did not qualify for the 1974 World Cup.",
+      "This was The Three Lion's first qualifying failure since entering World Cups in 1950, and signaled the end of Alf Ramsey's long tenure as Manager.",
+      "After reaching the pinnacle of global football success in 1966 and 1970, the rest of the 1970s marked a decline in English football success.",
+    ],
   },
   1978: {
     year: 1978,
@@ -183,10 +426,40 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     endDate: '25 June',
     drawHeading: 'England Draw',
     groupStage: [],
-    losses: 0,
-    pivots: 0,
-    wins: 0,
-    summary: 'England again failed to qualify for the 1978 World Cup, missing consecutive tournaments for the first time in their history. This period marked a low point for English international football.',
+    losses: 7,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "The 2-0 loss in Rome to Italy was decisive. Antognoni\'s deflected free-kick and Bettega\'s header exposed defensive issues and left England needing a big win in the return.",
+      "Only scoring 2-0 away to Luxembourg proved costly. Italy then hammered Finland 6-1 days later, gaining crucial goal difference advantage.",
+      "Revie\'s sudden resignation mid-campaign caused chaos and headlines; he left for a lucrative deal abroad, drawing criticism for disloyalty.",
+      "Despite a brilliant 2-0 Wembley win over Italy (Keegan header, Brooking cool finish), it wasn't enough due to earlier results and Italy's superior GD.",
+      "Paul Hayward in his book covers the emotional low of the era, noting Revie\'s exit as part of broader managerial instability and player frustration, with the Wembley victory offering brief pride but underscoring deeper problems in English football\'s direction.",
+      "Storey emphasizes the qualifiers as emblematic of 1970s stagnation, with the FA struggling to provide stability post-Ramsey and amid Revie\'s controversial tenure.",
+      "Over-reliance on big-name players and failure to dominate minnows fully added to the sense of underachievement."
+    ],
+    pivotsContent: [
+      "Don Revie used a flexible 4-4-2 with emphasis on wing play \(e.g., Keegan, Coppell\) but struggled for cohesion against Italy\'s organized defense.",
+      "Greenwood\'s interim role brought a more pragmatic, defensive approach in later games, focusing on clean sheets \(England conceded none in final three qualifiers\).",
+      "Substitutions remained limited \(era rules\), but rotations helped, e.g., Brooking and Keegan key in attack for the Italy win.",
+      "Friendlies and selections aimed to build around emerging talents, but managerial change disrupted continuity.",
+      "Hayward notes Revie\'s tactical frustrations and selector interference echoes, limiting bold shifts; Greenwood\'s steadier hand helped the late surge but came too late.",
+      "Storey discusses how the campaign exposed outdated approaches, pushing calls for modernization that would influence future eras.",
+    ],
+    winsContent: [
+      "Dominant 4-1 win in Finland opener, with Kevin Keegan's double showing his class.",
+      "A convincing 2-0 Wembley victory over Italy featured Keegan\'s powerful header from Brooking\'s cross and Brooking\'s composed finish, widely praised as a top performance.",
+      "Clean-sheet wins over Luxembourg and Finland demonstrated defensive solidity under Greenwood.",
+      "Standout performers: Kevin Keegan\'s leadership and goals, Trevor Brooking\'s vision, Ray Clemence\'s reliable goalkeeping.",
+      "Paul Hayward recounts the Wembley night as a moment of genuine celebration and hope, with players and fans seeing \"something for the future\" despite missing out.",
+      "Storey highlights flashes of quality from stars like Keegan as positives in a tough decade, offering optimism amid the disappointments.",
+      "The strong record \(only one loss\) and beating Italy showed England could compete at the highest level, even if qualification slipped away.",
+    ],
+    summary: [
+      "England needed to top their group that included Italy, Finland, and Luxembourg to qualify directly for the finals in Argentina. Only the group winner advanced, with no play-offs or second chances.",
+      "This was England\'s second successive qualifying failure, amid managerial turmoil. England finished 2nd behind Italy, on goal difference. Italy were +14 versus England on +11.",
+      "England\'s qualification campaign was overshadowed by managerial turmoil, with Don Revie resigning in July 1977 amid controversy, leading to Ron Greenwood\'s appointment as caretaker."
+    ],
   },
   1982: {
     year: 1982,
@@ -199,10 +472,43 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
       { date: '21 June', match: 'England 2:0 Czechoslovakia', result: '(win)' },
       { date: '25 June', match: 'England 1:0 Kuwait', result: '(win)' },
     ],
-    losses: 0,
-    pivots: 0,
-    wins: 3,
-    summary: 'England won all three group matches in Group 4 but were eliminated in the second group stage after drawing with West Germany and Spain. They finished the tournament unbeaten but failed to reach the semi-finals.',
+    losses: 7,
+    pivots: 6,
+    wins: 7,
+    lossesContent: [
+      "No actual losses, but the two 0-0 draws in the second round were huge disappointments. England failed to score despite dominance, especially against Spain where they hit the post and missed chances.",
+      "The goalless draw with West Germany was tense but sterile; Germany then beat Spain 2-1 to edge ahead on goal difference, sealing England's fate.",
+      "Kevin Keegan's late header against Spain went wide from close range, and is often called one of England's biggest \"what if\" moments.",
+      "Ron Greenwood's retirement after the tournament added bittersweet emotion to the exit.",
+      "Paul Hayward in his book describes the campaign as tantalizing, with England's quality evident but undermined by a lack of cutting edge in attack during the crucial second-round games. It highlighted player frustration at missed opportunities.",
+      "Storey notes the second-round format's harshness (needing to win to progress) exposed England's cautious approach, turning promise into heartbreak despite an unbeaten run.",
+      "Heat in Spain and defensive resilience from opponents contributed to the scoring drought late on.",
+    ],
+    pivotsContent: [
+      "Ron Greenwood used a solid 4-4-2 formation, emphasizing midfield control with Bryan Robson and Glenn Hoddle pulling strings.",
+      "Strong attacking intent in the first round, was seen in quick goals being scored, but shifted to more cautious play in second round to avoid defeat against top sides.",
+      "Substitutions were used sparingly (with two allowed per game); key changes included bringing on Trevor Brooking and Kevin Keegan against Spain for fresh creativity.",
+      "Greenwood rotated slightly to manage fatigue in hot conditions, but no major tactical overhauls relied on experience from veterans.",
+      "Hayward discusses Greenwood's pragmatic style as effective early but too conservative in the second round, limiting risks against Germany and Spain.",
+      "Storey highlights how the tournament showed tactical maturity post-1970s struggles, but the inability to adapt offensively in tight games foreshadowed future frustrations.",
+    ],
+    winsContent: [
+      "Explosive 3-1 win over France: Bryan Robson scored after just 27 seconds (fastest World Cup goal then), added another, and Paul Mariner sealed it, in a dominant performance.",
+      "Comfortable 2-0 over Czechoslovakia with goals from Terry Butcher (header) and Paul Mariner (clinical finish).",
+      "In the narrow 1-0 win over Kuwait: Bryan Robson scored again. It was a solid performance, while also unspectacular.",
+      "Standout performers: Bryan Robson's midfield mastery and two goals, Peter Shilton's reliable goalkeeping (clean sheets in second round), Glenn Hoddle's vision, and Steve Coppell/Terry Butcher's energy.",
+      "First-round perfection (three wins, +5 goal difference) was celebrated as England's best start to a major tournament in years.",
+      "Paul Hayward praises the first-round flair and Robson's brilliance as high points, with the team showing real class and unity under Greenwood.",
+      "Daniel Storey emphasizes the unbeaten run and attacking promise as signs of resurgence after the 1970s, offering genuine hope despite the painful second-round stall. It marked the start of a \"so near\" era of missed chances for the Three Lions.",
+    ],
+    summary: [
+      "England qualified automatically via a strong campaign after 20 years without finals success. This was Ron Greenwood's final tournament as manager.",
+      "The World Cup expanded to 24 teams for the first time, with six first-round groups of four; top two advanced to four second-round groups of three. With no quarter-finals as such, second-round winners went to semis.",
+      "Advanced to second-round Group B with West Germany and hosts Spain (no knockout yet).",
+      "Final placing: Eliminated in second-round group stage (no semi-final), unbeaten but goalless in knockouts-frustrating exit without a loss.",
+      "Daniel Storey in his book covers 1982 in the \"So near and yet so far (1982-1990)\" chapter, portraying it as a transitional high point after 1970s fallow years.",
+      "England showed strong group dominance at first. But tactical conservatism and bad luck in the second round left England agonizingly short.",
+    ],
   },
   1986: {
     year: 1986,
@@ -239,12 +545,12 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     quarterFinal: {
       date: '1 July',
       match: 'England 3:2 Cameroon',
-      result: '(a.e.t. win)',
+      result: '(win a.e.t.)',
     },
     semiFinal: {
       date: '4 July',
       match: 'England 1:1 West Germany',
-      result: '(pen. loss)',
+      result: '(loss pen.)',
     },
     losses: 1,
     pivots: 2,
@@ -277,7 +583,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     quarterFinal: {
       date: '30 June',
       match: 'England 2:2 Argentina',
-      result: '(pen. loss)',
+      result: '(loss pen.)',
     },
     losses: 2,
     pivots: 0,
@@ -319,7 +625,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     quarterFinal: {
       date: '1 July',
       match: 'England 0:0 Portugal',
-      result: '(pen. loss)',
+      result: '(loss pen.)',
     },
     losses: 1,
     pivots: 1,
@@ -382,7 +688,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     semiFinal: {
       date: '11 July',
       match: 'England 1:2 Croatia',
-      result: '(a.e.t. loss)',
+      result: '(loss a.e.t.)',
     },
     losses: 2,
     pivots: 0,
@@ -421,5 +727,38 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
     pivots: 0,
     wins: 0,
     summary: 'The 2026 World Cup will be co-hosted by the United States, Mexico, and Canada. England will aim to build on their recent performances and challenge for their second World Cup title. 3L2W - Three Lions To Win!',
+  },
+};
+
+export const WC_UNLOCK_CONTENT: Record<SubscriptionTier, SubscriptionUnlockContentType> = {
+  basic: {
+    content: `It's that time again and the fever is real! The Three Lions are building for North America 2026. And a high-quality squad capable of winning the World Cup will soon be selected. After 60 long years, could "football be coming home again"?
+
+Polish up on your World Cup history. Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Basic Plan and access England's campaigns from 1950 - 1982!`,
+    planName: 'basic',
+    price: 1,
+    date: 'end of January',
+    years: '1950 to 1982',
+  },
+  standard: {
+    content: `Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Standard Plan and access England's campaigns from 1986 - 2002! Includes the Basic Plan.`,
+    planName: 'standard',
+    price: 3,
+    date: 'end of January',
+    years: '1986 to 2002',
+  },
+  premium: {
+    content: `Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Premium Plan and access England's campaigns from 2006 - 2022! Includes the Basic and Standard Plans.`,
+    planName: 'premium',
+    price: 5,
+    date: 'start of February',
+    years: '2006 to 2022',
+  },
+  free: {
+    content: '',
+    planName: 'free',
+    price: 0,
+    date: '',
+    years: '',
   },
 };

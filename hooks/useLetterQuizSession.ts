@@ -1,0 +1,273 @@
+import { LetterSlot, LetterTile, QuizQuestion } from "@/constants/types";
+import {
+  applyAnswerCheck,
+  buildLetterSlots,
+  buildLetterTiles,
+  countLockedCorrect,
+  findFirstEmptySlotIndex,
+  isAnswerFullyCorrect,
+  isSlotsComplete,
+} from "@/utils/letterQuiz";
+import { scoreQuestion } from "@/utils/quizScore";
+import { scoreAnswer } from "@/utils/scrabbleScore";
+import { useCallback, useMemo, useRef, useState } from "react";
+
+type PreparedQuestion = QuizQuestion & {
+  letterPoints: number;
+  tiles: LetterTile[];
+  slots: LetterSlot[];
+};
+
+function prepareQuestion(question: QuizQuestion): PreparedQuestion {
+  return {
+    ...question,
+    letterPoints: scoreAnswer(question.answer),
+    tiles: buildLetterTiles(question),
+    slots: buildLetterSlots(question),
+  };
+}
+
+function prepareQuestions(questions: QuizQuestion[]): PreparedQuestion[] {
+  return questions.map(prepareQuestion);
+}
+
+function cloneSlots(slots: LetterSlot[]): LetterSlot[] {
+  return slots.map((slot) => ({ ...slot }));
+}
+
+export function useLetterQuizSession(questions: QuizQuestion[]) {
+  const [sessionQuestions, setSessionQuestions] = useState(() => prepareQuestions(questions));
+  const [index, setIndex] = useState(0);
+  const [slots, setSlots] = useState<LetterSlot[]>(() => cloneSlots(sessionQuestions[0]?.slots ?? []));
+  const [revealed, setRevealed] = useState(false);
+  const [totalScore, setTotalScore] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [completed, setCompleted] = useState(false);
+  const [checkFeedback, setCheckFeedback] = useState<string | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
+
+  const questionStartedAt = useRef(Date.now());
+
+  const currentQuestion = sessionQuestions[index];
+  const totalQuestions = sessionQuestions.length;
+  const progress = totalQuestions > 0 ? (index + 1) / totalQuestions : 0;
+
+  const availableTiles = useMemo(() => {
+    if (!currentQuestion) return [];
+    const usedTileIds = new Set(slots.map((slot) => slot.tileId).filter(Boolean));
+    return currentQuestion.tiles.filter((tile) => !usedTileIds.has(tile.id));
+  }, [currentQuestion, slots]);
+
+  const isComplete = useMemo(() => isSlotsComplete(slots), [slots]);
+
+  const isCorrect = useMemo(() => {
+    if (!revealed || !currentQuestion) return false;
+    return isAnswerFullyCorrect(slots, currentQuestion.answer);
+  }, [revealed, currentQuestion, slots]);
+
+  const lockedCount = useMemo(() => countLockedCorrect(slots), [slots]);
+
+  const placeTileInSlot = useCallback((tileId: string, slotIndex: number) => {
+    if (revealed || completed || !currentQuestion) return;
+
+    const tile = currentQuestion.tiles.find((item) => item.id === tileId);
+    if (!tile) return;
+
+    setSlots((prev) => {
+      const next = cloneSlots(prev);
+      const target = next[slotIndex];
+      if (!target || target.locked || target.letter !== null) return prev;
+
+      const sourceSlotIndex = next.findIndex((slot) => slot.tileId === tileId);
+      if (sourceSlotIndex >= 0) {
+        next[sourceSlotIndex] = {
+          ...next[sourceSlotIndex],
+          tileId: null,
+          letter: null,
+        };
+      }
+
+      next[slotIndex] = {
+        ...target,
+        tileId,
+        letter: tile.letter,
+      };
+      return next;
+    });
+    setCheckFeedback(null);
+  }, [revealed, completed, currentQuestion]);
+
+  const placeTileInFirstEmpty = useCallback(
+    (tileId: string) => {
+      const slotIndex = findFirstEmptySlotIndex(slots);
+      if (slotIndex === null) return;
+      placeTileInSlot(tileId, slotIndex);
+    },
+    [slots, placeTileInSlot],
+  );
+
+  const removeFromSlot = useCallback((slotIndex: number) => {
+    if (revealed || completed) return;
+
+    setSlots((prev) => {
+      const next = cloneSlots(prev);
+      const target = next[slotIndex];
+      if (!target || target.locked || target.letter === null) return prev;
+
+      next[slotIndex] = {
+        ...target,
+        tileId: null,
+        letter: null,
+      };
+      return next;
+    });
+    setCheckFeedback(null);
+  }, [revealed, completed]);
+
+  const clearAllSlots = useCallback(() => {
+    if (revealed || completed || !currentQuestion) return;
+    setSlots((prev) =>
+      prev.map((slot) =>
+        slot.locked
+          ? slot
+          : { ...slot, tileId: null, letter: null },
+      ),
+    );
+    setCheckFeedback(null);
+  }, [revealed, completed, currentQuestion]);
+
+  const canRevealClue = useMemo(() => {
+    if (revealed || completed || !currentQuestion) return false;
+    return slots.some((slot) => !slot.locked && slot.letter === null);
+  }, [revealed, completed, currentQuestion, slots]);
+
+  const revealClue = useCallback(() => {
+    if (!canRevealClue || !currentQuestion) return;
+
+    const targetIndex = slots.findIndex((slot) => !slot.locked && slot.letter === null);
+    if (targetIndex < 0) return;
+
+    const expected = slots[targetIndex].expectedLetter;
+    const matchingTile = currentQuestion.tiles.find(
+      (tile) =>
+        tile.letter === expected &&
+        !slots.some((slot) => slot.tileId === tile.id),
+    );
+
+    setSlots((prev) => {
+      const next = cloneSlots(prev);
+      const target = next[targetIndex];
+      if (!target || target.locked || target.letter !== null) return prev;
+
+      next[targetIndex] = {
+        ...target,
+        letter: expected,
+        tileId: matchingTile?.id ?? null,
+        locked: true,
+      };
+      return next;
+    });
+    setCheckFeedback(null);
+  }, [canRevealClue, currentQuestion, slots]);
+
+  const checkAnswer = useCallback(() => {
+    if (revealed || !isComplete || !currentQuestion) return;
+
+    const attemptNumber = attemptsOnQuestion + 1;
+    setAttemptsOnQuestion(attemptNumber);
+
+    const { slots: checkedSlots, totalCorrect } = applyAnswerCheck(slots);
+    setSlots(checkedSlots);
+
+    const answerLength = currentQuestion.answer.replace(/[^A-Za-z]/g, "").length;
+    const fullyCorrect = isAnswerFullyCorrect(checkedSlots, currentQuestion.answer);
+
+    if (fullyCorrect) {
+      const elapsedMs = Date.now() - questionStartedAt.current;
+      const breakdown = scoreQuestion({
+        answer: currentQuestion.answer,
+        attemptNumber,
+        elapsedMs,
+        streakBefore: streak,
+      });
+      setTotalScore((prev) => prev + breakdown.total);
+      setCorrectCount((prev) => prev + 1);
+      setStreak((prev) => prev + 1);
+      setRevealed(true);
+      setCheckFeedback(null);
+      return;
+    }
+
+    setStreak(0);
+    const emoji = totalCorrect > 0 ? " 🔥" : "";
+    setCheckFeedback(
+      `${totalCorrect} of ${answerLength} correct!${emoji} Try again.`,
+    );
+  }, [revealed, isComplete, currentQuestion, slots, attemptsOnQuestion, streak]);
+
+  const nextQuestion = useCallback(() => {
+    if (!revealed || !currentQuestion) return;
+    const nextIndex = index + 1;
+    if (nextIndex >= totalQuestions) {
+      setCompleted(true);
+      return;
+    }
+    const nextQuestionData = sessionQuestions[nextIndex];
+    setIndex(nextIndex);
+    setSlots(cloneSlots(nextQuestionData.slots));
+    setRevealed(false);
+    setCheckFeedback(null);
+    setAttemptsOnQuestion(0);
+    questionStartedAt.current = Date.now();
+  }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions]);
+
+  const restart = useCallback(() => {
+    const fresh = prepareQuestions(questions);
+    setSessionQuestions(fresh);
+    setIndex(0);
+    setSlots(cloneSlots(fresh[0]?.slots ?? []));
+    setRevealed(false);
+    setTotalScore(0);
+    setCorrectCount(0);
+    setCompleted(false);
+    setCheckFeedback(null);
+    setStreak(0);
+    setAttemptsOnQuestion(0);
+    questionStartedAt.current = Date.now();
+  }, [questions]);
+
+  const maxLetterScore = useMemo(
+    () => sessionQuestions.reduce((sum, question) => sum + question.letterPoints, 0),
+    [sessionQuestions],
+  );
+
+  return {
+    currentQuestion,
+    totalQuestions,
+    index,
+    progress,
+    slots,
+    availableTiles,
+    revealed,
+    completed,
+    totalScore,
+    letterScore: totalScore,
+    correctCount,
+    maxLetterScore,
+    isComplete,
+    isCorrect,
+    lockedCount,
+    checkFeedback,
+    streak,
+    placeTileInSlot,
+    placeTileInFirstEmpty,
+    removeFromSlot,
+    clearAllSlots,
+    revealClue,
+    canRevealClue,
+    checkAnswer,
+    nextQuestion,
+    restart,
+  };
+}

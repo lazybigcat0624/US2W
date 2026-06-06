@@ -1,0 +1,101 @@
+import { QUIZ_1966_QUESTIONS } from "@/constants/quiz1966";
+import {
+  QUIZ_1966_PIVOTS,
+  QUIZ_1966_SETBACKS,
+  QUIZ_1966_WINS,
+} from "@/constants/quiz1966Bonuses";
+import { QuizPackId, QuizQuestion } from "@/constants/types";
+import { WC_DATA } from "@/constants/wcdata";
+import { buildYearQuiz } from "@/utils/quizBuilder";
+import { getDisplayLevel } from "@/utils/wcLevels";
+
+export type QuizPackMeta = {
+  id: QuizPackId;
+  title: string;
+  subtitle: string;
+  emoji: string;
+};
+
+const PACK_META_1966: Record<QuizPackId, QuizPackMeta> = {
+  main: {
+    id: "main",
+    title: "Main quiz",
+    subtitle: "10 questions · full 1966 campaign",
+    emoji: "🏆",
+  },
+  setbacks: {
+    id: "setbacks",
+    title: "Bonus Quiz – Setbacks",
+    subtitle: "8 questions · setbacks & controversies",
+    emoji: "⚡",
+  },
+  pivots: {
+    id: "pivots",
+    title: "Bonus Quiz – Pivots & Tactics",
+    subtitle: "8 questions · tactical pivots",
+    emoji: "🧭",
+  },
+  wins: {
+    id: "wins",
+    title: "Bonus Quiz – Wins & Celebrations",
+    subtitle: "8 questions · wins & successes",
+    emoji: "🏅",
+  },
+};
+
+const yearQuizCache = new Map<number, QuizQuestion[]>();
+
+function getYearQuiz(year: number): QuizQuestion[] {
+  if (year === 1966) return QUIZ_1966_QUESTIONS;
+  let cached = yearQuizCache.get(year);
+  if (!cached) {
+    cached = buildYearQuiz(year);
+    yearQuizCache.set(year, cached);
+  }
+  return cached;
+}
+
+export function getQuizQuestions(year: number, pack: QuizPackId = "main"): QuizQuestion[] {
+  if (year === 1966) {
+    switch (pack) {
+      case "setbacks":
+        return QUIZ_1966_SETBACKS;
+      case "pivots":
+        return QUIZ_1966_PIVOTS;
+      case "wins":
+        return QUIZ_1966_WINS;
+      default:
+        return QUIZ_1966_QUESTIONS;
+    }
+  }
+  if (pack !== "main") return [];
+  return getYearQuiz(year);
+}
+
+export function hasQuizForYear(year: number): boolean {
+  if (year === 1966) return true;
+  return Boolean(WC_DATA[year]) && getYearQuiz(year).length >= 10;
+}
+
+export function get1966BonusPacks(): QuizPackMeta[] {
+  return [PACK_META_1966.setbacks, PACK_META_1966.pivots, PACK_META_1966.wins];
+}
+
+export function getQuizPackMeta(year: number, pack: QuizPackId): QuizPackMeta {
+  if (year === 1966 && pack in PACK_META_1966) {
+    return PACK_META_1966[pack];
+  }
+  const level = getDisplayLevel(year);
+  return {
+    id: "main",
+    title: `Level ${level} · ${year}`,
+    subtitle: "10 questions · tournament quiz",
+    emoji: "⚽",
+  };
+}
+
+export function parseQuizPack(value: string | string[] | undefined): QuizPackId {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === "setbacks" || raw === "pivots" || raw === "wins") return raw;
+  return "main";
+}

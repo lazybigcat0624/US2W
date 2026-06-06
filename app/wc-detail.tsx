@@ -96,6 +96,10 @@ const getResultIcon = (result: string) => {
 };
 
 const formatResultText = (result: string) => {
+  const normalized = result.toLowerCase();
+  if (normalized.includes('win') && (normalized.includes('a.e.t') || normalized.includes('aet'))) {
+    return 'Win After Extra Time';
+  }
   let formatted = result.replace(/[()]/g, '').toUpperCase();
 
   // Expand abbreviations for better readability
@@ -234,31 +238,21 @@ export default function WCDetailScreen() {
     let content = '';
     let planName = '';
     let price = '';
-    let date = '';
-    let years = '';
 
     if (tier === 'basic') {
-      content = `Enjoy the iconic moments of 1966 again with our FREE plan— Bobby Moore lifting the Jules Rimet Trophy at Wembley, Geoff Hurst's legendary hat-trick, the roar of 90,000+ fans as England became world champions — scenes that still give true England supporters goosebumps!
+      content = `It's that time again and the fever is real! The Three Lions are building for North America 2026. And a high-quality squad capable of winning the World Cup will soon be selected. After 60 long years, could "football be coming home again"?
 
-It's that time, and the fever is real! The Three Lions are roaring louder than ever. The squad is stacked, and belief is sky-high. After 60 long years, could the cup be coming home again?
-
-Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Show your interest, by signing up for our Basic Plan, due out at the end of January. For just £3/month, you will get access to a history of England's campaigns from 1950 to 1982!`;
+Polish up on your World Cup history. Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Basic Plan and access England's campaigns from 1950 - 1982!`;
       planName = 'Basic Plan';
-      price = '£3/month';
-      date = 'end of January';
-      years = '1950 to 1982';
+      price = '$1 USD/mo';
     } else if (tier === 'standard') {
-      content = `Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Start today by signing up for our Standard Plan, due out at the end of January. For just £5/month, you will get access to England's campaigns from 1986 to 2002!`;
+      content = `Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Standard Plan and access England's campaigns from 1986 - 2002! Includes the Basic Plan.`;
       planName = 'Standard Plan';
-      price = '£5/month';
-      date = 'end of January';
-      years = '1986 to 2002';
+      price = '$3 USD/mo';
     } else if (tier === 'premium') {
-      content = `Relive the ups and downs of previous campaigns. The set backs and pivots. The stunning goals, near-misses, and heart aches. Show your interest by signing up for our Premium Plan, due out at the start of February. For just £7/month, you will get access to England's campaigns from 2006 to 2022- including the build up to 2026!`;
+      content = `Relive the ups and downs of previous tournaments. The set backs and pivots. The stunning goals and near-misses. Sign up for our Premium Plan and access England's campaigns from 2006 - 2022! Includes the Basic and Standard Plans.`;
       planName = 'Premium Plan';
-      price = '£7/month';
-      date = 'start of February';
-      years = '2006 to 2026';
+      price = '$5 USD/mo';
     }
 
     return (
@@ -285,8 +279,7 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
               }
             }}
           >
-            <Text style={styles.subscribeButtonText}>Subscribe to {planName}</Text>
-            <Text style={styles.subscribeButtonPrice}>{price}</Text>
+            <Text style={styles.subscribeButtonText}>Subscribe to {planName} {price}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -334,18 +327,18 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
       <StatusBar style="light" hidden={true} translucent={true} />
 
       {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.push('/' as any)} style={styles.backButton}>
-            <Image
-              source={require("../assets/images/logo.png")}
-              style={styles.headerLogo}
-              contentFit="contain"
-            />
-          </TouchableOpacity>
-          <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>{yearNum} World Cup</Text>
-          </View>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.push('/' as any)} style={styles.backButton}>
+          <Image
+            source={require("../assets/images/logo.png")}
+            style={styles.headerLogo}
+            contentFit="contain"
+          />
+        </TouchableOpacity>
+        <View style={styles.headerTitleContainer}>
+          <Text style={styles.headerTitle}>{yearNum} World Cup</Text>
         </View>
+      </View>
 
       <ScrollView
         style={styles.scrollView}
@@ -395,7 +388,7 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
             {detailData.quarterFinal && (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="trophy" size={20} color="#DC143C" />
+                  {/* <Ionicons name="trophy" size={20} color="#DC143C" /> */}
                   <Text style={styles.sectionTitle}>Quarter-Final</Text>
                 </View>
                 {renderKnockoutMatch(detailData.quarterFinal, 'Quarter-Final')}
@@ -406,7 +399,7 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
             {detailData.semiFinal && (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Ionicons name="trophy" size={20} color="#DC143C" />
+                  {/* <Ionicons name="trophy" size={20} color="#DC143C" /> */}
                   <Text style={styles.sectionTitle}>Semi-Final</Text>
                 </View>
                 {renderKnockoutMatch(detailData.semiFinal, 'Semi-Final')}
@@ -417,11 +410,9 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
             {detailData.final && (
               <View style={styles.section}>
                 <View style={[styles.sectionHeader, styles.finalHeader]}>
-                  <Image
-                    source={require("../assets/images/world-cup.png")}
-                    style={styles.trophyIcon}
-                    contentFit="contain"
-                  />
+                  <Text style={styles.julesRimetEmoji} accessibilityLabel="Jules Rimet Trophy">
+                    🏺
+                  </Text>
                   <Text style={[styles.sectionTitle, styles.finalTitle]}>Final</Text>
                 </View>
                 <View style={styles.finalCard}>
@@ -486,17 +477,42 @@ Relive the ups and downs of previous campaigns. The set backs and pivots. The st
                 <Text style={styles.sectionTitle}>Summary</Text>
               </View>
               <View style={styles.summaryCard}>
-                <Text style={styles.summaryText}>
-                  {detailData.summary.includes('3L2W') ? (
-                    <>
-                      {detailData.summary.split('3L2W')[0]}
-                      <Text style={styles.brandText}>3L2W - Three Lions To Win!</Text>
-                      {detailData.summary.split('3L2W')[1]}
-                    </>
-                  ) : (
-                    detailData.summary
-                  )}
-                </Text>
+                {Array.isArray(detailData.summary) ? (
+                  detailData.summary.map((paragraph, index) => {
+                    if (paragraph.includes('3L2W')) {
+                      const parts = paragraph.split('3L2W');
+                      return (
+                        <Text key={index} style={styles.summaryText}>
+                          {parts[0]}
+                          <Text style={styles.brandText}>
+                            3L2W - Three Lions To Win!
+                          </Text>
+                          {parts[1]}
+                        </Text>
+                      );
+                    }
+
+                    return (
+                      <Text key={index} style={styles.summaryText}>
+                        {paragraph}
+                      </Text>
+                    );
+                  })
+                ) : (
+                  <Text style={styles.summaryText}>
+                    {detailData.summary.includes('3L2W') ? (
+                      <>
+                        {detailData.summary.split('3L2W')[0]}
+                        <Text style={styles.brandText}>
+                          3L2W - Three Lions To Win!
+                        </Text>
+                        {detailData.summary.split('3L2W')[1]}
+                      </>
+                    ) : (
+                      detailData.summary
+                    )}
+                  </Text>
+                )}
               </View>
             </View>
           </>
@@ -650,9 +666,9 @@ const styles = StyleSheet.create({
   finalHeader: {
     marginBottom: 16,
   },
-  trophyIcon: {
-    width: isSmallScreen ? 32 : 40,
-    height: isSmallScreen ? 32 : 40,
+  julesRimetEmoji: {
+    fontSize: isSmallScreen ? 32 : 40,
+    lineHeight: isSmallScreen ? 36 : 44,
   },
   finalTitle: {
     fontSize: isSmallScreen ? 22 : 24,
@@ -990,13 +1006,7 @@ const styles = StyleSheet.create({
     fontSize: isSmallScreen ? 16 : 18,
     fontWeight: '800',
     color: '#FFFFFF',
-    marginBottom: 4,
     letterSpacing: 0.5,
-  },
-  subscribeButtonPrice: {
-    fontSize: isSmallScreen ? 14 : 16,
-    fontWeight: '600',
-    color: '#FFD700',
   },
 })
 

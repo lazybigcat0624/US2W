@@ -1,15 +1,20 @@
+import { useLevel1Progress } from "@/hooks/useLevel1Progress";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SignUpModal from "./SignUpModal";
 
 export default function TabBar() {
   const { isLoggedIn } = useSubscription();
+  const { level1MainComplete } = useLevel1Progress();
   const router = useRouter();
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   const [showSignupModal, setShowSignupModal] = useState(false);
+  const tabBarStyle = [styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }];
 
   const isActive = (path: string) => {
     if (path === '/') {
@@ -22,10 +27,14 @@ export default function TabBar() {
     router.push(path as any);
   };
 
+  if (pathname?.startsWith('/quiz')) {
+    return null;
+  }
+
   if (!isLoggedIn) {
     return (
       <>
-        <View style={styles.tabBar}>
+        <View style={tabBarStyle}>
           <Pressable
             onPress={() => handleTabClick('/')}
             style={[
@@ -45,25 +54,27 @@ export default function TabBar() {
               Home
             </Text>
           </Pressable>
-          <Pressable
-            onPress={() => setShowSignupModal(true)}
-            style={[
-              styles.tabButton,
-              showSignupModal && styles.tabButtonActive
-            ]}
-          >
-            <Ionicons 
-              name={showSignupModal ? "person" : "person-outline"} 
-              size={24} 
-              color={showSignupModal ? '#FFD700' : '#FFFFFF'} 
-            />
-            <Text style={[
-              styles.tabLabel,
-              showSignupModal && styles.tabLabelActive
-            ]}>
-              Sign Up
-            </Text>
-          </Pressable>
+          {level1MainComplete ? (
+            <Pressable
+              onPress={() => setShowSignupModal(true)}
+              style={[
+                styles.tabButton,
+                showSignupModal && styles.tabButtonActive
+              ]}
+            >
+              <Ionicons
+                name={showSignupModal ? "person" : "person-outline"}
+                size={24}
+                color={showSignupModal ? '#FFD700' : '#FFFFFF'}
+              />
+              <Text style={[
+                styles.tabLabel,
+                showSignupModal && styles.tabLabelActive
+              ]}>
+                Sign Up
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
         <SignUpModal
           visible={showSignupModal}
@@ -79,7 +90,7 @@ export default function TabBar() {
 
   return (
     <>
-      <View style={styles.tabBar}>
+      <View style={tabBarStyle}>
         <Pressable
           onPress={() => handleTabClick('/')}
           style={[
@@ -148,7 +159,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    paddingTop: 8,
     paddingHorizontal: 16,
   },
   tabButton: {

@@ -1,32 +1,31 @@
+import AppScreenHeader from "@/components/AppScreenHeader";
 import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const PLANS = [
   {
     id: 'basic' as SubscriptionTier,
     name: 'Basic',
-    monthlyPrice: 3,
-    annualPrice: 30,
-    features: ['Selected WC tournaments (1950-1982)'],
+    monthlyPrice: 1,
+    annualPrice: 10,
+    features: ['England campaigns 1950-1982', 'Includes FREE 1966 plan'],
   },
   {
     id: 'standard' as SubscriptionTier,
     name: 'Standard',
-    monthlyPrice: 5,
-    annualPrice: 48,
-    features: ['Additional tournaments (1986-2002)'],
+    monthlyPrice: 3,
+    annualPrice: 30,
+    features: ['England campaigns 1986-2002', 'Access: FREE + Basic + Standard'],
   },
   {
     id: 'premium' as SubscriptionTier,
     name: 'Premium',
-    monthlyPrice: 8,
-    annualPrice: 72,
-    features: ['Recent WCs (2006-2026)'],
+    monthlyPrice: 5,
+    annualPrice: 50,
+    features: ['England campaigns 2006-2022', 'Access: FREE + Basic + Standard + Premium'],
   },
 ];
 
@@ -54,25 +53,14 @@ export default function PlansPage() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="auto" hidden={true} translucent={true} />
+    <View style={styles.container}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.push('/')}
-            style={styles.logoButton}
-          >
-            <Image
-              source={require("../assets/images/logo.png")}
-              style={styles.logo}
-              contentFit="contain"
-            />
-          </Pressable>
-          <Text style={styles.headerTitle}>Plans</Text>
-        </View>
+        <AppScreenHeader compact title="Plans" subtitle="" onLogoPress={() => router.push('/')} />
+        <Text style={styles.pricesNote}>All prices are in USD</Text>
 
         <ScrollView
           style={styles.scrollView}
@@ -117,8 +105,8 @@ export default function PlansPage() {
                       <View style={styles.pricingInfo}>
                         <Text style={styles.pricingLabel}>Monthly</Text>
                         <Text style={styles.pricingAmount}>
-                          £{plan.monthlyPrice}
-                          <Text style={styles.pricingPeriod}>/mo</Text>
+                          ${plan.monthlyPrice}
+                          <Text style={styles.pricingPeriod}> USD/mo</Text>
                         </Text>
                       </View>
                       <Pressable
@@ -150,12 +138,12 @@ export default function PlansPage() {
                         <View style={styles.annualPricingContainer}>
                           <View style={styles.annualPricing}>
                             <Text style={styles.pricingAmount}>
-                              £{plan.annualPrice}
-                              <Text style={styles.pricingPeriod}>/yr</Text>
+                              ${plan.annualPrice}
+                              <Text style={styles.pricingPeriod}> USD annually</Text>
                             </Text>
                           </View>
                           <Text style={styles.savingsText}>
-                            Save £{plan.monthlyPrice * 12 - plan.annualPrice}
+                            Save ${plan.monthlyPrice * 12 - plan.annualPrice}
                           </Text>
                         </View>
                       </View>
@@ -195,7 +183,7 @@ export default function PlansPage() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -204,42 +192,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  header: {
-    backgroundColor: '#DC143C',
-    paddingTop: 16,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
   keyboardView: {
     flex: 1,
-  },
-  backButton: {
-    position: 'absolute',
-    top: 16,
-    left: 24,
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  logoButton: {
-    position: 'absolute',
-    left: 16,
-  },
-  logo: {
-    width: 40,
-    height: 40,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFD700',
-    letterSpacing: 0.5,
   },
   title: {
     fontSize: 24,
@@ -257,6 +211,14 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  pricesNote: {
+    marginTop: 10,
+    marginBottom: 4,
+    textAlign: 'center',
+    fontSize: 12,
+    color: '#6B7280',
+    fontWeight: '500',
   },
   scrollContent: {
     padding: 24,

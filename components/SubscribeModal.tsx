@@ -7,23 +7,23 @@ const PLANS = [
   {
     id: 'basic' as SubscriptionTier,
     name: 'Basic',
-    monthlyPrice: 3,
-    annualPrice: 30,
-    features: ['Selected WC tournaments (1950-1982)'],
+    monthlyPrice: 1,
+    annualPrice: 10,
+    features: ['England campaigns 1950-1982', 'Includes FREE 1966 plan'],
   },
   {
     id: 'standard' as SubscriptionTier,
     name: 'Standard',
-    monthlyPrice: 5,
-    annualPrice: 48,
-    features: ['Additional tournaments (1986-2002)'],
+    monthlyPrice: 3,
+    annualPrice: 30,
+    features: ['England campaigns 1986-2002', 'Access: FREE + Basic + Standard'],
   },
   {
     id: 'premium' as SubscriptionTier,
     name: 'Premium',
-    monthlyPrice: 8,
-    annualPrice: 72,
-    features: ['Recent WCs (2006-2026)'],
+    monthlyPrice: 5,
+    annualPrice: 50,
+    features: ['England campaigns 2006-2022', 'Access: FREE + Basic + Standard + Premium'],
   },
 ];
 
@@ -80,6 +80,7 @@ export default function SubscribeModal({
             </Pressable>
             <Text style={styles.title}>Choose Your Plan</Text>
             <Text style={styles.subtitle}>Unlock World Cup History</Text>
+            <Text style={styles.pricesNote}>All prices are in USD</Text>
           </View>
 
           <ScrollView
@@ -126,8 +127,8 @@ export default function SubscribeModal({
                         <View style={styles.pricingInfo}>
                           <Text style={styles.pricingLabel}>Monthly</Text>
                           <Text style={styles.pricingAmount}>
-                            £{plan.monthlyPrice}
-                            <Text style={styles.pricingPeriod}>/mo</Text>
+                            ${plan.monthlyPrice}
+                            <Text style={styles.pricingPeriod}> USD/mo</Text>
                           </Text>
                         </View>
                         <Pressable
@@ -159,12 +160,12 @@ export default function SubscribeModal({
                           <View style={styles.annualPricingContainer}>
                             <View style={styles.annualPricing}>
                               <Text style={styles.pricingAmount}>
-                                £{plan.annualPrice}
-                                <Text style={styles.pricingPeriod}>/yr</Text>
+                                ${plan.annualPrice}
+                                <Text style={styles.pricingPeriod}> USD annually</Text>
                               </Text>
                             </View>
                             <Text style={styles.savingsText}>
-                              Save £{plan.monthlyPrice * 12 - plan.annualPrice}
+                              Save ${plan.monthlyPrice * 12 - plan.annualPrice}
                             </Text>
                           </View>
                         </View>
@@ -263,6 +264,12 @@ const styles = StyleSheet.create({
     color: '#DC143C',
     textAlign: 'center',
     fontWeight: '600',
+  },
+  pricesNote: {
+    marginTop: 6,
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
   },
   scrollView: {
     flex: 1,

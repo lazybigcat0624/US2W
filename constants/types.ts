@@ -1,3 +1,17 @@
+export type WCStoryMoment = {
+  phase: 'Group' | 'Knockout' | 'Final' | 'Legacy';
+  emoji: string;
+  title: string;
+  teaser: string;
+};
+
+export type WCCampaignStats = {
+  matchesPlayed: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  topScorerLine: string;
+};
+
 export type WCDATATYPE = {
   year: number;
   hostNation: string;
@@ -25,13 +39,62 @@ export type WCDATATYPE = {
     result: string;
   };
   goalScorers?: string;
-  summary: string;
+  summary: string | string[];
   losses: number;
   pivots: number;
   wins: number;
   lossesContent?: string[];
   pivotsContent?: string[];
   winsContent?: string[];
+  storyMoments?: WCStoryMoment[];
+  campaignStats?: WCCampaignStats;
+  conversationStarters?: string[];
+};
+
+export type QuizQuestion = {
+  id: number;
+  year: number;
+  level: number;
+  /** Emoji fallback when no pictureSource is set */
+  picture: string;
+  /** Optional illustrated clue image (Football Quiz-style) */
+  pictureSource?: number;
+  pictureLabel: string;
+  /** Short Football Quiz-style hint shown under the picture clue */
+  hint: string;
+  /** Correct answer — one or more words, e.g. "ENGLAND" or "BOBBY MOORE" */
+  answer: string;
+  /** Extra decoy letters mixed into the tile bank */
+  decoyLetters?: string[];
+  fact: string;
+};
+
+export type QuizPackId = "main" | "setbacks" | "pivots" | "wins";
+
+export type LetterTile = {
+  id: string;
+  letter: string;
+  /** UK Scrabble point value shown on the tile */
+  points: number;
+};
+
+export type LetterSlot = {
+  index: number;
+  expectedLetter: string;
+  tileId: string | null;
+  letter: string | null;
+  /** Correct letter locked after a check — stays green until next question */
+  locked?: boolean;
+};
+
+export type SubscriptionTier = 'free' | 'basic' | 'standard' | 'premium';
+
+export interface SubscriptionUnlockContentType {
+  content: string;
+  planName: SubscriptionTier;
+  price: number;
+  date: string;
+  years: string;
 }
 
 export type WCDATASEARCHTYPE = {

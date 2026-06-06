@@ -1,3 +1,4 @@
+import AppScreenHeader from "@/components/AppScreenHeader";
 import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
 import { authAPI } from "@/utils/api";
 import { Image } from "expo-image";
@@ -5,7 +6,6 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -142,7 +142,9 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <AppScreenHeader compact title="User Settings" subtitle="" onLogoPress={() => router.push('/')} />
         <View style={styles.loadingContainer}>
           <Image
             source={require("../assets/images/logo.png")}
@@ -151,30 +153,23 @@ export default function SettingsPage() {
           />
           <Text style={styles.loadingText}>Loading...</Text>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style="auto" hidden={true} translucent={true} />
+    <View style={styles.container}>
+      <StatusBar style="light" />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.push('/')}
-            style={styles.logoButton}
-          >
-            <Image
-              source={require("../assets/images/logo.png")}
-              style={styles.logo}
-              contentFit="contain"
-            />
-          </Pressable>
-          <Text style={styles.headerTitle}>User Settings</Text>
-        </View>
+        <AppScreenHeader
+          compact
+          title="User Settings"
+          subtitle=""
+          onLogoPress={() => router.push('/')}
+        />
 
         <ScrollView
           style={styles.scrollView}
@@ -362,7 +357,7 @@ export default function SettingsPage() {
         )}
 
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -388,30 +383,6 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 16,
     color: '#6B7280',
-  },
-  header: {
-    backgroundColor: '#DC143C',
-    paddingTop: 16,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  logoButton: {
-    position: 'absolute',
-    left: 16,
-  },
-  logo: {
-    width: 40,
-    height: 40,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFD700',
-    letterSpacing: 0.5,
   },
   scrollView: {
     flex: 1,
