@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const isNarrowScreen = Dimensions.get('window').width <= 375;
 
 const SIDE_WIDTH = isNarrowScreen ? 56 : 64;
-const FLAG_WIDTH = isNarrowScreen ? 52 : 60;
+const FLAG_WIDTH = isNarrowScreen ? 76 : 88;
 
 type QuizScreenHeaderProps = {
   points: number;

@@ -43,13 +43,13 @@ const PIVOTS_THEME: QuizScreenTheme = {
 
 /** Gold & yellow — Wins & Celebrations */
 const WINS_THEME: QuizScreenTheme = {
-  screenBg: "#92400e",
-  cardBg: "#451a03",
-  cardBorder: "#FACC15",
-  titleColor: "#FEF08A",
-  progressTrack: "#78350f",
-  progressFill: "#FDE047",
-  footerBg: "#92400e",
+  screenBg: "#CA8A04",
+  cardBg: "#713F12",
+  cardBorder: "#FDE047",
+  titleColor: "#FEF9C3",
+  progressTrack: "#A16207",
+  progressFill: "#FACC15",
+  footerBg: "#EAB308",
 };
 
 export function get1966QuizTheme(pack: QuizPackId): QuizScreenTheme {

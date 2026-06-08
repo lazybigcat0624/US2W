@@ -196,7 +196,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 {quiz.currentQuestion.picture}
               </Text>
             )}
-            <Text style={styles.hint}>{quiz.currentQuestion.hint}</Text>
+            <Text style={[styles.hint, { color: theme.titleColor }]}>
+              {quiz.currentQuestion.hint}
+            </Text>
           </View>
 
           <LetterGridQuiz
@@ -386,7 +388,6 @@ const styles = StyleSheet.create({
     height: 120,
   },
   hint: {
-    color: "#111827",
     fontWeight: "900",
     fontSize: 18,
     letterSpacing: 1,
