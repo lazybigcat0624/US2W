@@ -1,9 +1,15 @@
+import AppBrandLogo from "@/components/AppBrandLogo";
 import AppScreenHeader from "@/components/AppScreenHeader";
+import EnglandFlag from "@/components/EnglandFlag";
 import Scoreboard from "@/components/scoreboard";
+import { getUnlockTagline } from "@/constants/wcUnlockTaglines";
 import { useSubscription } from "@/hooks/useSubscription";
 import { getRequiredTierForYear, hasAccess } from "@/utils/subscription";
 import { Redirect, Slot, useLocalSearchParams, useRouter, useSegments } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
+
+const isSmallScreen = Dimensions.get("window").width <= 375;
+const FLAG_WIDTH = isSmallScreen ? 52 : 60;
 
 export default function WCDetailLayout() {
   const { year } = useLocalSearchParams();
@@ -37,12 +43,17 @@ export default function WCDetailLayout() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, !userHasAccess && styles.containerLocked]}>
       <AppScreenHeader
         compact
         title={yearNum ? `${yearNum} World Cup` : "World Cup"}
-        subtitle=""
-        onLogoPress={handleLogoPress}
+        subtitle={yearNum && !userHasAccess ? getUnlockTagline(yearNum) : ""}
+        subtitleVariant={!userHasAccess ? "tagline" : "default"}
+        leftElement={<EnglandFlag width={FLAG_WIDTH} />}
+        rightElement={<AppBrandLogo />}
+        leftSlotSize={FLAG_WIDTH + 8}
+        onLogoPress={userHasAccess ? handleLogoPress : undefined}
+        hideLogo={!userHasAccess}
       />
       <View style={styles.contentWrapper}>
         <Slot />
@@ -56,6 +67,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  containerLocked: {
+    backgroundColor: "#DC143C",
   },
   contentWrapper: {
     flex: 1,

@@ -1,6 +1,5 @@
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
-import { PLAN_COLORS } from "@/constants/constant";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -20,10 +19,7 @@ interface WCBoxItemProps {
 function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
   const is1966 = item.year === 1966;
   const level = getDisplayLevel(item.year);
-  const requiredTier = getRequiredTierForYear(item.year);
-  // Check if user has access to this year
   const isLocked = !is1966;
-  const planColor = PLAN_COLORS[requiredTier];
 
   return (
     <View 
@@ -35,26 +31,8 @@ function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
       <TouchableOpacity 
         style={[
           styles.wcButton,
-          {
-            borderColor: planColor.border,
-            borderWidth: 2.5,
-            backgroundColor: planColor.bg,
-            shadowColor: planColor.border,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.2,
-            shadowRadius: 4,
-            elevation: 2,
-          },
-          is1966 && {
-            backgroundColor: '#FFD700',
-            borderWidth: 3,
-            borderColor: '#F59E0B',
-            shadowColor: '#FCD34D',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.5,
-            shadowRadius: 12,
-            elevation: 8,
-          },
+          isLocked && styles.wcButtonLocked,
+          is1966 && styles.wcButton1966,
         ]}
         onPress={() => onPress(item.year)}
         activeOpacity={0.7}
@@ -62,23 +40,19 @@ function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
         <Text style={[
           styles.wcYear,
           is1966 && styles.wcYear1966,
-          !is1966 && {
-            color: planColor.border,
-          }
+          isLocked && styles.wcYearLocked,
         ]}>
           {item.year}
         </Text>
         <Text style={[
           styles.wcVenue,
           is1966 && styles.wcVenue1966,
-          !is1966 && {
-            color: planColor.border,
-          }
+          isLocked && styles.wcVenueLocked,
         ]}>
           {item.hostNation}
         </Text>
-        <Text style={[styles.levelText, is1966 && styles.levelText1966]}>
-          Level {level}
+        <Text style={[styles.levelText, is1966 && styles.levelText1966, isLocked && styles.levelTextLocked]}>
+          LEVEL {level}
         </Text>
         {/* Trophy badge for 1966 - always show */}
         {is1966 && (
@@ -93,7 +67,7 @@ function WCBoxItem({ item, subscriptionTier, onPress }: WCBoxItemProps) {
         )}
         {is1966 && (
           <View style={styles.quizBadge}>
-            <Text style={styles.quizBadgeText}>Free · Quiz</Text>
+            <Text style={styles.quizBadgeText}>FREE • QUIZ</Text>
           </View>
         )}
         {isLocked && (
@@ -209,7 +183,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 1.05 }],
   },
   wcButton: {
-    backgroundColor: '#000000',
     width: '100%',
     height: '100%',
     borderRadius: 8,
@@ -217,6 +190,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  wcButtonLocked: {
+    backgroundColor: '#BFDBFE',
+    borderWidth: 2.5,
+    borderColor: '#3B82F6',
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  wcButton1966: {
+    backgroundColor: '#FFD700',
+    borderWidth: 3,
+    borderColor: '#F59E0B',
+    shadowColor: '#FCD34D',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 8,
   },
   wcYear: {
     fontSize: isSmallScreen ? 16 : 20,
@@ -233,6 +226,10 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
+  wcYearLocked: {
+    color: '#1D4ED8',
+    fontWeight: '800',
+  },
   wcVenue: {
     fontSize: isSmallScreen ? 12 : 14,
     color: '#FFFFFF',
@@ -246,6 +243,10 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
+  wcVenueLocked: {
+    color: '#2563EB',
+    fontWeight: '600',
+  },
   levelText: {
     marginTop: 4,
     fontSize: isSmallScreen ? 10 : 11,
@@ -255,6 +256,9 @@ const styles = StyleSheet.create({
   },
   levelText1966: {
     color: '#92400E',
+  },
+  levelTextLocked: {
+    color: '#64748B',
   },
   trophyBadge: {
     position: 'absolute',
@@ -301,15 +305,15 @@ const styles = StyleSheet.create({
   comingSoonBadge: {
     position: 'absolute',
     bottom: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    backgroundColor: '#334155',
   },
   comingSoonText: {
-    fontSize: isSmallScreen ? 8 : 9,
+    fontSize: isSmallScreen ? 7 : 8,
     fontWeight: '800',
-    color: '#E2E8F0',
+    color: '#F8FAFC',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -324,7 +328,7 @@ const styles = StyleSheet.create({
   quizBadgeText: {
     fontSize: isSmallScreen ? 7 : 8,
     fontWeight: '800',
-    color: '#FCD34D',
+    color: '#FFFFFF',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },

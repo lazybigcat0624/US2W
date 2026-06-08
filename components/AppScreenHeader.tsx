@@ -24,6 +24,10 @@ type AppScreenHeaderProps = {
   compact?: boolean;
   /** Width of the left slot when using leftElement (e.g. England flag). */
   leftSlotSize?: number;
+  /** Studio credit under the title (small italic). */
+  subtitleVariant?: 'default' | 'studio' | 'tagline';
+  /** Home header: smaller title on two lines so it is not truncated. */
+  titleVariant?: 'default' | 'home';
   style?: ViewStyle;
 };
 
@@ -37,12 +41,15 @@ export default function AppScreenHeader({
   hideLogo = false,
   compact = false,
   leftSlotSize,
+  subtitleVariant = 'default',
+  titleVariant = 'default',
   style,
 }: AppScreenHeaderProps) {
   const insets = useSafeAreaInsets();
-  const logoSize = compact ? (isSmallScreen ? 40 : 48) : isSmallScreen ? 52 : 64;
+  const logoSize = compact ? (isSmallScreen ? 40 : 48) : isSmallScreen ? 48 : 56;
   const leftSize = leftSlotSize ?? logoSize;
-  const titleLines = subtitle ? 1 : 2;
+  const titleLines =
+    titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
   const minHeight = compact
     ? Math.max(isSmallScreen ? 48 : 54, Math.round(leftSize * 0.7))
     : titleLines === 2
@@ -82,9 +89,17 @@ export default function AppScreenHeader({
           ) : (
             <>
               <Text
-                style={[styles.title, compact ? styles.titleCompact : styles.titleDefault]}
+                style={[
+                  styles.title,
+                  titleVariant === 'home'
+                    ? styles.titleHome
+                    : compact
+                      ? styles.titleCompact
+                      : styles.titleDefault,
+                ]}
                 numberOfLines={titleLines}
-                adjustsFontSizeToFit={false}
+                adjustsFontSizeToFit={titleVariant === 'home'}
+                minimumFontScale={0.9}
               >
                 {title}
               </Text>
@@ -92,9 +107,12 @@ export default function AppScreenHeader({
                 <Text
                   style={[
                     styles.subtitle,
-                    compact ? styles.subtitleCompact : styles.subtitleDefault,
+                    subtitleVariant === 'studio' && styles.subtitleStudio,
+                    subtitleVariant === 'tagline' && styles.subtitleTagline,
+                    subtitleVariant === 'default' &&
+                      (compact ? styles.subtitleCompact : styles.subtitleDefault),
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {subtitle}
                 </Text>
@@ -115,7 +133,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#DC143C',
     paddingBottom: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: isSmallScreen ? 10 : 14,
     flexShrink: 0,
   },
   headerContent: {
@@ -144,6 +162,11 @@ const styles = StyleSheet.create({
     fontSize: isSmallScreen ? 18 : 22,
     lineHeight: isSmallScreen ? 22 : 28,
   },
+  titleHome: {
+    fontSize: isSmallScreen ? 14 : 16,
+    lineHeight: isSmallScreen ? 17 : 19,
+    fontWeight: '800',
+  },
   titleCompact: {
     fontSize: isSmallScreen ? 16 : 18,
     lineHeight: isSmallScreen ? 20 : 22,
@@ -160,6 +183,20 @@ const styles = StyleSheet.create({
   },
   subtitleCompact: {
     fontSize: isSmallScreen ? 13 : 15,
+  },
+  subtitleStudio: {
+    fontSize: isSmallScreen ? 10 : 11,
+    fontStyle: 'italic',
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    opacity: 1,
+  },
+  subtitleTagline: {
+    fontSize: isSmallScreen ? 12 : 13,
+    fontWeight: '600',
+    lineHeight: isSmallScreen ? 16 : 18,
+    opacity: 0.95,
   },
   rightSlot: {
     justifyContent: 'center',

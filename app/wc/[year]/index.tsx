@@ -1,17 +1,14 @@
-import { useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Dimensions } from 'react-native';
-import { Redirect, useLocalSearchParams } from 'expo-router';
-import { getRequiredTierForYear, hasAccess } from '../../../utils/subscription';
-import { useSubscription } from '@/hooks/useSubscription';
+import UnlockLevelScreen from '@/components/UnlockLevelScreen';
 import WorldCupDetail from '@/components/WorldCupDetail';
-import UnlockDetail from '@/components/UnlockDetail';
-
-const { width } = Dimensions.get('window');
-const isSmallScreen = width <= 375;
+import { useSubscription } from '@/hooks/useSubscription';
+import { getRequiredTierForYear, hasAccess } from '@/utils/subscription';
+import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function WCDetailPage() {
   const { year } = useLocalSearchParams();
-  const yearNum = year ? parseInt(year.toString()) : null;
+  const yearNum = year ? parseInt(year.toString(), 10) : null;
   const { subscriptionTier } = useSubscription();
   const requiredTier = yearNum ? getRequiredTierForYear(yearNum) : 'free';
   const userHasAccess = yearNum === 1966 ? true : (yearNum ? hasAccess(subscriptionTier, requiredTier) : false);
@@ -29,6 +26,10 @@ export default function WCDetailPage() {
     return <Redirect href="/quiz/1966" />;
   }
 
+  if (!userHasAccess && yearNum) {
+    return <UnlockLevelScreen year={yearNum} />;
+  }
+
   return (
     <ScrollView
       ref={scrollRef}
@@ -36,14 +37,12 @@ export default function WCDetailPage() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      {userHasAccess && yearNum ? (
+      {yearNum ? (
         <WorldCupDetail
           year={yearNum}
           onFixturesPress={scrollToFixtures}
           onFixturesLayout={(y) => setFixturesScrollY(y)}
         />
-      ) : yearNum ? (
-        <UnlockDetail year={yearNum} tier={requiredTier} />
       ) : (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Content not available</Text>
@@ -59,9 +58,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: isSmallScreen ? 16 : 20,
-    paddingTop: isSmallScreen ? 16 : 20,
-    paddingBottom: isSmallScreen ? 40 : 40,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 40,
     gap: 16,
   },
   emptyContainer: {
