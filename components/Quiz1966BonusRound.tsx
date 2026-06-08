@@ -1,7 +1,7 @@
 import { get1966BonusPacks } from "@/constants/quizzes";
 import { QuizPackId } from "@/constants/types";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const PACK_ROUTES: Record<Exclude<QuizPackId, "main">, string> = {
   setbacks: "setbacks",
@@ -42,7 +42,11 @@ export default function Quiz1966BonusRound({
   const packs = get1966BonusPacks();
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView
+      style={styles.wrap}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
       <Text style={styles.headline}>More 1966 Glory?</Text>
       <Text style={styles.scoreLine}>{totalScore.toLocaleString()} pts this run</Text>
       <View style={styles.cards}>
@@ -74,15 +78,19 @@ export default function Quiz1966BonusRound({
           <Text style={styles.secondaryButtonText}>Back to Level Map</Text>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
+    alignSelf: "stretch",
     width: "100%",
+  },
+  scrollContent: {
     gap: 12,
+    paddingBottom: 8,
   },
   headline: {
     color: "#FFD700",
