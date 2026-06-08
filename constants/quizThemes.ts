@@ -5,6 +5,7 @@ export type QuizScreenTheme = {
   cardBg: string;
   cardBorder: string;
   titleColor: string;
+  hintColor?: string;
   progressTrack: string;
   progressFill: string;
   footerBg: string;
@@ -24,7 +25,8 @@ const SETBACKS_THEME: QuizScreenTheme = {
   screenBg: "#7f1d1d",
   cardBg: "#3d1f0f",
   cardBorder: "#ea580c",
-  titleColor: "#93C5FD",
+  titleColor: "#FFFFFF",
+  hintColor: "#111827",
   progressTrack: "#2D2118",
   progressFill: "#22C55E",
   footerBg: "#7f1d1d",

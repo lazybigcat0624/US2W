@@ -168,6 +168,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             <Text style={[styles.levelText, { color: theme.titleColor }]}>{packTitle}</Text>
             <Text style={styles.progressText}>
               {quiz.index + 1}/{quiz.totalQuestions}
+              {quiz.streak > 0 ? ` · ${quiz.streak} streak` : ""}
             </Text>
           </View>
 
@@ -196,7 +197,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 {quiz.currentQuestion.picture}
               </Text>
             )}
-            <Text style={[styles.hint, { color: theme.titleColor }]}>
+            <Text style={[styles.hint, { color: theme.hintColor ?? theme.titleColor }]}>
               {quiz.currentQuestion.hint}
             </Text>
           </View>
