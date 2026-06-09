@@ -5,7 +5,6 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Scoreboard from "../components/scoreboard";
 import SignUpModal from "../components/SignUpModal";
 import { WC_DATA } from "../constants/wcdata";
 import { getIsLoggedIn, getRequiredTierForYear, getSubscriptionTier, hasAccess, SubscriptionTier } from "../utils/subscription";
@@ -518,9 +517,6 @@ Polish up on your World Cup history. Relive the ups and downs of previous tourna
           </>
         )}
       </ScrollView>
-      {userHasAccess && yearNum && (
-        <Scoreboard year={yearNum} />
-      )}
       <SignUpModal
         visible={showSignupModal}
         onClose={() => setShowSignupModal(false)}

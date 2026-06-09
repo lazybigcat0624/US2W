@@ -21,37 +21,51 @@ const MAIN_THEME: QuizScreenTheme = {
   footerBg: "#A50034",
 };
 
+/** Navy & cyan — bonus hub after main quiz (distinct from maroon main). */
+export const BONUS_HUB_THEME: QuizScreenTheme = {
+  screenBg: "#0F172A",
+  cardBg: "#1E3A8A",
+  cardBorder: "#38BDF8",
+  titleColor: "#E0F2FE",
+  hintColor: "#BAE6FD",
+  progressTrack: "#1E40AF",
+  progressFill: "#38BDF8",
+  footerBg: "#0F172A",
+};
+
 const SETBACKS_THEME: QuizScreenTheme = {
-  screenBg: "#7f1d1d",
-  cardBg: "#3d1f0f",
-  cardBorder: "#ea580c",
-  titleColor: "#FFFFFF",
-  hintColor: "#111827",
-  progressTrack: "#2D2118",
-  progressFill: "#22C55E",
-  footerBg: "#7f1d1d",
+  screenBg: "#422006",
+  cardBg: "#292524",
+  cardBorder: "#F97316",
+  titleColor: "#FFEDD5",
+  hintColor: "#FDBA74",
+  progressTrack: "#44403C",
+  progressFill: "#FB923C",
+  footerBg: "#422006",
 };
 
 /** Dark blue & gold — Pivots & Tactics */
 const PIVOTS_THEME: QuizScreenTheme = {
-  screenBg: "#0f172a",
-  cardBg: "#172554",
-  cardBorder: "#EAB308",
-  titleColor: "#FCD34D",
-  progressTrack: "#1e3a8a",
-  progressFill: "#FACC15",
-  footerBg: "#1e3a8a",
+  screenBg: "#134E4A",
+  cardBg: "#115E59",
+  cardBorder: "#5EEAD4",
+  titleColor: "#CCFBF1",
+  hintColor: "#99F6E4",
+  progressTrack: "#0F766E",
+  progressFill: "#2DD4BF",
+  footerBg: "#134E4A",
 };
 
 /** Gold & yellow — Wins & Celebrations */
 const WINS_THEME: QuizScreenTheme = {
-  screenBg: "#CA8A04",
-  cardBg: "#713F12",
-  cardBorder: "#FDE047",
-  titleColor: "#FEF9C3",
-  progressTrack: "#A16207",
-  progressFill: "#FACC15",
-  footerBg: "#EAB308",
+  screenBg: "#4C1D95",
+  cardBg: "#5B21B6",
+  cardBorder: "#C4B5FD",
+  titleColor: "#EDE9FE",
+  hintColor: "#DDD6FE",
+  progressTrack: "#6D28D9",
+  progressFill: "#A78BFA",
+  footerBg: "#4C1D95",
 };
 
 export function get1966QuizTheme(pack: QuizPackId): QuizScreenTheme {

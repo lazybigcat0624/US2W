@@ -4,6 +4,7 @@ import {
   buildLetterSlots,
   buildLetterTiles,
   countLockedCorrect,
+  MAX_CLUES_PER_QUESTION,
   findFirstEmptySlotIndex,
   isAnswerFullyCorrect,
   isSlotsComplete,
@@ -11,6 +12,7 @@ import {
 import { scoreQuestion } from "@/utils/quizScore";
 import { scoreAnswer } from "@/utils/scrabbleScore";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { Dimensions } from "react-native";
 
 type PreparedQuestion = QuizQuestion & {
   letterPoints: number;
@@ -19,11 +21,12 @@ type PreparedQuestion = QuizQuestion & {
 };
 
 function prepareQuestion(question: QuizQuestion): PreparedQuestion {
+  const screenWidth = Dimensions.get("window").width;
   return {
     ...question,
     letterPoints: scoreAnswer(question.answer),
     tiles: buildLetterTiles(question),
-    slots: buildLetterSlots(question),
+    slots: buildLetterSlots(question, screenWidth),
   };
 }
 
@@ -46,6 +49,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
   const [checkFeedback, setCheckFeedback] = useState<string | null>(null);
   const [streak, setStreak] = useState(0);
   const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
+  const [cluesUsed, setCluesUsed] = useState(0);
 
   const questionStartedAt = useRef(Date.now());
 
@@ -139,8 +143,9 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
 
   const canRevealClue = useMemo(() => {
     if (revealed || completed || !currentQuestion) return false;
+    if (cluesUsed >= MAX_CLUES_PER_QUESTION) return false;
     return slots.some((slot) => !slot.locked && slot.letter === null);
-  }, [revealed, completed, currentQuestion, slots]);
+  }, [revealed, completed, currentQuestion, slots, cluesUsed]);
 
   const revealClue = useCallback(() => {
     if (!canRevealClue || !currentQuestion) return;
@@ -168,6 +173,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
       };
       return next;
     });
+    setCluesUsed((prev) => prev + 1);
     setCheckFeedback(null);
   }, [canRevealClue, currentQuestion, slots]);
 
@@ -219,6 +225,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     setRevealed(false);
     setCheckFeedback(null);
     setAttemptsOnQuestion(0);
+    setCluesUsed(0);
     questionStartedAt.current = Date.now();
   }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions]);
 
@@ -234,6 +241,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     setCheckFeedback(null);
     setStreak(0);
     setAttemptsOnQuestion(0);
+    setCluesUsed(0);
     questionStartedAt.current = Date.now();
   }, [questions]);
 
@@ -266,6 +274,8 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     clearAllSlots,
     revealClue,
     canRevealClue,
+    cluesUsed,
+    maxClues: MAX_CLUES_PER_QUESTION,
     checkAnswer,
     nextQuestion,
     restart,

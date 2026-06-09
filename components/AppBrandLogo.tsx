@@ -1,14 +1,12 @@
 import { Image } from 'expo-image';
-import { Dimensions } from 'react-native';
-
-const isSmallScreen = Dimensions.get('window').width <= 375;
+import { BRAND_LOGO_SIZE } from '@/constants/branding';
 
 type AppBrandLogoProps = {
   size?: number;
 };
 
 export default function AppBrandLogo({ size }: AppBrandLogoProps) {
-  const logoSize = size ?? (isSmallScreen ? 52 : 64);
+  const logoSize = size ?? BRAND_LOGO_SIZE;
 
   return (
     <Image

@@ -1,5 +1,6 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
-import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
+import { useMonetization } from "@/hooks/useMonetization";
+import { useSubscription } from "@/hooks/useSubscription";
 import { authAPI } from "@/utils/api";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -10,16 +11,10 @@ import { Dimensions, KeyboardAvoidingView, Platform, Pressable, ScrollView, Styl
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
 
-const TIER_DISPLAY_NAMES: Record<SubscriptionTier, string> = {
-  free: 'Free',
-  basic: 'Basic',
-  standard: 'Standard',
-  premium: 'Premium',
-};
-
 export default function SettingsPage() {
   const router = useRouter();
-  const { subscriptionTier, isLoggedIn, logout, checkSubscription } = useSubscription();
+  const { hasRemovedAds } = useMonetization();
+  const { isLoggedIn, logout } = useSubscription();
   const [userEmail, setUserEmail] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -144,7 +139,12 @@ export default function SettingsPage() {
     return (
       <View style={styles.container}>
         <StatusBar style="light" />
-        <AppScreenHeader compact title="User Settings" subtitle="" onLogoPress={() => router.push('/')} />
+        <AppScreenHeader
+          compact
+          title="User Settings"
+          subtitle=""
+          hideLogo
+        />
         <View style={styles.loadingContainer}>
           <Image
             source={require("../assets/images/logo.png")}
@@ -168,7 +168,7 @@ export default function SettingsPage() {
           compact
           title="User Settings"
           subtitle=""
-          onLogoPress={() => router.push('/')}
+          hideLogo
         />
 
         <ScrollView
@@ -185,9 +185,9 @@ export default function SettingsPage() {
                 <Text style={styles.infoValue}>{userEmail}</Text>
               </View>
               <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Current Subscription</Text>
+                <Text style={styles.infoLabel}>Ads</Text>
                 <Text style={[styles.infoValue, styles.subscriptionValue]}>
-                  {TIER_DISPLAY_NAMES[subscriptionTier]} Plan
+                  {hasRemovedAds ? "Removed (purchased)" : "Free-to-play with ads"}
                 </Text>
               </View>
             </View>

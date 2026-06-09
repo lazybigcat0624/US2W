@@ -1,25 +1,20 @@
 import AppBrandLogo from "@/components/AppBrandLogo";
 import AppScreenHeader from "@/components/AppScreenHeader";
 import EnglandFlag from "@/components/EnglandFlag";
-import Scoreboard from "@/components/scoreboard";
-import { getUnlockTagline } from "@/constants/wcUnlockTaglines";
-import { useSubscription } from "@/hooks/useSubscription";
-import { getRequiredTierForYear, hasAccess } from "@/utils/subscription";
+import {
+  BRAND_FLAG_WIDTH,
+  BRAND_LOGO_SIZE,
+  brandFlagSlotSize,
+  brandLogoSlotSize,
+} from "@/constants/branding";
 import { Redirect, Slot, useLocalSearchParams, useRouter, useSegments } from "expo-router";
-import { Dimensions, StyleSheet, View } from "react-native";
-
-const isSmallScreen = Dimensions.get("window").width <= 375;
-const FLAG_WIDTH = isSmallScreen ? 52 : 60;
+import { StyleSheet, View } from "react-native";
 
 export default function WCDetailLayout() {
   const { year } = useLocalSearchParams();
   const router = useRouter();
   const segments = useSegments();
   const yearNum = year ? parseInt(year.toString(), 10) : null;
-  const requiredTier = yearNum ? getRequiredTierForYear(yearNum) : "free";
-  const { subscriptionTier } = useSubscription();
-  const userHasAccess =
-    yearNum === 1966 ? true : yearNum ? hasAccess(subscriptionTier, requiredTier) : false;
 
   const onSubPage =
     segments.includes("losses") ||
@@ -43,22 +38,20 @@ export default function WCDetailLayout() {
   };
 
   return (
-    <View style={[styles.container, !userHasAccess && styles.containerLocked]}>
+    <View style={styles.container}>
       <AppScreenHeader
         compact
         title={yearNum ? `${yearNum} World Cup` : "World Cup"}
-        subtitle={yearNum && !userHasAccess ? getUnlockTagline(yearNum) : ""}
-        subtitleVariant={!userHasAccess ? "tagline" : "default"}
-        leftElement={<EnglandFlag width={FLAG_WIDTH} />}
-        rightElement={<AppBrandLogo />}
-        leftSlotSize={FLAG_WIDTH + 8}
-        onLogoPress={userHasAccess ? handleLogoPress : undefined}
-        hideLogo={!userHasAccess}
+        subtitle=""
+        leftElement={<EnglandFlag width={BRAND_FLAG_WIDTH} />}
+        rightElement={<AppBrandLogo size={BRAND_LOGO_SIZE} />}
+        leftSlotSize={brandFlagSlotSize()}
+        rightSlotSize={brandLogoSlotSize()}
+        onLogoPress={handleLogoPress}
       />
       <View style={styles.contentWrapper}>
         <Slot />
       </View>
-      {userHasAccess && yearNum ? <Scoreboard year={yearNum} /> : null}
     </View>
   );
 }
@@ -67,9 +60,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-  },
-  containerLocked: {
-    backgroundColor: "#DC143C",
   },
   contentWrapper: {
     flex: 1,

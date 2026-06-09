@@ -47,8 +47,8 @@ export default function Quiz1966BonusRound({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.headline}>More 1966 Glory?</Text>
-      <Text style={styles.scoreLine}>{totalScore.toLocaleString()} pts this run</Text>
+      <Text style={styles.headline}>Bonus Quiz</Text>
+      <Text style={styles.scoreLine}>{totalScore.toLocaleString()} pts · Main Quiz complete</Text>
       <View style={styles.cards}>
         {packs.map((pack) => {
           const id = pack.id as Exclude<QuizPackId, "main">;
@@ -93,13 +93,13 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   headline: {
-    color: "#FFD700",
+    color: "#7DD3FC",
     fontSize: 24,
     fontWeight: "900",
     textAlign: "center",
   },
   scoreLine: {
-    color: "#E2E8F0",
+    color: "#E0F2FE",
     fontSize: 15,
     fontWeight: "700",
     textAlign: "center",
@@ -110,10 +110,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   card: {
-    backgroundColor: "#2D2118",
+    backgroundColor: "#0F172A",
     borderRadius: 14,
     borderWidth: 2,
-    borderColor: "#FBBF24",
+    borderColor: "#38BDF8",
     paddingVertical: 14,
     paddingHorizontal: 16,
     alignItems: "center",
@@ -123,20 +123,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   cardTitle: {
-    color: "#FFD700",
+    color: "#BAE6FD",
     fontSize: 17,
     fontWeight: "900",
     textAlign: "center",
   },
   cardSubtitle: {
     marginTop: 2,
-    color: "#CBD5E1",
+    color: "#94A3B8",
     fontSize: 13,
     textAlign: "center",
   },
   playButton: {
     marginTop: 12,
-    backgroundColor: "#FBBF24",
+    backgroundColor: "#38BDF8",
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 24,
@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
   secondaryButton: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(255, 215, 0, 0.5)",
+    borderColor: "rgba(125, 211, 252, 0.55)",
     paddingVertical: 10,
     alignItems: "center",
   },
   secondaryButtonText: {
-    color: "#FFD700",
+    color: "#7DD3FC",
     fontSize: 14,
     fontWeight: "700",
   },

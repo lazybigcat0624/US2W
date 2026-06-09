@@ -24,6 +24,8 @@ type AppScreenHeaderProps = {
   compact?: boolean;
   /** Width of the left slot when using leftElement (e.g. England flag). */
   leftSlotSize?: number;
+  /** Width of the right slot when using rightElement (e.g. 3L2W logo). */
+  rightSlotSize?: number;
   /** Studio credit under the title (small italic). */
   subtitleVariant?: 'default' | 'studio' | 'tagline';
   /** Home header: smaller title on two lines so it is not truncated. */
@@ -41,6 +43,7 @@ export default function AppScreenHeader({
   hideLogo = false,
   compact = false,
   leftSlotSize,
+  rightSlotSize,
   subtitleVariant = 'default',
   titleVariant = 'default',
   style,
@@ -48,13 +51,14 @@ export default function AppScreenHeader({
   const insets = useSafeAreaInsets();
   const logoSize = compact ? (isSmallScreen ? 40 : 48) : isSmallScreen ? 48 : 56;
   const leftSize = leftSlotSize ?? logoSize;
+  const rightSize = rightSlotSize ?? logoSize;
   const titleLines =
     titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
   const minHeight = compact
-    ? Math.max(isSmallScreen ? 48 : 54, Math.round(leftSize * 0.7))
+    ? Math.max(isSmallScreen ? 52 : 58, leftSize, rightSize)
     : titleLines === 2
-      ? isSmallScreen ? 64 : 72
-      : isSmallScreen ? 56 : 64;
+      ? Math.max(isSmallScreen ? 64 : 72, leftSize, rightSize)
+      : Math.max(isSmallScreen ? 56 : 64, leftSize, rightSize);
 
   const logo = (
     <Image
@@ -121,8 +125,14 @@ export default function AppScreenHeader({
           )}
         </View>
 
-        <View style={[styles.rightSlot, { width: logoSize, minHeight: logoSize }]}>
-          {rightElement}
+        <View style={[styles.rightSlot, { width: rightSize, minHeight: rightSize }]}>
+          {rightElement && onLogoPress ? (
+            <Pressable onPress={onLogoPress} hitSlop={8} style={styles.rightPressable}>
+              {rightElement}
+            </Pressable>
+          ) : (
+            rightElement
+          )}
         </View>
       </View>
     </View>
@@ -199,6 +209,10 @@ const styles = StyleSheet.create({
     opacity: 0.95,
   },
   rightSlot: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  rightPressable: {
     justifyContent: 'center',
     alignItems: 'center',
   },

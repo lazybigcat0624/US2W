@@ -176,9 +176,9 @@ export default function LetterGridQuiz({
   onClearAll,
   onRevealClue,
 }: LetterGridQuizProps) {
-  const rows = answerToRows(answer);
-  const maxRowLength = Math.max(...rows.map((row) => row.length), 1);
   const screenWidth = Dimensions.get("window").width;
+  const rows = answerToRows(answer, screenWidth);
+  const maxRowLength = Math.max(...rows.map((row) => row.length), 1);
   const slotSize = Math.min(
     44,
     Math.max(30, Math.floor((screenWidth - 48) / maxRowLength) - 6),
@@ -265,7 +265,7 @@ export default function LetterGridQuiz({
             disabled={disabled}
             onPress={onClearAll}
           >
-            <Text style={styles.actionButtonText}>Clear</Text>
+            <Text style={styles.actionButtonText}>CLEAR</Text>
           </Pressable>
         ) : (
           <View style={styles.actionSideSlot} />
@@ -284,7 +284,7 @@ export default function LetterGridQuiz({
             disabled={disabled || clueDisabled}
             onPress={onRevealClue}
           >
-            <Text style={styles.actionButtonText}>Clue</Text>
+            <Text style={styles.actionButtonText}>CLUE</Text>
           </Pressable>
         ) : (
           <View style={styles.actionSideSlot} />

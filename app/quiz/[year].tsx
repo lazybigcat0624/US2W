@@ -8,17 +8,12 @@ import {
   hasQuizForYear,
   parseQuizPack,
 } from "@/constants/quizzes";
-import { get1966QuizTheme } from "@/constants/quizThemes";
+import { BONUS_HUB_THEME, get1966QuizTheme } from "@/constants/quizThemes";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
 import { logQuizEvent } from "@/utils/quizEvents";
 import { markLevel1MainQuizComplete } from "@/utils/quizProgress";
-import {
-  getRequiredTierForYear,
-  getSubscriptionTier,
-  hasAccess,
-} from "@/utils/subscription";
 import { getDisplayLevel } from "@/utils/wcLevels";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -91,15 +86,22 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
   if (quiz.completed) {
     const showCongratulations = quiz.correctCount === quiz.totalQuestions;
+    const completionTheme = is1966Main ? BONUS_HUB_THEME : theme;
 
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.screenBg }]} edges={["bottom"]}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
+        edges={["bottom"]}
+      >
         <StatusBar style="light" />
         <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
         <View
           style={[
             styles.summaryWrap,
-            { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+            {
+              backgroundColor: completionTheme.cardBg,
+              borderColor: completionTheme.cardBorder,
+            },
           ]}
         >
           {is1966Main ? (
@@ -224,7 +226,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
           {quiz.revealed && quiz.isCorrect ? (
             <>
-              <Text style={styles.correctPoints}>Correct! 🏆</Text>
+              <Text style={styles.correctPoints}>Correct!</Text>
               <Text style={styles.revealFact}>{quiz.currentQuestion.fact}</Text>
               <Pressable style={styles.nextButton} onPress={handleNext}>
                 <Text style={styles.nextButtonText}>NEXT</Text>
@@ -257,11 +259,6 @@ export default function QuizLevelScreen() {
   const pack = parseQuizPack(params.pack);
   const packMeta = getQuizPackMeta(year, pack);
   const questions = useMemo(() => getQuizQuestions(year, pack), [year, pack]);
-  const subscriptionTier = getSubscriptionTier();
-  const requiredTier = getRequiredTierForYear(year);
-  const userHasAccess = year === 1966 ? true : hasAccess(subscriptionTier, requiredTier);
-  const canPlay = questions.length > 0 && userHasAccess;
-
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -279,35 +276,19 @@ export default function QuizLevelScreen() {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <StatusBar style="light" />
-        <AppScreenHeader title="3L2W" subtitle="England Football Quiz" compact onLogoPress={handleBack} />
+        <AppScreenHeader
+          compact
+          title="3L2W"
+          subtitle="England Football Quiz"
+          hideLogo
+          onLogoPress={handleBack}
+        />
         <View style={styles.lockedWrap}>
           <Text style={styles.lockedEyebrow}>Coming soon</Text>
           <Text style={styles.lockedTitle}>{year} quiz</Text>
           <Text style={styles.lockedBody}>This level&apos;s quiz is not ready yet.</Text>
           <Pressable style={styles.primaryButton} onPress={() => router.push(`/wc/${year}` as never)}>
             <Text style={styles.primaryButtonText}>View {year} campaign</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (!canPlay) {
-    return (
-      <SafeAreaView style={styles.container} edges={["bottom"]}>
-        <StatusBar style="light" />
-        <AppScreenHeader title="3L2W" subtitle="England Football Quiz" compact onLogoPress={handleBack} />
-        <View style={styles.lockedWrap}>
-          <Text style={styles.lockedEyebrow}>Subscribe to play</Text>
-          <Text style={styles.lockedTitle}>Level {getDisplayLevel(year)} · {year}</Text>
-          <Text style={styles.lockedBody}>
-            10 picture-led questions — unlock with a {requiredTier} plan or higher.
-          </Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push("/plans" as never)}>
-            <Text style={styles.primaryButtonText}>View plans</Text>
-          </Pressable>
-          <Pressable style={styles.secondaryButton} onPress={() => router.push("/quiz/1966" as never)}>
-            <Text style={styles.secondaryButtonText}>Play free 1966 quiz</Text>
           </Pressable>
         </View>
       </SafeAreaView>

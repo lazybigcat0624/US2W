@@ -1,16 +1,68 @@
 import { LetterSlot, LetterTile, QuizQuestion } from "@/constants/types";
 import { getLetterScore } from "@/utils/scrabbleScore";
+import { balancedRowLengths } from "@/utils/tileLayout";
+
+export const MAX_CLUES_PER_QUESTION = 4;
+
+const MIN_SLOT_SIZE = 30;
+const MAX_SLOT_SIZE = 44;
+const SLOT_GAP = 6;
+const HORIZONTAL_PADDING = 48;
+/** Single-row answers need tiles at least this wide to stay on one line. */
+const MIN_COMFORTABLE_SLOT_SIZE = 36;
 
 export function normalizeAnswer(answer: string): string {
   return answer.toUpperCase().replace(/[^A-Z]/g, "");
 }
 
-export function answerToRows(answer: string): string[][] {
-  return answer
-    .trim()
-    .toUpperCase()
-    .split(/\s+/)
-    .map((word) => word.split(""));
+function computeSlotSize(letterCount: number, screenWidth: number): number {
+  if (letterCount <= 0) return MAX_SLOT_SIZE;
+  return Math.min(
+    MAX_SLOT_SIZE,
+    Math.max(
+      MIN_SLOT_SIZE,
+      Math.floor((screenWidth - HORIZONTAL_PADDING) / letterCount) - SLOT_GAP,
+    ),
+  );
+}
+
+function rowFitsOnScreen(letterCount: number, screenWidth: number): boolean {
+  return computeSlotSize(letterCount, screenWidth) >= MIN_COMFORTABLE_SLOT_SIZE;
+}
+
+function splitLettersIntoBalancedRows(letters: string[], screenWidth: number): string[][] {
+  const count = letters.length;
+  if (count <= 1) return [letters];
+
+  const topLen = Math.ceil(count / 2);
+  const bottomLen = count - topLen;
+  if (
+    rowFitsOnScreen(topLen, screenWidth) &&
+    rowFitsOnScreen(bottomLen, screenWidth)
+  ) {
+    return [letters.slice(0, topLen), letters.slice(topLen)];
+  }
+
+  const lengths = balancedRowLengths(count);
+  const rows: string[][] = [];
+  let offset = 0;
+  for (const len of lengths) {
+    rows.push(letters.slice(offset, offset + len));
+    offset += len;
+  }
+  return rows;
+}
+
+/** Lay out answer letters: one row when they fit comfortably, else even balanced rows. */
+export function answerToRows(answer: string, screenWidth?: number): string[][] {
+  const width = screenWidth ?? 390;
+  const allLetters = normalizeAnswer(answer).split("");
+
+  if (rowFitsOnScreen(allLetters.length, width)) {
+    return [allLetters];
+  }
+
+  return splitLettersIntoBalancedRows(allLetters, width);
 }
 
 export function countLockedCorrect(slots: LetterSlot[]): number {
@@ -77,8 +129,8 @@ export function applyAnswerCheck(slots: LetterSlot[]): {
   return { slots: next, newlyLocked, totalCorrect };
 }
 
-export function buildLetterSlots(question: QuizQuestion): LetterSlot[] {
-  const rows = answerToRows(question.answer);
+export function buildLetterSlots(question: QuizQuestion, screenWidth?: number): LetterSlot[] {
+  const rows = answerToRows(question.answer, screenWidth);
   let index = 0;
 
   return rows.flatMap((row) =>

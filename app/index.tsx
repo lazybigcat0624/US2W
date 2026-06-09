@@ -2,7 +2,12 @@ import AppBrandLogo from '@/components/AppBrandLogo';
 import AppScreenHeader from '@/components/AppScreenHeader';
 import EnglandFlag from '@/components/EnglandFlag';
 import WCGrid from '@/components/wcgrid';
-import { useSubscription } from '@/hooks/useSubscription';
+import {
+  BRAND_FLAG_WIDTH,
+  BRAND_LOGO_SIZE,
+  brandFlagSlotSize,
+  brandLogoSlotSize,
+} from '@/constants/branding';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -10,13 +15,9 @@ import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
-const FLAG_WIDTH = isSmallScreen ? 44 : 50;
-const LOGO_SIZE = isSmallScreen ? 44 : 50;
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { subscriptionTier } = useSubscription();
-
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -25,9 +26,10 @@ export default function HomeScreen() {
         subtitle="BY WINSYM STUDIOS"
         subtitleVariant="studio"
         titleVariant="home"
-        leftElement={<EnglandFlag width={FLAG_WIDTH} />}
-        rightElement={<AppBrandLogo size={LOGO_SIZE} />}
-        leftSlotSize={FLAG_WIDTH + 4}
+        leftElement={<EnglandFlag width={BRAND_FLAG_WIDTH} />}
+        rightElement={<AppBrandLogo size={BRAND_LOGO_SIZE} />}
+        leftSlotSize={brandFlagSlotSize()}
+        rightSlotSize={brandLogoSlotSize()}
       />
       <View style={styles.contentWrapper}>
         <View style={styles.wccontainer}>
@@ -48,7 +50,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </LinearGradient>
           </View>
-          <WCGrid subscriptionTier={subscriptionTier} />
+          <WCGrid />
         </View>
       </View>
     </View>

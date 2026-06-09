@@ -1,13 +1,13 @@
 import EnglandFlag from '@/components/EnglandFlag';
 import QuizPointsBar from '@/components/QuizPointsBar';
+import { BRAND_FLAG_WIDTH } from '@/constants/branding';
 import { Ionicons } from '@expo/vector-icons';
 import { Dimensions, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const isNarrowScreen = Dimensions.get('window').width <= 375;
 
-const SIDE_WIDTH = isNarrowScreen ? 56 : 64;
-const FLAG_WIDTH = isNarrowScreen ? 76 : 88;
+const SIDE_WIDTH = isNarrowScreen ? 72 : 84;
 
 type QuizScreenHeaderProps = {
   points: number;
@@ -21,7 +21,7 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
     <View style={[styles.header, { paddingTop: insets.top + 2 }]}>
       <View style={styles.row}>
         <View style={styles.sideSlot}>
-          <EnglandFlag width={FLAG_WIDTH} />
+          <EnglandFlag width={BRAND_FLAG_WIDTH} />
         </View>
 
         <View style={styles.centerSlot}>
@@ -35,7 +35,7 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
             style={styles.backButton}
             accessibilityLabel="Go back"
           >
-            <Ionicons name="chevron-back" size={24} color="#FFD700" />
+            <Ionicons name="chevron-back" size={28} color="#FFD700" />
           </Pressable>
         </View>
       </View>
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: 52,
   },
   sideSlot: {
     width: SIDE_WIDTH,
