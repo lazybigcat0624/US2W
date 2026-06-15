@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BRAND_LOGO_ASPECT } from '@/constants/branding';
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -62,9 +63,11 @@ export default function AppScreenHeader({
 
   const logo = (
     <Image
-      source={require('../assets/images/ENGLAND FOOTBALL QUIZ.png')}
-      style={{ width: logoSize, height: logoSize }}
+      source={require('../assets/images/brand_logo_header.png')}
+      style={{ width: logoSize * BRAND_LOGO_ASPECT, height: logoSize }}
       contentFit="contain"
+      transition={0}
+      cachePolicy="memory-disk"
     />
   );
 

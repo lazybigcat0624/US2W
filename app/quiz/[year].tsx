@@ -1,14 +1,14 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
-import QuizScreenHeader from "@/components/QuizScreenHeader";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
+import QuizScreenHeader from "@/components/QuizScreenHeader";
+import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON } from "@/constants/quizThemes";
 import {
-  getQuizPackMeta,
-  getQuizQuestions,
-  hasQuizForYear,
-  parseQuizPack,
+    getQuizPackMeta,
+    getQuizQuestions,
+    hasQuizForYear,
+    parseQuizPack,
 } from "@/constants/quizzes";
-import { BONUS_HUB_THEME, get1966QuizTheme } from "@/constants/quizThemes";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
@@ -36,6 +36,23 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const quiz = useLetterQuizSession(questions);
   const is1966Main = year === 1966 && pack === "main";
   const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
+  const playTitle = is1966Main ? `Q${quiz.index + 1}` : packTitle;
+  const checkEnabled = quiz.isComplete && !quiz.revealed;
+  const activeFooterButtonStyle = {
+    backgroundColor: QUIZ_FOOTER_BUTTON.backgroundColor,
+    borderColor: QUIZ_FOOTER_BUTTON.borderColor,
+  };
+  const disabledFooterButtonStyle = {
+    backgroundColor: QUIZ_FOOTER_BUTTON.disabledBackgroundColor,
+    borderColor: QUIZ_FOOTER_BUTTON.disabledBorderColor,
+    opacity: 1,
+  };
+  const activeFooterButtonTextStyle = {
+    color: QUIZ_FOOTER_BUTTON.textColor,
+  };
+  const disabledFooterButtonTextStyle = {
+    color: QUIZ_FOOTER_BUTTON.disabledTextColor,
+  };
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -116,16 +133,28 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 <>
                   <Text style={styles.congratsEmoji}>🏆</Text>
                   <Text style={styles.congratsTitle}>Congratulations!</Text>
-                  <Text style={styles.congratsBody}>
+                  <Text
+                    style={[
+                      styles.congratsBody,
+                      { color: theme.bodyTextColor ?? "#E2E8F0" },
+                    ]}
+                  >
                     Perfect run — all {quiz.totalQuestions} answers correct.
                   </Text>
                 </>
               ) : (
                 <Text style={styles.summaryEyebrow}>Level Complete</Text>
               )}
-              <Text style={styles.summaryTitle}>{packTitle}</Text>
+              <Text style={[styles.summaryTitle, { color: theme.titleColor }]}>
+                {packTitle}
+              </Text>
               <Text style={styles.summaryScore}>{quiz.totalScore} pts</Text>
-              <Text style={styles.summarySubscore}>
+              <Text
+                style={[
+                  styles.summarySubscore,
+                  { color: theme.bodyTextColor ?? "#E2E8F0" },
+                ]}
+              >
                 {quiz.correctCount} / {quiz.totalQuestions} correct
               </Text>
             </>
@@ -162,13 +191,16 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       >
         <View
           style={[
-            styles.playCard,
-            { backgroundColor: theme.cardBg, borderColor: theme.cardBorder },
+            is1966Main ? styles.playArea : styles.playCard,
+            !is1966Main && {
+              backgroundColor: theme.cardBg,
+              borderColor: theme.cardBorder,
+            },
           ]}
         >
           <View style={styles.levelRow}>
-            <Text style={[styles.levelText, { color: theme.titleColor }]}>{packTitle}</Text>
-            <Text style={styles.progressText}>
+            <Text style={[styles.levelText, { color: theme.titleColor }]}>{playTitle}</Text>
+            <Text style={[styles.progressText, { color: theme.bodyTextColor ?? "#FCD34D" }]}>
               {quiz.index + 1}/{quiz.totalQuestions}
               {quiz.streak > 0 ? ` · ${quiz.streak} streak` : ""}
             </Text>
@@ -192,6 +224,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 source={quiz.currentQuestion.pictureSource}
                 style={styles.clueImage}
                 contentFit="contain"
+                backgroundColor="transparent"
                 accessibilityLabel={quiz.currentQuestion.pictureLabel}
               />
             ) : (
@@ -207,12 +240,15 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           <LetterGridQuiz
             answer={quiz.currentQuestion.answer}
             slots={quiz.slots}
+            allTiles={quiz.currentQuestion.tiles}
             availableTiles={quiz.availableTiles}
             disabled={quiz.revealed}
             showClearButton={quiz.index === 0}
             showClueButton
             clueDisabled={!quiz.canRevealClue}
             showDragHint={quiz.index === 0}
+            dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
+            tileBankBackground={is1966Main ? "transparent" : undefined}
             onPlaceTile={quiz.placeTileInSlot}
             onPlaceTileFirstEmpty={quiz.placeTileInFirstEmpty}
             onRemoveFromSlot={quiz.removeFromSlot}
@@ -221,32 +257,76 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           />
 
           {quiz.checkFeedback ? (
-            <Text style={styles.feedbackText}>{quiz.checkFeedback}</Text>
+            <Text
+              style={[
+                styles.feedbackText,
+                { color: theme.bodyTextColor ? "#B45309" : "#FCD34D" },
+              ]}
+            >
+              {quiz.checkFeedback}
+            </Text>
           ) : null}
 
           {quiz.revealed && quiz.isCorrect ? (
-            <>
-              <Text style={styles.correctPoints}>Correct!</Text>
-              <Text style={styles.revealFact}>{quiz.currentQuestion.fact}</Text>
-              <Pressable style={styles.nextButton} onPress={handleNext}>
-                <Text style={styles.nextButtonText}>NEXT</Text>
-              </Pressable>
-            </>
+            <View style={styles.correctBlock}>
+              <Text
+                style={[
+                  styles.correctPoints,
+                  { color: theme.correctLabelColor ?? "#4ADE80" },
+                ]}
+              >
+                Correct!
+              </Text>
+              <View
+                style={[
+                  styles.factBox,
+                  { backgroundColor: theme.factBoxBg ?? "rgba(15, 23, 42, 0.12)" },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.revealFact,
+                    { color: theme.factTextColor ?? theme.bodyTextColor ?? "#0F172A" },
+                  ]}
+                >
+                  {quiz.currentQuestion.fact}
+                </Text>
+              </View>
+            </View>
           ) : null}
         </View>
       </ScrollView>
 
-      {!quiz.revealed ? (
-        <View style={[styles.footer, { backgroundColor: theme.footerBg }]}>
+      <View style={[styles.footer, { backgroundColor: theme.footerBg }]}>
+        {quiz.revealed && quiz.isCorrect ? (
           <Pressable
-            style={[styles.primaryButton, !quiz.isComplete && styles.buttonDisabled]}
-            disabled={!quiz.isComplete}
+            style={[styles.footerButton, activeFooterButtonStyle]}
+            onPress={handleNext}
+          >
+            <Text style={[styles.footerButtonText, activeFooterButtonTextStyle]}>
+              NEXT
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            style={[
+              styles.footerButton,
+              checkEnabled ? activeFooterButtonStyle : disabledFooterButtonStyle,
+            ]}
+            disabled={!checkEnabled}
             onPress={handleCheck}
           >
-            <Text style={styles.primaryButtonText}>Check</Text>
+            <Text
+              style={[
+                styles.footerButtonText,
+                checkEnabled ? activeFooterButtonTextStyle : disabledFooterButtonTextStyle,
+              ]}
+            >
+              Check
+            </Text>
           </Pressable>
-        </View>
-      ) : null}
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -333,6 +413,11 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
   },
+  playArea: {
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+    gap: 14,
+  },
   levelRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -350,12 +435,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   progressTrack: {
-    height: 6,
+    height: 8,
     borderRadius: 999,
     overflow: "hidden",
   },
   progressFill: {
-    height: 6,
+    height: 8,
   },
   clueSection: {
     alignItems: "center",
@@ -368,6 +453,7 @@ const styles = StyleSheet.create({
   clueImage: {
     width: 220,
     height: 120,
+    backgroundColor: "transparent",
   },
   hint: {
     fontWeight: "900",
@@ -376,10 +462,19 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   correctPoints: {
-    color: "#4ADE80",
     fontWeight: "800",
-    fontSize: 16,
-    textAlign: "center",
+    fontSize: 18,
+    textAlign: "left",
+  },
+  correctBlock: {
+    gap: 10,
+    marginTop: 4,
+    alignSelf: "stretch",
+  },
+  factBox: {
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   revealCard: {
     padding: 14,
@@ -402,36 +497,37 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   revealFact: {
-    color: "#E2E8F0",
     fontSize: 14,
     lineHeight: 21,
+    textAlign: "left",
   },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 14,
   },
-  nextButton: {
+  footerButton: {
     alignSelf: "stretch",
-    backgroundColor: "#FF8C00",
-    borderRadius: 6,
+    borderRadius: 12,
+    borderWidth: 2,
+    minHeight: 52,
     paddingVertical: 14,
     paddingHorizontal: 24,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
   },
-  nextButtonText: {
-    color: "#FFD700",
+  footerButtonText: {
     fontWeight: "900",
-    fontStyle: "italic",
-    fontSize: 22,
-    letterSpacing: 2,
+    fontSize: 18,
+    lineHeight: 22,
+    textAlign: "center",
   },
   primaryButton: {
     alignSelf: "stretch",
     backgroundColor: "#FFD700",
     borderRadius: 12,
+    borderWidth: 2,
+    borderColor: "#7F1D1D",
     paddingVertical: 14,
     paddingHorizontal: 24,
     alignItems: "center",

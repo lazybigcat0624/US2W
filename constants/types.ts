@@ -66,6 +66,8 @@ export type QuizQuestion = {
   answer: string;
   /** Extra decoy letters mixed into the tile bank */
   decoyLetters?: string[];
+  /** Optional tile bank row sizes, e.g. [5, 4]. Defaults to the answer grid row layout. */
+  tileBankRowLengths?: number[];
   fact: string;
 };
 
@@ -76,6 +78,9 @@ export type LetterTile = {
   letter: string;
   /** UK Scrabble point value shown on the tile */
   points: number;
+  /** Fixed row in the tile bank — layout does not reflow as tiles are used. */
+  bankRow: number;
+  bankCol: number;
 };
 
 export type LetterSlot = {

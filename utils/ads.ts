@@ -1,17 +1,18 @@
 import { Platform } from "react-native";
+import { hasGoogleMobileAdsNative } from "@/utils/nativeModules";
 import { isNativeMonetizationAvailable } from "@/utils/monetization";
 
 /** Google test interstitial — replace with real AdMob unit ID before production launch. */
 export const INTERSTITIAL_AD_UNIT_ID =
   Platform.OS === "android"
-    ? "ca-app-pub-3940256099942544/1033173712"
+    ? "ca-app-pub-1494135410148064/2809930507"
     : "ca-app-pub-3940256099942544/4411468910";
 
 let mobileAdsModule: typeof import("react-native-google-mobile-ads") | null = null;
 let adsInitialized = false;
 
 async function getMobileAds() {
-  if (!isNativeMonetizationAvailable()) return null;
+  if (!isNativeMonetizationAvailable() || !hasGoogleMobileAdsNative()) return null;
   if (!mobileAdsModule) {
     try {
       const mod = await import("react-native-google-mobile-ads");

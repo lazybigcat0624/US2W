@@ -25,7 +25,7 @@ function prepareQuestion(question: QuizQuestion): PreparedQuestion {
   return {
     ...question,
     letterPoints: scoreAnswer(question.answer),
-    tiles: buildLetterTiles(question),
+    tiles: buildLetterTiles(question, screenWidth),
     slots: buildLetterSlots(question, screenWidth),
   };
 }

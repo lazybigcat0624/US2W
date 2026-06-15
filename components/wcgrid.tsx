@@ -110,10 +110,10 @@ export default function WCGrid({
           router.push("/quiz/1966" as never);
           return;
         }
+        router.push(`/wc/${year}` as never);
         if (shouldShowAdsForYear(year, hasRemovedAds)) {
           await showInterstitialAd();
         }
-        router.push(`/wc/${year}` as never);
       } finally {
         setIsNavigating(false);
       }

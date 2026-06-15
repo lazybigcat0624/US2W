@@ -4,12 +4,13 @@ import {
   REMOVE_ADS_PRODUCT_ID,
   setHasRemovedAds,
 } from "@/utils/monetization";
+import { hasIapNative } from "@/utils/nativeModules";
 
 let iapModule: typeof import("react-native-iap") | null = null;
 let billingInitialized = false;
 
 async function getIap() {
-  if (!isNativeMonetizationAvailable()) return null;
+  if (!isNativeMonetizationAvailable() || !hasIapNative()) return null;
   if (!iapModule) {
     try {
       const mod = await import("react-native-iap");

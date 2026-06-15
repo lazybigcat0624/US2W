@@ -1,7 +1,7 @@
 import { LetterSlot, LetterTile } from "@/constants/types";
+import { QUIZ_ACTION_BUTTON } from "@/constants/quizThemes";
 import { answerToRows } from "@/utils/letterQuiz";
-import { chunkIntoBalancedRows } from "@/utils/tileLayout";
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { Dimensions, LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -16,12 +16,15 @@ type SlotLayout = LayoutRectangle & { index: number };
 type LetterGridQuizProps = {
   answer: string;
   slots: LetterSlot[];
+  allTiles: LetterTile[];
   availableTiles: LetterTile[];
   disabled?: boolean;
   showClearButton?: boolean;
   showClueButton?: boolean;
   clueDisabled?: boolean;
   showDragHint?: boolean;
+  dragHintColor?: string;
+  tileBankBackground?: string;
   onPlaceTile: (tileId: string, slotIndex: number) => void;
   onPlaceTileFirstEmpty: (tileId: string) => void;
   onRemoveFromSlot: (slotIndex: number) => void;
@@ -164,12 +167,15 @@ function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTil
 export default function LetterGridQuiz({
   answer,
   slots,
+  allTiles,
   availableTiles,
   disabled = false,
   showClearButton = false,
   showClueButton = false,
   clueDisabled = false,
   showDragHint = false,
+  dragHintColor = "#E2E8F0",
+  tileBankBackground = "rgba(15, 23, 42, 0.35)",
   onPlaceTile,
   onPlaceTileFirstEmpty,
   onRemoveFromSlot,
@@ -178,14 +184,45 @@ export default function LetterGridQuiz({
 }: LetterGridQuizProps) {
   const screenWidth = Dimensions.get("window").width;
   const rows = answerToRows(answer, screenWidth);
-  const maxRowLength = Math.max(...rows.map((row) => row.length), 1);
+  const tileBankRows = useMemo(() => {
+    const bankRows = new Map<number, LetterTile[]>();
+    for (const tile of allTiles) {
+      const row = bankRows.get(tile.bankRow) ?? [];
+      row.push(tile);
+      bankRows.set(tile.bankRow, row);
+    }
+    return [...bankRows.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, rowTiles]) => rowTiles.sort((a, b) => a.bankCol - b.bankCol));
+  }, [allTiles]);
+  const maxAnswerRowLength = Math.max(...rows.map((row) => row.length), 1);
+  const maxTileBankRowLength = Math.max(
+    ...tileBankRows.map((row) => row.length),
+    1,
+  );
+  const maxRowLength = Math.max(maxAnswerRowLength, maxTileBankRowLength);
+  const horizontalPadding = 48;
+  const tileBankPadding = 8;
+  const tileGap = 8;
   const slotSize = Math.min(
     44,
-    Math.max(30, Math.floor((screenWidth - 48) / maxRowLength) - 6),
+    Math.max(
+      28,
+      Math.floor(
+        (screenWidth -
+          horizontalPadding -
+          tileBankPadding -
+          (maxRowLength - 1) * tileGap) /
+          maxRowLength,
+      ),
+    ),
   );
   const tileSize = slotSize - 2;
   const slotLayouts = useRef<SlotLayout[]>([]);
-  const tileRows = chunkIntoBalancedRows(availableTiles);
+  const availableTileIds = useMemo(
+    () => new Set(availableTiles.map((tile) => tile.id)),
+    [availableTiles],
+  );
 
   const registerSlotLayout = useCallback((index: number, layout: LayoutRectangle) => {
     slotLayouts.current[index] = { ...layout, index };
@@ -240,18 +277,20 @@ export default function LetterGridQuiz({
         ))}
       </View>
 
-      <View style={styles.tileBank}>
-        {tileRows.map((row, rowIndex) => (
+      <View style={[styles.tileBank, { backgroundColor: tileBankBackground }]}>
+        {tileBankRows.map((row, rowIndex) => (
           <View key={`tile-row-${rowIndex}`} style={styles.tileRow}>
             {row.map((tile) => (
               <View key={tile.id} style={{ width: tileSize, height: tileSize }}>
-                <DraggableTile
-                  tile={tile}
-                  disabled={disabled}
-                  tileSize={tileSize}
-                  onDrop={handleDrop}
-                  onTap={onPlaceTileFirstEmpty}
-                />
+                {availableTileIds.has(tile.id) ? (
+                  <DraggableTile
+                    tile={tile}
+                    disabled={disabled}
+                    tileSize={tileSize}
+                    onDrop={handleDrop}
+                    onTap={onPlaceTileFirstEmpty}
+                  />
+                ) : null}
               </View>
             ))}
           </View>
@@ -271,7 +310,9 @@ export default function LetterGridQuiz({
           <View style={styles.actionSideSlot} />
         )}
         {showDragHint ? (
-          <Text style={styles.dragHint}>Drag tiles into the grid, or tap to fill</Text>
+          <Text style={[styles.dragHint, { color: dragHintColor }]}>
+            Drag tiles into the grid, or tap to fill
+          </Text>
         ) : (
           <View style={styles.dragHintSpacer} />
         )}
@@ -342,12 +383,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 4,
     borderRadius: 14,
-    backgroundColor: "rgba(15, 23, 42, 0.35)",
   },
   tileRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
     gap: 8,
+    maxWidth: "100%",
   },
   tile: {
     borderRadius: 6,
@@ -377,10 +419,10 @@ const styles = StyleSheet.create({
     width: 64,
   },
   actionButton: {
-    backgroundColor: "#1E3A8A",
+    backgroundColor: QUIZ_ACTION_BUTTON.backgroundColor,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#FFFFFF",
+    borderColor: QUIZ_ACTION_BUTTON.borderColor,
     paddingHorizontal: 14,
     paddingVertical: 8,
     minWidth: 64,
@@ -390,7 +432,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   actionButtonText: {
-    color: "#FFFFFF",
+    color: QUIZ_ACTION_BUTTON.textColor,
     fontWeight: "800",
     fontSize: 13,
   },

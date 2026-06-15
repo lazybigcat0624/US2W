@@ -9,7 +9,7 @@ import SignUpModal from "./SignUpModal";
 
 export default function TabBar() {
   const { isLoggedIn } = useSubscription();
-  const { level1MainComplete } = useLevel1Progress();
+  const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();

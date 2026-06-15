@@ -59,9 +59,10 @@ export default function WCDetailLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#DC143C",
   },
   contentWrapper: {
     flex: 1,
+    backgroundColor: "#DC143C",
   },
 });
