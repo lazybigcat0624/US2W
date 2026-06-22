@@ -7,6 +7,7 @@ import {
   brandFlagSlotSize,
   brandLogoSlotSize,
 } from "@/constants/branding";
+import { getWcDisplayTitle } from "@/utils/wcDisplayTitle";
 import { Redirect, Slot, useLocalSearchParams, useRouter, useSegments } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -41,7 +42,7 @@ export default function WCDetailLayout() {
     <View style={styles.container}>
       <AppScreenHeader
         compact
-        title={yearNum ? `${yearNum} World Cup` : "World Cup"}
+        title={yearNum ? getWcDisplayTitle(yearNum) : "World Cup"}
         subtitle=""
         leftElement={<EnglandFlag width={BRAND_FLAG_WIDTH} />}
         rightElement={<AppBrandLogo size={BRAND_LOGO_SIZE} />}
@@ -64,5 +65,6 @@ const styles = StyleSheet.create({
   contentWrapper: {
     flex: 1,
     backgroundColor: "#DC143C",
+    minHeight: 0,
   },
 });

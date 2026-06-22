@@ -1,7 +1,10 @@
 import { get1966BonusPacks } from "@/constants/quizzes";
 import { QuizPackId } from "@/constants/types";
+import { Level1PackScores } from "@/utils/quizProgress";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { getLevel1PackScores } from "@/utils/quizProgress";
 
 const PACK_ROUTES: Record<Exclude<QuizPackId, "main">, string> = {
   setbacks: "setbacks",
@@ -29,6 +32,7 @@ const CARD_COPY: Record<
 
 type Quiz1966BonusRoundProps = {
   totalScore: number;
+  hasRemovedAds?: boolean;
   onRetryMain: () => void;
   onBackHome: () => void;
 };
@@ -40,6 +44,19 @@ export default function Quiz1966BonusRound({
 }: Quiz1966BonusRoundProps) {
   const router = useRouter();
   const packs = get1966BonusPacks();
+  const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const scores = await getLevel1PackScores();
+      if (!active) return;
+      setPackScores(scores);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [totalScore]);
 
   return (
     <ScrollView
@@ -53,23 +70,36 @@ export default function Quiz1966BonusRound({
         {packs.map((pack) => {
           const id = pack.id as Exclude<QuizPackId, "main">;
           const copy = CARD_COPY[id];
+          const completed = packScores?.[id];
           return (
             <View key={pack.id} style={styles.card}>
               <Text style={styles.cardEmoji}>{pack.emoji}</Text>
               <Text style={styles.cardTitle}>{copy.title}</Text>
               <Text style={styles.cardSubtitle}>{copy.subtitle}</Text>
+              {completed ? (
+                <Text style={styles.completedBadge}>
+                  ✓ {completed.score.toLocaleString()} pts
+                </Text>
+              ) : null}
               <Pressable
                 style={styles.playButton}
                 onPress={() =>
                   router.push(`/quiz/1966?pack=${PACK_ROUTES[id]}` as never)
                 }
               >
-                <Text style={styles.playButtonText}>Play Bonus</Text>
+                <Text style={styles.playButtonText}>
+                  {completed ? "Play Again" : "Play Bonus"}
+                </Text>
               </Pressable>
             </View>
           );
         })}
       </View>
+
+      <Text style={styles.totalHint}>
+        Complete all four Level 1 quizzes to unlock your combined score.
+      </Text>
+
       <View style={styles.secondaryActions}>
         <Pressable style={styles.secondaryButton} onPress={onRetryMain}>
           <Text style={styles.secondaryButtonText}>Retry Main Quiz</Text>
@@ -134,6 +164,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
   },
+  completedBadge: {
+    marginTop: 8,
+    color: "#4ADE80",
+    fontSize: 13,
+    fontWeight: "800",
+  },
   playButton: {
     marginTop: 12,
     backgroundColor: "#38BDF8",
@@ -147,6 +183,13 @@ const styles = StyleSheet.create({
     color: "#0F172A",
     fontSize: 15,
     fontWeight: "900",
+  },
+  totalHint: {
+    color: "#94A3B8",
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 19,
+    paddingHorizontal: 8,
   },
   secondaryActions: {
     gap: 8,

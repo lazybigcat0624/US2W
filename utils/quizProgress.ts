@@ -1,4 +1,27 @@
+import { QuizPackId } from "@/constants/types";
+
 const LEVEL1_MAIN_KEY = "3l2w_level1_main_complete";
+const LEVEL1_PACK_SCORES_KEY = "3l2w_level1_pack_scores";
+const LEVEL1_INTERSTITIAL_SHOWN_KEY = "3l2w_level1_interstitial_shown";
+const LEVEL1_TOTAL_SCORE_UNLOCKED_KEY = "3l2w_level1_total_score_unlocked";
+
+export type Level1PackScore = {
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  completedAt: number;
+};
+
+export type Level1PackScores = Record<QuizPackId, Level1PackScore | null>;
+
+const LEVEL1_PACKS: QuizPackId[] = ["main", "setbacks", "pivots", "wins"];
+
+const EMPTY_LEVEL1_SCORES: Level1PackScores = {
+  main: null,
+  setbacks: null,
+  pivots: null,
+  wins: null,
+};
 
 async function getStorage() {
   return require("@react-native-async-storage/async-storage").default;
@@ -20,5 +43,90 @@ export async function hasCompletedLevel1MainQuiz(): Promise<boolean> {
     return value === "1";
   } catch {
     return false;
+  }
+}
+
+export async function saveLevel1PackScore(
+  pack: QuizPackId,
+  score: number,
+  correctCount: number,
+  totalQuestions: number,
+): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    const existing = await getLevel1PackScores();
+    existing[pack] = {
+      score,
+      correctCount,
+      totalQuestions,
+      completedAt: Date.now(),
+    };
+    await AsyncStorage.setItem(LEVEL1_PACK_SCORES_KEY, JSON.stringify(existing));
+    if (pack === "main") {
+      await markLevel1MainQuizComplete();
+    }
+  } catch (error) {
+    console.warn("Could not save level 1 pack score:", error);
+  }
+}
+
+export async function getLevel1PackScores(): Promise<Level1PackScores> {
+  try {
+    const AsyncStorage = await getStorage();
+    const raw = await AsyncStorage.getItem(LEVEL1_PACK_SCORES_KEY);
+    if (!raw) return { ...EMPTY_LEVEL1_SCORES };
+    const parsed = JSON.parse(raw) as Partial<Level1PackScores>;
+    return {
+      ...EMPTY_LEVEL1_SCORES,
+      ...parsed,
+    };
+  } catch {
+    return { ...EMPTY_LEVEL1_SCORES };
+  }
+}
+
+export async function isLevel1FullyComplete(): Promise<boolean> {
+  const scores = await getLevel1PackScores();
+  return LEVEL1_PACKS.every((pack) => scores[pack] !== null);
+}
+
+export async function getLevel1TotalScore(): Promise<number> {
+  const scores = await getLevel1PackScores();
+  return LEVEL1_PACKS.reduce((sum, pack) => sum + (scores[pack]?.score ?? 0), 0);
+}
+
+export async function hasShownLevel1Interstitial(): Promise<boolean> {
+  try {
+    const AsyncStorage = await getStorage();
+    return (await AsyncStorage.getItem(LEVEL1_INTERSTITIAL_SHOWN_KEY)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markLevel1InterstitialShown(): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(LEVEL1_INTERSTITIAL_SHOWN_KEY, "1");
+  } catch (error) {
+    console.warn("Could not save level 1 interstitial state:", error);
+  }
+}
+
+export async function isTotalScoreUnlocked(): Promise<boolean> {
+  try {
+    const AsyncStorage = await getStorage();
+    return (await AsyncStorage.getItem(LEVEL1_TOTAL_SCORE_UNLOCKED_KEY)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function unlockTotalScore(): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(LEVEL1_TOTAL_SCORE_UNLOCKED_KEY, "1");
+  } catch (error) {
+    console.warn("Could not unlock total score:", error);
   }
 }

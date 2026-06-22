@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
 import { ReactNode } from 'react';
 import {
-  Dimensions,
   Pressable,
   StyleSheet,
   Text,
@@ -10,9 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND_LOGO_ASPECT } from '@/constants/branding';
-
-const { width } = Dimensions.get('window');
-const isSmallScreen = width <= 375;
+import { useScreenLayout } from '@/utils/responsive';
 
 type AppScreenHeaderProps = {
   title: string;
@@ -50,16 +47,25 @@ export default function AppScreenHeader({
   style,
 }: AppScreenHeaderProps) {
   const insets = useSafeAreaInsets();
-  const logoSize = compact ? (isSmallScreen ? 40 : 48) : isSmallScreen ? 48 : 56;
+  const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
+  const logoSize = compact
+    ? isVeryShortPhone
+      ? 36
+      : isSmallPhone
+        ? 40
+        : 48
+    : isSmallPhone
+      ? 48
+      : 56;
   const leftSize = leftSlotSize ?? logoSize;
   const rightSize = rightSlotSize ?? logoSize;
   const titleLines =
     titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
   const minHeight = compact
-    ? Math.max(isSmallScreen ? 52 : 58, leftSize, rightSize)
+    ? Math.max(isVeryShortPhone ? 46 : isSmallPhone ? 52 : 58, leftSize, rightSize)
     : titleLines === 2
-      ? Math.max(isSmallScreen ? 64 : 72, leftSize, rightSize)
-      : Math.max(isSmallScreen ? 56 : 64, leftSize, rightSize);
+      ? Math.max(isSmallPhone ? 64 : 72, leftSize, rightSize)
+      : Math.max(isSmallPhone ? 56 : 64, leftSize, rightSize);
 
   const logo = (
     <Image
@@ -72,7 +78,16 @@ export default function AppScreenHeader({
   );
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 8 }, style]}>
+    <View
+      style={[
+        styles.header,
+        {
+          paddingTop: insets.top + (isVeryShortPhone ? 4 : 8),
+          paddingHorizontal: isSmallPhone ? 10 : 14,
+        },
+        style,
+      ]}
+    >
       <View style={[styles.headerContent, { minHeight }]}>
         {leftElement ? (
           <View style={[styles.logoSlot, { width: leftSize, height: leftSize }]}>{leftElement}</View>
@@ -101,12 +116,12 @@ export default function AppScreenHeader({
                   titleVariant === 'home'
                     ? styles.titleHome
                     : compact
-                      ? styles.titleCompact
+                      ? [styles.titleCompact, isSmallPhone && styles.titleCompactSmall]
                       : styles.titleDefault,
                 ]}
                 numberOfLines={titleLines}
-                adjustsFontSizeToFit={titleVariant === 'home'}
-                minimumFontScale={0.9}
+                adjustsFontSizeToFit={titleVariant === 'home' || compact}
+                minimumFontScale={0.82}
               >
                 {title}
               </Text>
@@ -146,7 +161,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#DC143C',
     paddingBottom: 10,
-    paddingHorizontal: isSmallScreen ? 10 : 14,
+    paddingHorizontal: 14,
     flexShrink: 0,
   },
   headerContent: {
@@ -172,17 +187,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   titleDefault: {
-    fontSize: isSmallScreen ? 18 : 22,
-    lineHeight: isSmallScreen ? 22 : 28,
+    fontSize: 22,
+    lineHeight: 28,
   },
   titleHome: {
-    fontSize: isSmallScreen ? 14 : 16,
-    lineHeight: isSmallScreen ? 17 : 19,
+    fontSize: 16,
+    lineHeight: 19,
     fontWeight: '800',
   },
   titleCompact: {
-    fontSize: isSmallScreen ? 16 : 18,
-    lineHeight: isSmallScreen ? 20 : 22,
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  titleCompactSmall: {
+    fontSize: 15,
+    lineHeight: 18,
   },
   subtitle: {
     color: '#FFFFFF',
@@ -192,13 +211,13 @@ const styles = StyleSheet.create({
     opacity: 0.95,
   },
   subtitleDefault: {
-    fontSize: isSmallScreen ? 18 : 22,
+    fontSize: 22,
   },
   subtitleCompact: {
-    fontSize: isSmallScreen ? 13 : 15,
+    fontSize: 15,
   },
   subtitleStudio: {
-    fontSize: isSmallScreen ? 10 : 11,
+    fontSize: 11,
     fontStyle: 'italic',
     fontWeight: '600',
     letterSpacing: 1.2,
@@ -206,9 +225,9 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
   subtitleTagline: {
-    fontSize: isSmallScreen ? 12 : 13,
+    fontSize: 13,
     fontWeight: '600',
-    lineHeight: isSmallScreen ? 16 : 18,
+    lineHeight: 18,
     opacity: 0.95,
   },
   rightSlot: {

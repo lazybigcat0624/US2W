@@ -4,10 +4,12 @@ import {
   buildLetterSlots,
   buildLetterTiles,
   countLockedCorrect,
-  MAX_CLUES_PER_QUESTION,
+  FREE_CLUES_PER_QUESTION,
   findFirstEmptySlotIndex,
   isAnswerFullyCorrect,
   isSlotsComplete,
+  MAX_REWARDED_CLUES_PER_QUESTION,
+  UNLIMITED_CLUES_PER_QUESTION,
 } from "@/utils/letterQuiz";
 import { scoreQuestion } from "@/utils/quizScore";
 import { scoreAnswer } from "@/utils/scrabbleScore";
@@ -18,6 +20,10 @@ type PreparedQuestion = QuizQuestion & {
   letterPoints: number;
   tiles: LetterTile[];
   slots: LetterSlot[];
+};
+
+type QuizSessionOptions = {
+  unlimitedClues?: boolean;
 };
 
 function prepareQuestion(question: QuizQuestion): PreparedQuestion {
@@ -38,7 +44,11 @@ function cloneSlots(slots: LetterSlot[]): LetterSlot[] {
   return slots.map((slot) => ({ ...slot }));
 }
 
-export function useLetterQuizSession(questions: QuizQuestion[]) {
+export function useLetterQuizSession(
+  questions: QuizQuestion[],
+  options: QuizSessionOptions = {},
+) {
+  const unlimitedClues = options.unlimitedClues ?? false;
   const [sessionQuestions, setSessionQuestions] = useState(() => prepareQuestions(questions));
   const [index, setIndex] = useState(0);
   const [slots, setSlots] = useState<LetterSlot[]>(() => cloneSlots(sessionQuestions[0]?.slots ?? []));
@@ -50,6 +60,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
   const [streak, setStreak] = useState(0);
   const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
   const [cluesUsed, setCluesUsed] = useState(0);
+  const [rewardedCluesGranted, setRewardedCluesGranted] = useState(0);
 
   const questionStartedAt = useRef(Date.now());
 
@@ -57,10 +68,31 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
   const totalQuestions = sessionQuestions.length;
   const progress = totalQuestions > 0 ? (index + 1) / totalQuestions : 0;
 
+  const maxCluesThisQuestion = unlimitedClues
+    ? UNLIMITED_CLUES_PER_QUESTION
+    : FREE_CLUES_PER_QUESTION + rewardedCluesGranted;
+
   const availableTiles = useMemo(() => {
     if (!currentQuestion) return [];
     const usedTileIds = new Set(slots.map((slot) => slot.tileId).filter(Boolean));
-    return currentQuestion.tiles.filter((tile) => !usedTileIds.has(tile.id));
+
+    // Clue-locked letters without a tileId still consume one matching bank tile visually.
+    const clueOnlyLetters = new Map<string, number>();
+    for (const slot of slots) {
+      if (slot.locked && slot.letter && !slot.tileId) {
+        clueOnlyLetters.set(slot.letter, (clueOnlyLetters.get(slot.letter) ?? 0) + 1);
+      }
+    }
+
+    return currentQuestion.tiles.filter((tile) => {
+      if (usedTileIds.has(tile.id)) return false;
+      const clueOnly = clueOnlyLetters.get(tile.letter) ?? 0;
+      if (clueOnly > 0) {
+        clueOnlyLetters.set(tile.letter, clueOnly - 1);
+        return false;
+      }
+      return true;
+    });
   }, [currentQuestion, slots]);
 
   const isComplete = useMemo(() => isSlotsComplete(slots), [slots]);
@@ -71,6 +103,11 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
   }, [revealed, currentQuestion, slots]);
 
   const lockedCount = useMemo(() => countLockedCorrect(slots), [slots]);
+
+  const hasEmptyUnlockedSlot = useMemo(
+    () => slots.some((slot) => !slot.locked && slot.letter === null),
+    [slots],
+  );
 
   const placeTileInSlot = useCallback((tileId: string, slotIndex: number) => {
     if (revealed || completed || !currentQuestion) return;
@@ -85,6 +122,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
 
       const sourceSlotIndex = next.findIndex((slot) => slot.tileId === tileId);
       if (sourceSlotIndex >= 0) {
+        if (next[sourceSlotIndex].locked) return prev;
         next[sourceSlotIndex] = {
           ...next[sourceSlotIndex],
           tileId: null,
@@ -142,26 +180,64 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
   }, [revealed, completed, currentQuestion]);
 
   const canRevealClue = useMemo(() => {
-    if (revealed || completed || !currentQuestion) return false;
-    if (cluesUsed >= MAX_CLUES_PER_QUESTION) return false;
-    return slots.some((slot) => !slot.locked && slot.letter === null);
-  }, [revealed, completed, currentQuestion, slots, cluesUsed]);
+    if (revealed || completed || !currentQuestion || !hasEmptyUnlockedSlot) return false;
+    return cluesUsed < maxCluesThisQuestion;
+  }, [revealed, completed, currentQuestion, hasEmptyUnlockedSlot, cluesUsed, maxCluesThisQuestion]);
+
+  const canWatchAdForClue = useMemo(() => {
+    if (unlimitedClues || revealed || completed || !currentQuestion || !hasEmptyUnlockedSlot) {
+      return false;
+    }
+    if (rewardedCluesGranted >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
+    return cluesUsed >= maxCluesThisQuestion;
+  }, [
+    unlimitedClues,
+    revealed,
+    completed,
+    currentQuestion,
+    hasEmptyUnlockedSlot,
+    rewardedCluesGranted,
+    cluesUsed,
+    maxCluesThisQuestion,
+  ]);
 
   const revealClue = useCallback(() => {
     if (!canRevealClue || !currentQuestion) return;
 
-    const targetIndex = slots.findIndex((slot) => !slot.locked && slot.letter === null);
-    if (targetIndex < 0) return;
-
-    const expected = slots[targetIndex].expectedLetter;
-    const matchingTile = currentQuestion.tiles.find(
-      (tile) =>
-        tile.letter === expected &&
-        !slots.some((slot) => slot.tileId === tile.id),
-    );
-
     setSlots((prev) => {
+      const targetIndex = prev.findIndex((slot) => !slot.locked && slot.letter === null);
+      if (targetIndex < 0) return prev;
+
+      const expected = prev[targetIndex].expectedLetter;
       const next = cloneSlots(prev);
+
+      let matchingTile = currentQuestion.tiles.find(
+        (tile) =>
+          tile.letter === expected &&
+          !prev.some((slot) => slot.tileId === tile.id),
+      );
+
+      if (!matchingTile) {
+        const misplacedIndex = prev.findIndex(
+          (slot) =>
+            !slot.locked &&
+            slot.tileId &&
+            slot.index !== targetIndex &&
+            currentQuestion.tiles.find((tile) => tile.id === slot.tileId)?.letter ===
+              expected,
+        );
+        if (misplacedIndex >= 0) {
+          matchingTile = currentQuestion.tiles.find(
+            (tile) => tile.id === prev[misplacedIndex].tileId,
+          );
+          next[misplacedIndex] = {
+            ...next[misplacedIndex],
+            tileId: null,
+            letter: null,
+          };
+        }
+      }
+
       const target = next[targetIndex];
       if (!target || target.locked || target.letter !== null) return prev;
 
@@ -175,7 +251,13 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     });
     setCluesUsed((prev) => prev + 1);
     setCheckFeedback(null);
-  }, [canRevealClue, currentQuestion, slots]);
+  }, [canRevealClue, currentQuestion]);
+
+  const grantRewardedClue = useCallback(() => {
+    if (!canWatchAdForClue) return false;
+    setRewardedCluesGranted((prev) => prev + 1);
+    return true;
+  }, [canWatchAdForClue]);
 
   const checkAnswer = useCallback(() => {
     if (revealed || !isComplete || !currentQuestion) return;
@@ -226,6 +308,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     setCheckFeedback(null);
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
+    setRewardedCluesGranted(0);
     questionStartedAt.current = Date.now();
   }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions]);
 
@@ -242,6 +325,7 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     setStreak(0);
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
+    setRewardedCluesGranted(0);
     questionStartedAt.current = Date.now();
   }, [questions]);
 
@@ -249,6 +333,8 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     () => sessionQuestions.reduce((sum, question) => sum + question.letterPoints, 0),
     [sessionQuestions],
   );
+
+  const cluesRemaining = Math.max(0, maxCluesThisQuestion - cluesUsed);
 
   return {
     currentQuestion,
@@ -274,8 +360,11 @@ export function useLetterQuizSession(questions: QuizQuestion[]) {
     clearAllSlots,
     revealClue,
     canRevealClue,
+    canWatchAdForClue,
+    grantRewardedClue,
     cluesUsed,
-    maxClues: MAX_CLUES_PER_QUESTION,
+    cluesRemaining,
+    maxClues: maxCluesThisQuestion,
     checkAnswer,
     nextQuestion,
     restart,

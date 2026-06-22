@@ -2,45 +2,96 @@ import { getUnlockTagline } from '@/constants/wcUnlockTaglines';
 import { getUnlockHeroImage } from '@/constants/wcUnlockHero';
 import { WC_DATA } from '@/constants/wcdata';
 import { getDisplayLevel } from '@/utils/wcLevels';
+import { getUnlockDisplayTitle, getWcDisplayTitle } from '@/utils/wcDisplayTitle';
+import {
+  computePortraitHeroSize,
+  useMeasuredLayout,
+  useScreenLayout,
+} from '@/utils/responsive';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
-
-const { width } = Dimensions.get('window');
-const isSmallScreen = width <= 375;
-const HERO_WIDTH = Math.min(width - (isSmallScreen ? 40 : 56), 320);
-const HERO_HEIGHT = isSmallScreen ? 340 : 400;
+import { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 type UnlockLevelScreenProps = {
   year: number;
 };
 
 export default function UnlockLevelScreen({ year }: UnlockLevelScreenProps) {
+  const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
+  const { width: contentWidth, height: contentHeight, onLayout, isReady } =
+    useMeasuredLayout();
+  const displayTitle = getWcDisplayTitle(year);
+  const unlockTitle = getUnlockDisplayTitle(year);
+
+  const heroSize = useMemo(() => {
+    if (!isReady) {
+      return { width: isVeryShortPhone ? 220 : 240, height: isVeryShortPhone ? 293 : 320 };
+    }
+    return computePortraitHeroSize({
+      width: contentWidth,
+      availableHeight: contentHeight,
+      isSmallPhone,
+      isVeryShortPhone,
+    });
+  }, [contentWidth, contentHeight, isReady, isSmallPhone, isVeryShortPhone]);
+
   const heroImage = getUnlockHeroImage(year);
+
+  const unlockCard = (
+    <View style={[styles.unlockCard, isSmallPhone && styles.unlockCardSmall]}>
+      <View style={styles.unlockRow}>
+        <Text style={styles.lockIcon}>🔒</Text>
+        <Text
+          style={[styles.unlockTitle, isSmallPhone && styles.unlockTitleSmall]}
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+        >
+          {unlockTitle}
+        </Text>
+      </View>
+      <View style={[styles.comingSoonButton, isSmallPhone && styles.comingSoonButtonSmall]}>
+        <Text style={[styles.comingSoonText, isSmallPhone && styles.comingSoonTextSmall]}>
+          Coming 2026
+        </Text>
+      </View>
+    </View>
+  );
 
   if (heroImage) {
     return (
-      <View style={styles.container}>
-        <View style={styles.heroFrame}>
-          <View style={[styles.heroImageBorder, { width: HERO_WIDTH, height: HERO_HEIGHT }]}>
-            <Image
-              source={heroImage}
-              style={styles.heroImage}
-              contentFit="cover"
-              accessibilityLabel={`${year} World Cup illustration`}
-            />
+      <View
+        style={[styles.container, isSmallPhone && styles.containerSmall]}
+        onLayout={onLayout}
+      >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isSmallPhone && styles.scrollContentSmall,
+          ]}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.heroFrame}>
+            <View
+              style={[
+                styles.heroImageBorder,
+                { width: heroSize.width, height: heroSize.height },
+              ]}
+            >
+              <Image
+                source={heroImage}
+                style={styles.heroImage}
+                contentFit="contain"
+                accessibilityLabel={`${displayTitle} illustration`}
+              />
+            </View>
           </View>
-        </View>
-
-        <View style={styles.unlockCard}>
-          <View style={styles.unlockRow}>
-            <Text style={styles.lockIcon}>🔒</Text>
-            <Text style={styles.unlockTitle}>Unlock {year} World Cup</Text>
-          </View>
-          <View style={styles.comingSoonButton}>
-            <Text style={styles.comingSoonText}>Coming 2026</Text>
-          </View>
-        </View>
+          {unlockCard}
+        </ScrollView>
       </View>
     );
   }
@@ -54,34 +105,45 @@ export default function UnlockLevelScreen({ year }: UnlockLevelScreenProps) {
     data?.startDate && data?.endDate ? `${data.startDate} – ${data.endDate}` : null;
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={['#1e3a8a', '#991b1b', '#7f1d1d']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.fallbackCard}
+    <View
+      style={[styles.container, isSmallPhone && styles.containerSmall]}
+      onLayout={onLayout}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isSmallPhone && styles.scrollContentSmall,
+        ]}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        <View style={styles.levelPill}>
-          <Text style={styles.levelPillText}>LEVEL {level}</Text>
-        </View>
-        <Text style={styles.year}>{year}</Text>
-        <Text style={styles.hostNation}>{hostNation}</Text>
-        {dates ? <Text style={styles.dates}>{dates}</Text> : null}
-        <Text style={styles.tagline}>{tagline}</Text>
-        <Text style={styles.teaserFallback} numberOfLines={3}>
-          {teaser}
-        </Text>
-      </LinearGradient>
-
-      <View style={styles.unlockCard}>
-        <View style={styles.unlockRow}>
-          <Text style={styles.lockIcon}>🔒</Text>
-          <Text style={styles.unlockTitle}>Unlock {year} World Cup</Text>
-        </View>
-        <View style={styles.comingSoonButton}>
-          <Text style={styles.comingSoonText}>Coming 2026</Text>
-        </View>
-      </View>
+        <LinearGradient
+          colors={['#1e3a8a', '#991b1b', '#7f1d1d']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.fallbackCard, isSmallPhone && styles.fallbackCardSmall]}
+        >
+          <View style={styles.levelPill}>
+            <Text style={styles.levelPillText}>LEVEL {level}</Text>
+          </View>
+          <Text style={[styles.year, isSmallPhone && styles.yearSmall]}>{year}</Text>
+          <Text style={[styles.hostNation, isSmallPhone && styles.hostNationSmall]}>
+            {hostNation}
+          </Text>
+          {dates ? (
+            <Text style={[styles.dates, isSmallPhone && styles.datesSmall]}>{dates}</Text>
+          ) : null}
+          <Text style={[styles.tagline, isSmallPhone && styles.taglineSmall]}>{tagline}</Text>
+          <Text
+            style={[styles.teaserFallback, isSmallPhone && styles.teaserFallbackSmall]}
+            numberOfLines={isVeryShortPhone ? 2 : 3}
+          >
+            {teaser}
+          </Text>
+        </LinearGradient>
+        {unlockCard}
+      </ScrollView>
     </View>
   );
 }
@@ -90,17 +152,33 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#DC143C',
-    paddingHorizontal: isSmallScreen ? 16 : 22,
-    paddingTop: isSmallScreen ? 8 : 12,
-    paddingBottom: isSmallScreen ? 20 : 28,
-    gap: isSmallScreen ? 14 : 18,
+  },
+  containerSmall: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: 16,
+    gap: 14,
     justifyContent: 'space-between',
   },
+  scrollContentSmall: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 10,
+  },
   heroFrame: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
+    minHeight: 120,
   },
   heroImageBorder: {
     borderRadius: 14,
@@ -119,13 +197,19 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   fallbackCard: {
-    flex: 1,
+    flexGrow: 1,
     borderRadius: 18,
-    padding: isSmallScreen ? 18 : 22,
+    padding: 22,
     borderWidth: 2,
     borderColor: 'rgba(255, 215, 0, 0.35)',
     justifyContent: 'center',
     gap: 8,
+    minHeight: 180,
+  },
+  fallbackCardSmall: {
+    padding: 16,
+    gap: 6,
+    minHeight: 160,
   },
   levelPill: {
     alignSelf: 'flex-start',
@@ -144,67 +228,102 @@ const styles = StyleSheet.create({
   },
   year: {
     color: '#FFD700',
-    fontSize: isSmallScreen ? 52 : 60,
+    fontSize: 60,
     fontWeight: '900',
-    lineHeight: isSmallScreen ? 56 : 64,
+    lineHeight: 64,
+  },
+  yearSmall: {
+    fontSize: 44,
+    lineHeight: 48,
   },
   hostNation: {
     color: '#FFFFFF',
-    fontSize: isSmallScreen ? 22 : 26,
+    fontSize: 26,
     fontWeight: '800',
+  },
+  hostNationSmall: {
+    fontSize: 20,
+    lineHeight: 24,
   },
   dates: {
     color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: isSmallScreen ? 13 : 14,
+    fontSize: 14,
     fontWeight: '600',
+  },
+  datesSmall: {
+    fontSize: 12,
   },
   tagline: {
     color: '#FCD34D',
-    fontSize: isSmallScreen ? 15 : 16,
+    fontSize: 16,
     fontWeight: '700',
-    lineHeight: isSmallScreen ? 21 : 23,
+    lineHeight: 23,
     marginTop: 4,
+  },
+  taglineSmall: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   teaserFallback: {
     color: 'rgba(255, 255, 255, 0.92)',
-    fontSize: isSmallScreen ? 13 : 14,
-    lineHeight: isSmallScreen ? 19 : 21,
+    fontSize: 14,
+    lineHeight: 21,
     marginTop: 10,
+  },
+  teaserFallbackSmall: {
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 6,
   },
   unlockCard: {
     backgroundColor: '#4A3728',
     borderRadius: 14,
-    padding: isSmallScreen ? 14 : 16,
-    gap: 12,
+    padding: 14,
+    gap: 10,
     borderWidth: 1,
     borderColor: 'rgba(255, 215, 0, 0.25)',
+    flexShrink: 0,
+  },
+  unlockCardSmall: {
+    padding: 12,
+    gap: 8,
   },
   unlockRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   lockIcon: {
-    fontSize: 18,
+    fontSize: 16,
   },
   unlockTitle: {
     flex: 1,
     color: '#FCD34D',
-    fontSize: isSmallScreen ? 17 : 19,
+    fontSize: 18,
     fontWeight: '800',
+  },
+  unlockTitleSmall: {
+    fontSize: 15,
+    lineHeight: 19,
   },
   comingSoonButton: {
     backgroundColor: '#FF8C00',
     borderRadius: 12,
-    paddingVertical: isSmallScreen ? 14 : 16,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  comingSoonButtonSmall: {
+    paddingVertical: 12,
+  },
   comingSoonText: {
     color: '#FFD700',
-    fontSize: isSmallScreen ? 20 : 22,
+    fontSize: 20,
     fontWeight: '900',
     fontStyle: 'italic',
     letterSpacing: 0.5,
+  },
+  comingSoonTextSmall: {
+    fontSize: 17,
   },
 });

@@ -1,3 +1,7 @@
+/**
+ * Legacy Basic/Standard/Premium subscription modal — disabled for free-to-play + remove-ads model.
+ * Kept for future account/subscription work.
+ */
 import { SubscriptionTier, useSubscription } from "@/hooks/useSubscription";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";

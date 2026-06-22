@@ -2,12 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
 import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import SignUpModal from "../components/SignUpModal";
+// Legacy auth/subscription — kept for future tiered plans
+// import SignUpModal from "../components/SignUpModal";
 import { WC_DATA } from "../constants/wcdata";
-import { getIsLoggedIn, getRequiredTierForYear, getSubscriptionTier, hasAccess, SubscriptionTier } from "../utils/subscription";
+// import { getIsLoggedIn, getRequiredTierForYear, getSubscriptionTier, hasAccess, SubscriptionTier } from "../utils/subscription";
 
 const { width } = Dimensions.get('window');
 const isSmallScreen = width <= 375;
@@ -156,27 +156,23 @@ export default function WCDetailScreen() {
   const router = useRouter();
   const yearNum = year ? parseInt(year.toString()) : null;
   const detailData = yearNum ? WC_DATA[yearNum] : null;
-  const [subscriptionTier, setSubscriptionTierState] = useState<SubscriptionTier>('free');
-  const [showSignupModal, setShowSignupModal] = useState(false);
-
-  useEffect(() => {
-    // Check subscription on mount
-    const loadSubscription = () => {
-      try {
-        const tier = getSubscriptionTier();
-        setSubscriptionTierState(tier);
-      } catch (error) {
-        console.error('Error loading subscription tier:', error);
-        setSubscriptionTierState('free');
-      }
-    };
-    loadSubscription();
-  }, []);
-
-  // Determine if user has access
-  const requiredTier = yearNum ? getRequiredTierForYear(yearNum) : 'free';
-  // 1966 is always free, other years require subscription check
-  const userHasAccess = yearNum === 1966 ? true : (yearNum ? hasAccess(subscriptionTier, requiredTier) : false);
+  // Legacy subscription gating — disabled for free-to-play + remove-ads model
+  // const [subscriptionTier, setSubscriptionTierState] = useState<SubscriptionTier>('free');
+  // const [showSignupModal, setShowSignupModal] = useState(false);
+  // useEffect(() => {
+  //   const loadSubscription = () => {
+  //     try {
+  //       const tier = getSubscriptionTier();
+  //       setSubscriptionTierState(tier);
+  //     } catch (error) {
+  //       console.error('Error loading subscription tier:', error);
+  //       setSubscriptionTierState('free');
+  //     }
+  //   };
+  //   loadSubscription();
+  // }, []);
+  // const requiredTier = yearNum ? getRequiredTierForYear(yearNum) : 'free';
+  // const userHasAccess = yearNum === 1966 ? true : (yearNum ? hasAccess(subscriptionTier, requiredTier) : false);
 
   if (!yearNum || !detailData) {
     return (
@@ -233,6 +229,7 @@ export default function WCDetailScreen() {
     );
   };
 
+  /* Legacy subscription upsell — disabled for free-to-play + remove-ads model
   const renderPromotionalContent = (tier: SubscriptionTier) => {
     let content = '';
     let planName = '';
@@ -267,13 +264,10 @@ Polish up on your World Cup history. Relive the ups and downs of previous tourna
           <TouchableOpacity
             style={styles.subscribeButton}
             onPress={async () => {
-              // Check if user is logged in
               const loggedIn = await getIsLoggedIn();
               if (loggedIn) {
-                // Navigate to plans page
                 router.push('/plans');
               } else {
-                // Open signup modal
                 setShowSignupModal(true);
               }
             }}
@@ -284,6 +278,7 @@ Polish up on your World Cup history. Relive the ups and downs of previous tourna
       </View>
     );
   };
+  */
 
   const renderKnockoutMatch = (match: { date: string; match: string; result: string }, stage: string) => {
     const resultColor = getResultColor(match.result);
@@ -359,11 +354,12 @@ Polish up on your World Cup history. Relive the ups and downs of previous tourna
           </View>
         </View>
 
-        {/* Check if user has access */}
+        {/* Legacy subscription gate — all WC content is free to view now
         {!userHasAccess && yearNum !== 1966 ? (
           renderPromotionalContent(requiredTier)
         ) : (
-          <>
+        */}
+        <>
 
             {/* Draw Heading */}
             <View style={styles.drawSection}>
@@ -514,19 +510,20 @@ Polish up on your World Cup history. Relive the ups and downs of previous tourna
                 )}
               </View>
             </View>
-          </>
-        )}
+        </>
+        {/* )} */}
       </ScrollView>
+      {/* Legacy SignUpModal — disabled for free-to-play + remove-ads model
       <SignUpModal
         visible={showSignupModal}
         onClose={() => setShowSignupModal(false)}
         isProcessing={false}
         onLoginSuccess={() => {
           setShowSignupModal(false);
-          // After login, navigate to plans page
           router.push('/plans');
         }}
       />
+      */}
     </SafeAreaView>
   )
 }

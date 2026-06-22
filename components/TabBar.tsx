@@ -1,24 +1,24 @@
-import { useLevel1Progress } from "@/hooks/useLevel1Progress";
-import { useSubscription } from "@/hooks/useSubscription";
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import SignUpModal from "./SignUpModal";
+// Legacy auth tabs — kept for future account/subscription work
+// import { useLevel1Progress } from "@/hooks/useLevel1Progress";
+// import { useSubscription } from "@/hooks/useSubscription";
+// import SignUpModal from "./SignUpModal";
 
 export default function TabBar() {
-  const { isLoggedIn } = useSubscription();
-  const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
+  // const { isLoggedIn } = useSubscription();
+  // const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const [showSignupModal, setShowSignupModal] = useState(false);
+  // const [showSignupModal, setShowSignupModal] = useState(false);
   const tabBarStyle = [styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }];
 
-  useEffect(() => {
-    void refreshLevel1Progress();
-  }, [pathname, refreshLevel1Progress]);
+  // useEffect(() => {
+  //   void refreshLevel1Progress();
+  // }, [pathname, refreshLevel1Progress]);
 
   const isActive = (path: string) => {
     if (path === "/") {
@@ -66,6 +66,26 @@ export default function TabBar() {
           </Text>
         </Pressable>
 
+        <Pressable
+          onPress={() => handleTabClick("/feedback")}
+          style={[styles.tabButton, isActive("/feedback") && styles.tabButtonActive]}
+        >
+          <Ionicons
+            name={isActive("/feedback") ? "chatbubble-ellipses" : "chatbubble-ellipses-outline"}
+            size={24}
+            color={isActive("/feedback") ? "#FFD700" : "#FFFFFF"}
+          />
+          <Text
+            style={[styles.tabLabel, isActive("/feedback") && styles.tabLabelActive]}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            Give Feedback
+          </Text>
+        </Pressable>
+
+        {/* Legacy Sign Up tab — disabled for free-to-play + remove-ads model
         {!isLoggedIn && level1MainComplete ? (
           <Pressable
             onPress={() => setShowSignupModal(true)}
@@ -81,7 +101,9 @@ export default function TabBar() {
             </Text>
           </Pressable>
         ) : null}
+        */}
 
+        {/* Legacy Settings tab — requires login; disabled until accounts return
         {isLoggedIn ? (
           <Pressable
             onPress={() => handleTabClick("/settings")}
@@ -97,14 +119,17 @@ export default function TabBar() {
             </Text>
           </Pressable>
         ) : null}
+        */}
       </View>
 
+      {/* Legacy SignUpModal — disabled for free-to-play + remove-ads model
       <SignUpModal
         visible={showSignupModal}
         onClose={() => setShowSignupModal(false)}
         isProcessing={false}
         onLoginSuccess={() => setShowSignupModal(false)}
       />
+      */}
     </>
   );
 }
@@ -116,7 +141,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
+    flexShrink: 0,
   },
   tabButton: {
     flex: 1,

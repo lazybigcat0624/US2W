@@ -13,12 +13,26 @@ export function isNativeMonetizationAvailable(): boolean {
 
 const REMOVE_ADS_KEY = "3l2w_remove_ads_purchased";
 
-/** Level 1 (1966) is always ad-free. Levels 2–21 may show ads unless purchased. */
+/** Level 1 (1966) is ad-free during navigation. Levels 2–21 may show ads unless purchased. */
 export function shouldShowAdsForYear(year: number, hasRemovedAds: boolean): boolean {
   if (hasRemovedAds) return false;
   if (year === 1966) return false;
   const level = getDisplayLevel(year);
   return level >= 2 && level <= 21;
+}
+
+/** One interstitial after completing all four Level 1 quizzes. */
+export function shouldShowLevel1CompletionInterstitial(
+  hasRemovedAds: boolean,
+  alreadyShown: boolean,
+): boolean {
+  if (hasRemovedAds || alreadyShown) return false;
+  return true;
+}
+
+/** Rewarded ads are optional and user-triggered; blocked when ads are removed. */
+export function shouldShowRewardedAds(hasRemovedAds: boolean): boolean {
+  return !hasRemovedAds;
 }
 
 export async function getHasRemovedAds(): Promise<boolean> {

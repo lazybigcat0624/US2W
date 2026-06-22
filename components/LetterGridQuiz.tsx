@@ -1,8 +1,10 @@
 import { LetterSlot, LetterTile } from "@/constants/types";
 import { QUIZ_ACTION_BUTTON } from "@/constants/quizThemes";
+import type { QuizButtonTheme } from "@/constants/quizThemes";
 import { answerToRows } from "@/utils/letterQuiz";
+import { useScreenLayout } from "@/utils/responsive";
 import { useCallback, useMemo, useRef } from "react";
-import { Dimensions, LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
+import { LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -22,14 +24,20 @@ type LetterGridQuizProps = {
   showClearButton?: boolean;
   showClueButton?: boolean;
   clueDisabled?: boolean;
+  clueLabel?: string;
+  showWatchAdForClue?: boolean;
+  watchAdForClueDisabled?: boolean;
+  watchAdForClueLabel?: string;
   showDragHint?: boolean;
   dragHintColor?: string;
   tileBankBackground?: string;
+  actionButtonTheme?: QuizButtonTheme;
   onPlaceTile: (tileId: string, slotIndex: number) => void;
   onPlaceTileFirstEmpty: (tileId: string) => void;
   onRemoveFromSlot: (slotIndex: number) => void;
   onClearAll: () => void;
   onRevealClue?: () => void;
+  onWatchAdForClue?: () => void;
 };
 
 type ScrabbleTileFaceProps = {
@@ -173,16 +181,22 @@ export default function LetterGridQuiz({
   showClearButton = false,
   showClueButton = false,
   clueDisabled = false,
+  clueLabel = "CLUE",
+  showWatchAdForClue = false,
+  watchAdForClueDisabled = false,
+  watchAdForClueLabel = "Watch ad for clue",
   showDragHint = false,
   dragHintColor = "#E2E8F0",
   tileBankBackground = "rgba(15, 23, 42, 0.35)",
+  actionButtonTheme,
   onPlaceTile,
   onPlaceTileFirstEmpty,
   onRemoveFromSlot,
   onClearAll,
   onRevealClue,
+  onWatchAdForClue,
 }: LetterGridQuizProps) {
-  const screenWidth = Dimensions.get("window").width;
+  const { width: screenWidth, isSmallPhone } = useScreenLayout();
   const rows = answerToRows(answer, screenWidth);
   const tileBankRows = useMemo(() => {
     const bankRows = new Map<number, LetterTile[]>();
@@ -201,13 +215,16 @@ export default function LetterGridQuiz({
     1,
   );
   const maxRowLength = Math.max(maxAnswerRowLength, maxTileBankRowLength);
-  const horizontalPadding = 48;
-  const tileBankPadding = 8;
-  const tileGap = 8;
+  const horizontalPadding = isSmallPhone ? 28 : 48;
+  const tileBankPadding = isSmallPhone ? 4 : 8;
+  const tileGap = isSmallPhone ? 4 : 8;
+  const slotGap = isSmallPhone ? 4 : 6;
+  const maxSlotSize = isSmallPhone ? 36 : 44;
+  const minSlotSize = isSmallPhone ? 24 : 28;
   const slotSize = Math.min(
-    44,
+    maxSlotSize,
     Math.max(
-      28,
+      minSlotSize,
       Math.floor(
         (screenWidth -
           horizontalPadding -
@@ -253,11 +270,21 @@ export default function LetterGridQuiz({
 
   let slotCursor = 0;
 
+  const isCompact = isSmallPhone || rows.length >= 2 || tileBankRows.length >= 2;
+  const actionButton = actionButtonTheme ?? QUIZ_ACTION_BUTTON;
+  const actionButtonStyle = {
+    backgroundColor: actionButton.backgroundColor,
+    borderColor: actionButton.borderColor,
+  };
+  const actionButtonTextStyle = {
+    color: actionButton.textColor,
+  };
+
   return (
-    <View style={styles.wrap}>
-      <View style={styles.gridSection}>
+    <View style={[styles.wrap, isCompact && styles.wrapCompact, isSmallPhone && styles.wrapSmall]}>
+      <View style={[styles.gridSection, isSmallPhone && styles.gridSectionSmall]}>
         {rows.map((row, rowIndex) => (
-          <View key={`row-${rowIndex}`} style={styles.slotRow}>
+          <View key={`row-${rowIndex}`} style={[styles.slotRow, { gap: slotGap }]}>
             {row.map(() => {
               const slotIndex = slotCursor;
               slotCursor += 1;
@@ -277,9 +304,15 @@ export default function LetterGridQuiz({
         ))}
       </View>
 
-      <View style={[styles.tileBank, { backgroundColor: tileBankBackground }]}>
+      <View
+        style={[
+          styles.tileBank,
+          isSmallPhone && styles.tileBankSmall,
+          { backgroundColor: tileBankBackground },
+        ]}
+      >
         {tileBankRows.map((row, rowIndex) => (
-          <View key={`tile-row-${rowIndex}`} style={styles.tileRow}>
+          <View key={`tile-row-${rowIndex}`} style={[styles.tileRow, { gap: tileGap }]}>
             {row.map((tile) => (
               <View key={tile.id} style={{ width: tileSize, height: tileSize }}>
                 {availableTileIds.has(tile.id) ? (
@@ -300,11 +333,15 @@ export default function LetterGridQuiz({
       <View style={styles.actionsRow}>
         {showClearButton ? (
           <Pressable
-            style={[styles.actionButton, disabled && styles.actionButtonDisabled]}
+            style={[
+              styles.actionButton,
+              actionButtonStyle,
+              disabled && styles.actionButtonDisabled,
+            ]}
             disabled={disabled}
             onPress={onClearAll}
           >
-            <Text style={styles.actionButtonText}>CLEAR</Text>
+            <Text style={[styles.actionButtonText, actionButtonTextStyle]}>CLEAR</Text>
           </Pressable>
         ) : (
           <View style={styles.actionSideSlot} />
@@ -320,17 +357,31 @@ export default function LetterGridQuiz({
           <Pressable
             style={[
               styles.actionButton,
+              actionButtonStyle,
               (disabled || clueDisabled) && styles.actionButtonDisabled,
             ]}
             disabled={disabled || clueDisabled}
             onPress={onRevealClue}
           >
-            <Text style={styles.actionButtonText}>CLUE</Text>
+            <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{clueLabel}</Text>
           </Pressable>
         ) : (
           <View style={styles.actionSideSlot} />
         )}
       </View>
+
+      {showWatchAdForClue ? (
+        <Pressable
+          style={[
+            styles.watchAdButton,
+            (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
+          ]}
+          disabled={disabled || watchAdForClueDisabled}
+          onPress={onWatchAdForClue}
+        >
+          <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -339,15 +390,23 @@ const styles = StyleSheet.create({
   wrap: {
     gap: 16,
   },
+  wrapCompact: {
+    gap: 10,
+  },
+  wrapSmall: {
+    gap: 8,
+  },
   gridSection: {
     gap: 8,
     alignItems: "center",
+  },
+  gridSectionSmall: {
+    gap: 6,
   },
   slotRow: {
     flexDirection: "row",
     flexWrap: "nowrap",
     justifyContent: "center",
-    gap: 6,
     maxWidth: "100%",
   },
   slot: {
@@ -384,11 +443,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: 14,
   },
+  tileBankSmall: {
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    borderRadius: 12,
+  },
   tileRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: 8,
     maxWidth: "100%",
   },
   tile: {
@@ -419,10 +483,8 @@ const styles = StyleSheet.create({
     width: 64,
   },
   actionButton: {
-    backgroundColor: QUIZ_ACTION_BUTTON.backgroundColor,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: QUIZ_ACTION_BUTTON.borderColor,
+    borderWidth: 2,
     paddingHorizontal: 14,
     paddingVertical: 8,
     minWidth: 64,
@@ -432,9 +494,9 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   actionButtonText: {
-    color: QUIZ_ACTION_BUTTON.textColor,
-    fontWeight: "800",
-    fontSize: 13,
+    fontWeight: "900",
+    fontSize: 14,
+    letterSpacing: 0.4,
   },
   dragHint: {
     flex: 1,
@@ -445,5 +507,20 @@ const styles = StyleSheet.create({
   },
   dragHintSpacer: {
     flex: 1,
+  },
+  watchAdButton: {
+    alignSelf: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#F59E0B",
+    backgroundColor: "rgba(245, 158, 11, 0.15)",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  watchAdButtonText: {
+    color: "#FCD34D",
+    fontWeight: "800",
+    fontSize: 12,
+    textAlign: "center",
   },
 });

@@ -2,14 +2,39 @@ import { Platform } from "react-native";
 import { hasGoogleMobileAdsNative } from "@/utils/nativeModules";
 import { isNativeMonetizationAvailable } from "@/utils/monetization";
 
-/** Google test interstitial — replace with real AdMob unit ID before production launch. */
+/** AdMob: 3L2W level interstitial (Android production). iOS still uses Google test ID. */
 export const INTERSTITIAL_AD_UNIT_ID =
   Platform.OS === "android"
     ? "ca-app-pub-1494135410148064/2809930507"
     : "ca-app-pub-3940256099942544/4411468910";
 
+/** AdMob: 3L2W rewarded (Android production). iOS still uses Google test ID. */
+export const REWARDED_AD_UNIT_ID =
+  Platform.OS === "android"
+    ? "ca-app-pub-1494135410148064/9620653966"
+    : "ca-app-pub-3940256099942544/5224354917";
+
 let mobileAdsModule: typeof import("react-native-google-mobile-ads") | null = null;
 let adsInitialized = false;
+
+type MobileAdsModule = NonNullable<Awaited<ReturnType<typeof getMobileAds>>>;
+type InterstitialAdInstance = ReturnType<MobileAdsModule["InterstitialAd"]["createForAdRequest"]>;
+type RewardedAdInstance = ReturnType<MobileAdsModule["RewardedAd"]["createForAdRequest"]>;
+
+type PreloadedInterstitial = {
+  ad: InterstitialAdInstance;
+  loaded: boolean;
+  cleanups: Array<() => void>;
+};
+
+type PreloadedRewarded = {
+  ad: RewardedAdInstance;
+  loaded: boolean;
+  cleanups: Array<() => void>;
+};
+
+let preloadedInterstitial: PreloadedInterstitial | null = null;
+let preloadedRewarded: PreloadedRewarded | null = null;
 
 async function getMobileAds() {
   if (!isNativeMonetizationAvailable() || !hasGoogleMobileAdsNative()) return null;
@@ -25,6 +50,78 @@ async function getMobileAds() {
   return mobileAdsModule;
 }
 
+function getInterstitialUnitId(ads: MobileAdsModule): string {
+  return __DEV__ ? ads.TestIds.INTERSTITIAL : INTERSTITIAL_AD_UNIT_ID;
+}
+
+function getRewardedUnitId(ads: MobileAdsModule): string {
+  return __DEV__ ? ads.TestIds.REWARDED : REWARDED_AD_UNIT_ID;
+}
+
+function clearPreloadedInterstitial(): void {
+  preloadedInterstitial?.cleanups.forEach((unsub) => unsub());
+  preloadedInterstitial = null;
+}
+
+function clearPreloadedRewarded(): void {
+  preloadedRewarded?.cleanups.forEach((unsub) => unsub());
+  preloadedRewarded = null;
+}
+
+async function prepareInterstitialAd(): Promise<void> {
+  const ads = await getMobileAds();
+  if (!ads) return;
+
+  await initializeAds();
+  clearPreloadedInterstitial();
+
+  const { InterstitialAd, AdEventType } = ads;
+  const ad = InterstitialAd.createForAdRequest(getInterstitialUnitId(ads));
+  const cleanups: Array<() => void> = [];
+  const slot: PreloadedInterstitial = { ad, loaded: false, cleanups };
+  preloadedInterstitial = slot;
+
+  cleanups.push(
+    ad.addAdEventListener(AdEventType.LOADED, () => {
+      slot.loaded = true;
+    }),
+  );
+  cleanups.push(
+    ad.addAdEventListener(AdEventType.ERROR, () => {
+      slot.loaded = false;
+    }),
+  );
+
+  ad.load();
+}
+
+async function prepareRewardedAd(): Promise<void> {
+  const ads = await getMobileAds();
+  if (!ads) return;
+
+  await initializeAds();
+  clearPreloadedRewarded();
+
+  const { RewardedAd, RewardedAdEventType, AdEventType } = ads;
+  const ad = RewardedAd.createForAdRequest(getRewardedUnitId(ads));
+  const cleanups: Array<() => void> = [];
+  const slot: PreloadedRewarded = { ad, loaded: false, cleanups };
+  preloadedRewarded = slot;
+
+  cleanups.push(
+    ad.addAdEventListener(RewardedAdEventType.LOADED, () => {
+      slot.loaded = true;
+    }),
+  );
+  cleanups.push(
+    ad.addAdEventListener(AdEventType.ERROR, () => {
+      slot.loaded = false;
+    }),
+  );
+
+  ad.load();
+}
+
 export async function initializeAds(): Promise<void> {
   if (adsInitialized || Platform.OS === "web") return;
   const ads = await getMobileAds();
@@ -37,6 +134,12 @@ export async function initializeAds(): Promise<void> {
   }
 }
 
+/** Warm interstitial and rewarded slots at startup so the first tap is not delayed. */
+export async function preloadAds(): Promise<void> {
+  if (Platform.OS === "web") return;
+  await Promise.all([prepareInterstitialAd(), prepareRewardedAd()]);
+}
+
 export async function showInterstitialAd(): Promise<boolean> {
   if (Platform.OS === "web") return true;
 
@@ -45,43 +148,128 @@ export async function showInterstitialAd(): Promise<boolean> {
 
   try {
     await initializeAds();
-    const { InterstitialAd, AdEventType, TestIds } = ads;
-    const unitId = __DEV__ ? TestIds.INTERSTITIAL : INTERSTITIAL_AD_UNIT_ID;
+    const { AdEventType } = ads;
+
+    if (!preloadedInterstitial?.loaded) {
+      await prepareInterstitialAd();
+      await waitForInterstitialReady(8000);
+    }
+
+    const slot = preloadedInterstitial;
+    if (!slot?.loaded) return false;
 
     return await new Promise<boolean>((resolve) => {
-      const interstitial = InterstitialAd.createForAdRequest(unitId);
       let settled = false;
-
       const finish = (shown: boolean) => {
         if (settled) return;
         settled = true;
+        clearPreloadedInterstitial();
+        void prepareInterstitialAd();
         resolve(shown);
       };
 
-      const unsubLoaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
-        interstitial.show().catch(() => finish(false));
-      });
-
-      const unsubClosed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
-        unsubLoaded();
+      const unsubClosed = slot.ad.addAdEventListener(AdEventType.CLOSED, () => {
         unsubClosed();
         unsubError();
         finish(true);
       });
 
-      const unsubError = interstitial.addAdEventListener(AdEventType.ERROR, () => {
-        unsubLoaded();
+      const unsubError = slot.ad.addAdEventListener(AdEventType.ERROR, () => {
         unsubClosed();
         unsubError();
         finish(false);
       });
 
-      interstitial.load();
-
-      setTimeout(() => finish(false), 8000);
+      slot.ad.show().catch(() => finish(false));
+      setTimeout(() => finish(false), 12000);
     });
   } catch (error) {
     console.warn("Interstitial ad failed:", error);
     return false;
   }
+}
+
+export async function showRewardedAd(): Promise<boolean> {
+  if (Platform.OS === "web") return true;
+
+  const ads = await getMobileAds();
+  if (!ads) return true;
+
+  try {
+    await initializeAds();
+    const { AdEventType, RewardedAdEventType } = ads;
+
+    if (!preloadedRewarded?.loaded) {
+      await prepareRewardedAd();
+      await waitForRewardedReady(8000);
+    }
+
+    const slot = preloadedRewarded;
+    if (!slot?.loaded) return false;
+
+    return await new Promise<boolean>((resolve) => {
+      let settled = false;
+      let earnedReward = false;
+
+      const finish = (success: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearPreloadedRewarded();
+        void prepareRewardedAd();
+        resolve(success);
+      };
+
+      const unsubEarned = slot.ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
+        earnedReward = true;
+      });
+
+      const unsubClosed = slot.ad.addAdEventListener(AdEventType.CLOSED, () => {
+        unsubEarned();
+        unsubClosed();
+        unsubError();
+        finish(earnedReward);
+      });
+
+      const unsubError = slot.ad.addAdEventListener(AdEventType.ERROR, () => {
+        unsubEarned();
+        unsubClosed();
+        unsubError();
+        finish(false);
+      });
+
+      slot.ad.show().catch(() => finish(false));
+      setTimeout(() => finish(false), 12000);
+    });
+  } catch (error) {
+    console.warn("Rewarded ad failed:", error);
+    return false;
+  }
+}
+
+function waitForInterstitialReady(timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = () => {
+      if (preloadedInterstitial?.loaded || Date.now() - started >= timeoutMs) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+function waitForRewardedReady(timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = () => {
+      if (preloadedRewarded?.loaded || Date.now() - started >= timeoutMs) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
 }

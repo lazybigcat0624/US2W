@@ -2,32 +2,48 @@ import { LetterSlot, LetterTile, QuizQuestion } from "@/constants/types";
 import { getLetterScore } from "@/utils/scrabbleScore";
 import { balancedRowLengths } from "@/utils/tileLayout";
 
-export const MAX_CLUES_PER_QUESTION = 4;
+export const FREE_CLUES_PER_QUESTION = 1;
+export const MAX_REWARDED_CLUES_PER_QUESTION = 2;
+export const MAX_CLUES_PER_QUESTION =
+  FREE_CLUES_PER_QUESTION + MAX_REWARDED_CLUES_PER_QUESTION;
+export const UNLIMITED_CLUES_PER_QUESTION = 99;
 
-const MIN_SLOT_SIZE = 30;
+const MIN_SLOT_SIZE = 24;
 const MAX_SLOT_SIZE = 44;
 const SLOT_GAP = 6;
 const HORIZONTAL_PADDING = 48;
+const HORIZONTAL_PADDING_SMALL = 28;
 /** Single-row answers need tiles at least this wide to stay on one line. */
 const MIN_COMFORTABLE_SLOT_SIZE = 36;
+const MIN_COMFORTABLE_SLOT_SIZE_SMALL = 32;
 
 export function normalizeAnswer(answer: string): string {
   return answer.toUpperCase().replace(/[^A-Z]/g, "");
 }
 
+function horizontalPaddingForWidth(screenWidth: number): number {
+  return screenWidth <= 375 ? HORIZONTAL_PADDING_SMALL : HORIZONTAL_PADDING;
+}
+
+function minComfortableSlotSize(screenWidth: number): number {
+  return screenWidth <= 375 ? MIN_COMFORTABLE_SLOT_SIZE_SMALL : MIN_COMFORTABLE_SLOT_SIZE;
+}
+
 function computeSlotSize(letterCount: number, screenWidth: number): number {
   if (letterCount <= 0) return MAX_SLOT_SIZE;
+  const maxSlot = screenWidth <= 375 ? 36 : MAX_SLOT_SIZE;
+  const minSlot = screenWidth <= 375 ? MIN_SLOT_SIZE : 30;
   return Math.min(
-    MAX_SLOT_SIZE,
+    maxSlot,
     Math.max(
-      MIN_SLOT_SIZE,
-      Math.floor((screenWidth - HORIZONTAL_PADDING) / letterCount) - SLOT_GAP,
+      minSlot,
+      Math.floor((screenWidth - horizontalPaddingForWidth(screenWidth)) / letterCount) - SLOT_GAP,
     ),
   );
 }
 
 function rowFitsOnScreen(letterCount: number, screenWidth: number): boolean {
-  return computeSlotSize(letterCount, screenWidth) >= MIN_COMFORTABLE_SLOT_SIZE;
+  return computeSlotSize(letterCount, screenWidth) >= minComfortableSlotSize(screenWidth);
 }
 
 function wordRowsFromAnswer(answer: string): string[][] | null {

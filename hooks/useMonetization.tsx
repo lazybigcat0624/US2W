@@ -6,11 +6,13 @@ import {
   syncRemoveAdsPurchase,
 } from "@/utils/billing";
 import { getHasRemovedAds } from "@/utils/monetization";
-import { initializeAds } from "@/utils/ads";
+import { initializeAds, preloadAds } from "@/utils/ads";
+import { isRemoveAdsProductAvailable } from "@/utils/billing";
 
 type MonetizationContextType = {
   hasRemovedAds: boolean;
   isLoading: boolean;
+  isBillingProductAvailable: boolean | null;
   purchaseRemoveAds: () => Promise<void>;
   restorePurchases: () => Promise<boolean>;
   refreshMonetization: () => Promise<void>;
@@ -29,18 +31,24 @@ export function useMonetization() {
 export function MonetizationProvider({ children }: { children: ReactNode }) {
   const [hasRemovedAds, setHasRemovedAdsState] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBillingProductAvailable, setIsBillingProductAvailable] = useState<boolean | null>(
+    null,
+  );
 
   const refreshMonetization = useCallback(async () => {
     setIsLoading(true);
     try {
       await Promise.all([initializeAds(), initializeBilling()]);
+      await preloadAds();
       await syncRemoveAdsPurchase();
       const removed = await getHasRemovedAds();
       setHasRemovedAdsState(removed);
+      setIsBillingProductAvailable(isRemoveAdsProductAvailable());
     } catch (error) {
       console.warn("Monetization refresh failed:", error);
       const removed = await getHasRemovedAds();
       setHasRemovedAdsState(removed);
+      setIsBillingProductAvailable(isRemoveAdsProductAvailable());
     } finally {
       setIsLoading(false);
     }
@@ -66,6 +74,7 @@ export function MonetizationProvider({ children }: { children: ReactNode }) {
       value={{
         hasRemovedAds,
         isLoading,
+        isBillingProductAvailable,
         purchaseRemoveAds,
         restorePurchases,
         refreshMonetization,

@@ -53,6 +53,7 @@ export default function RootLayout() {
                 <Stack.Screen name="index" />
                 <Stack.Screen name="settings" />
                 <Stack.Screen name="plans" />
+                <Stack.Screen name="feedback" />
                 <Stack.Screen name="quiz/[year]" />
                 <Stack.Screen name="wc" />
                 <Stack.Screen name="wc-detail" />

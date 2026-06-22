@@ -1,8 +1,9 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
+import Level1CompleteScreen from "@/components/Level1CompleteScreen";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
-import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON } from "@/constants/quizThemes";
+import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
 import {
     getQuizPackMeta,
     getQuizQuestions,
@@ -12,15 +13,34 @@ import {
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
+import { useMonetization } from "@/hooks/useMonetization";
+import { showInterstitialAd, showRewardedAd } from "@/utils/ads";
+import { shouldShowLevel1CompletionInterstitial, shouldShowRewardedAds } from "@/utils/monetization";
 import { logQuizEvent } from "@/utils/quizEvents";
-import { markLevel1MainQuizComplete } from "@/utils/quizProgress";
+import {
+  getLevel1PackScores,
+  getLevel1TotalScore,
+  hasShownLevel1Interstitial,
+  isLevel1FullyComplete,
+  isTotalScoreUnlocked,
+  Level1PackScores,
+  markLevel1InterstitialShown,
+  saveLevel1PackScore,
+  unlockTotalScore,
+} from "@/utils/quizProgress";
 import { getDisplayLevel } from "@/utils/wcLevels";
+import { answerToRows } from "@/utils/letterQuiz";
+import { useScreenLayout } from "@/utils/responsive";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+
+const QUIZ_FOOTER_HEIGHT = 76;
+const QUIZ_FOOTER_HEIGHT_SMALL = 64;
 
 type QuizPlayProps = {
   year: number;
@@ -33,26 +53,53 @@ type QuizPlayProps = {
 
 function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }: QuizPlayProps) {
   const router = useRouter();
-  const quiz = useLetterQuizSession(questions);
-  const is1966Main = year === 1966 && pack === "main";
+  const insets = useSafeAreaInsets();
+  const { hasRemovedAds } = useMonetization();
+  const quiz = useLetterQuizSession(questions, { unlimitedClues: hasRemovedAds });
+  const is1966 = year === 1966;
+  const is1966Main = is1966 && pack === "main";
   const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
+  const actionButtonTheme = resolveActionButton(theme);
+  const footerButtonTheme = resolveFooterButton(theme);
   const playTitle = is1966Main ? `Q${quiz.index + 1}` : packTitle;
   const checkEnabled = quiz.isComplete && !quiz.revealed;
+  const [watchingClueAd, setWatchingClueAd] = useState(false);
+  const [level1Complete, setLevel1Complete] = useState(false);
+  const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
+  const [totalScoreValue, setTotalScoreValue] = useState(0);
+  const [totalUnlocked, setTotalUnlocked] = useState(false);
+  const [unlockingTotal, setUnlockingTotal] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const { width: screenWidth, isSmallPhone } = useScreenLayout();
+  const answerRows = useMemo(
+    () => answerToRows(quiz.currentQuestion?.answer ?? "", screenWidth),
+    [quiz.currentQuestion?.answer, screenWidth],
+  );
+  const isTallGrid = answerRows.length >= 2;
+  const isCompactLayout = isSmallPhone || isTallGrid;
+  const isPortraitClue = pack === "wins" && Boolean(quiz.currentQuestion.pictureSource);
+  const footerHeight = isSmallPhone ? QUIZ_FOOTER_HEIGHT_SMALL : QUIZ_FOOTER_HEIGHT;
+  const scrollBottomPadding =
+    footerHeight + Math.max(insets.bottom, 12) + (isSmallPhone ? 28 : 20) + (isCompactLayout ? 8 : 0);
   const activeFooterButtonStyle = {
-    backgroundColor: QUIZ_FOOTER_BUTTON.backgroundColor,
-    borderColor: QUIZ_FOOTER_BUTTON.borderColor,
+    backgroundColor: footerButtonTheme.backgroundColor,
+    borderColor: footerButtonTheme.borderColor,
   };
   const disabledFooterButtonStyle = {
-    backgroundColor: QUIZ_FOOTER_BUTTON.disabledBackgroundColor,
-    borderColor: QUIZ_FOOTER_BUTTON.disabledBorderColor,
+    backgroundColor:
+      footerButtonTheme.disabledBackgroundColor ?? QUIZ_FOOTER_BUTTON.disabledBackgroundColor,
+    borderColor:
+      footerButtonTheme.disabledBorderColor ?? QUIZ_FOOTER_BUTTON.disabledBorderColor,
     opacity: 1,
   };
   const activeFooterButtonTextStyle = {
-    color: QUIZ_FOOTER_BUTTON.textColor,
+    color: footerButtonTheme.textColor,
   };
   const disabledFooterButtonTextStyle = {
-    color: QUIZ_FOOTER_BUTTON.disabledTextColor,
+    color:
+      footerButtonTheme.disabledTextColor ?? QUIZ_FOOTER_BUTTON.disabledTextColor,
   };
+  const isLightCard = theme.summaryTone === "light";
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -61,6 +108,43 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     });
     return () => subscription.remove();
   }, [onBack]);
+
+  useEffect(() => {
+    if (!quiz.revealed && !quiz.checkFeedback) return;
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [quiz.revealed, quiz.checkFeedback, quiz.isCorrect, quiz.index]);
+
+  const handleScrollContentSizeChange = useCallback(
+    (_width: number, contentHeight: number) => {
+      if (!quiz.revealed && !quiz.checkFeedback) return;
+      scrollRef.current?.scrollTo({ y: contentHeight, animated: true });
+    },
+    [quiz.revealed, quiz.checkFeedback],
+  );
+
+  const refreshLevel1Summary = useCallback(async () => {
+    const [scores, complete, total, unlocked] = await Promise.all([
+      getLevel1PackScores(),
+      isLevel1FullyComplete(),
+      getLevel1TotalScore(),
+      isTotalScoreUnlocked(),
+    ]);
+    setPackScores(scores);
+    setLevel1Complete(complete);
+    setTotalScoreValue(total);
+    setTotalUnlocked(unlocked || hasRemovedAds);
+    if (hasRemovedAds) {
+      await unlockTotalScore();
+    }
+  }, [hasRemovedAds]);
+
+  useEffect(() => {
+    if (!quiz.completed || !is1966) return;
+    void refreshLevel1Summary();
+  }, [quiz.completed, is1966, refreshLevel1Summary]);
 
   const handleCheck = () => {
     if (!quiz.isComplete || !quiz.currentQuestion || quiz.revealed) return;
@@ -72,20 +156,77 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     });
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     const isLastQuestion = quiz.index + 1 >= quiz.totalQuestions;
     if (isLastQuestion) {
       logQuizEvent("quiz_level_completed", {
         year,
+        pack,
         questions: quiz.totalQuestions,
         correctCount: quiz.correctCount,
         letterScore: quiz.totalScore,
       });
-      if (is1966Main) {
-        void markLevel1MainQuizComplete().then(() => onLevel1Complete?.());
+      if (is1966) {
+        await saveLevel1PackScore(
+          pack,
+          quiz.totalScore,
+          quiz.correctCount,
+          quiz.totalQuestions,
+        );
+        onLevel1Complete?.();
+        await refreshLevel1Summary();
+
+        const complete = await isLevel1FullyComplete();
+        if (complete) {
+          const alreadyShown = await hasShownLevel1Interstitial();
+          if (shouldShowLevel1CompletionInterstitial(hasRemovedAds, alreadyShown)) {
+            await showInterstitialAd();
+            await markLevel1InterstitialShown();
+          }
+        }
       }
     }
     quiz.nextQuestion();
+  };
+
+  const handleWatchAdForClue = async () => {
+    if (!quiz.canWatchAdForClue || watchingClueAd) return;
+    if (hasRemovedAds) {
+      quiz.grantRewardedClue();
+      return;
+    }
+    if (!shouldShowRewardedAds(hasRemovedAds)) return;
+
+    setWatchingClueAd(true);
+    try {
+      const rewarded = await showRewardedAd();
+      if (rewarded) {
+        quiz.grantRewardedClue();
+      }
+    } finally {
+      setWatchingClueAd(false);
+    }
+  };
+
+  const handleUnlockTotalScore = async () => {
+    if (totalUnlocked || unlockingTotal) return;
+    if (hasRemovedAds) {
+      setTotalUnlocked(true);
+      await unlockTotalScore();
+      return;
+    }
+    if (!shouldShowRewardedAds(hasRemovedAds)) return;
+
+    setUnlockingTotal(true);
+    try {
+      const rewarded = await showRewardedAd();
+      if (rewarded) {
+        await unlockTotalScore();
+        setTotalUnlocked(true);
+      }
+    } finally {
+      setUnlockingTotal(false);
+    }
   };
 
   const handleRetry = () => {
@@ -104,26 +245,64 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   if (quiz.completed) {
     const showCongratulations = quiz.correctCount === quiz.totalQuestions;
     const completionTheme = is1966Main ? BONUS_HUB_THEME : theme;
+    const isLightSummary = (completionTheme.summaryTone ?? "dark") === "light";
+    const summaryAccent = isLightSummary ? "#1E3A8A" : "#FFD700";
+    const summaryMuted = isLightSummary ? "#334155" : (theme.bodyTextColor ?? "#E2E8F0");
+    const summaryActionBorder = isLightSummary ? "#1E3A8A" : "#FFD700";
+    const summaryActionText = isLightSummary ? "#1E3A8A" : "#FFD700";
+
+    if (level1Complete && packScores) {
+      return (
+        <SafeAreaView
+          style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
+          edges={["top"]}
+        >
+          <StatusBar style="light" />
+          <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
+          <Level1CompleteScreen
+            totalScore={totalScoreValue}
+            unlocked={totalUnlocked}
+            unlocking={unlockingTotal}
+            theme={completionTheme}
+            onUnlockTotalScore={() => void handleUnlockTotalScore()}
+            onBackHome={() => router.push("/" as never)}
+          />
+        </SafeAreaView>
+      );
+    }
 
     return (
       <SafeAreaView
         style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
-        edges={["bottom"]}
+        edges={["top"]}
       >
         <StatusBar style="light" />
         <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
-        <View
-          style={[
-            styles.summaryWrap,
-            {
-              backgroundColor: completionTheme.cardBg,
-              borderColor: completionTheme.cardBorder,
-            },
-          ]}
-        >
+        <View style={styles.summaryScrollHost}>
+          <ScrollView
+            style={styles.summaryScroll}
+            contentContainerStyle={[
+              styles.summaryScrollContent,
+              { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+            ]}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            bounces
+            overScrollMode="always"
+          >
+            <View
+              style={[
+                styles.summaryWrap,
+                {
+                  backgroundColor: completionTheme.cardBg,
+                  borderColor: completionTheme.cardBorder,
+                },
+              ]}
+            >
           {is1966Main ? (
             <Quiz1966BonusRound
               totalScore={quiz.totalScore}
+              hasRemovedAds={hasRemovedAds}
               onRetryMain={handleRetry}
               onBackHome={() => router.push("/" as never)}
             />
@@ -132,13 +311,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               {showCongratulations ? (
                 <>
                   <Text style={styles.congratsEmoji}>🏆</Text>
-                  <Text style={styles.congratsTitle}>Congratulations!</Text>
-                  <Text
-                    style={[
-                      styles.congratsBody,
-                      { color: theme.bodyTextColor ?? "#E2E8F0" },
-                    ]}
-                  >
+                  <Text style={[styles.congratsTitle, { color: summaryAccent }]}>
+                    Congratulations!
+                  </Text>
+                  <Text style={[styles.congratsBody, { color: summaryMuted }]}>
                     Perfect run — all {quiz.totalQuestions} answers correct.
                   </Text>
                 </>
@@ -148,13 +324,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               <Text style={[styles.summaryTitle, { color: theme.titleColor }]}>
                 {packTitle}
               </Text>
-              <Text style={styles.summaryScore}>{quiz.totalScore} pts</Text>
-              <Text
-                style={[
-                  styles.summarySubscore,
-                  { color: theme.bodyTextColor ?? "#E2E8F0" },
-                ]}
-              >
+              <Text style={[styles.summaryScore, { color: summaryAccent }]}>
+                {quiz.totalScore} pts
+              </Text>
+              <Text style={[styles.summarySubscore, { color: summaryMuted }]}>
                 {quiz.correctCount} / {quiz.totalQuestions} correct
               </Text>
             </>
@@ -166,14 +339,34 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                   <Text style={styles.primaryButtonText}>Explore {year} campaign</Text>
                 </Pressable>
               ) : null}
-              <Pressable style={[styles.secondaryButton, styles.summarySecondaryButton]} onPress={handleRetry}>
-                <Text style={styles.secondaryButtonText}>Retry quiz</Text>
+              <Pressable
+                style={[
+                  styles.secondaryButton,
+                  styles.summarySecondaryButton,
+                  { borderColor: summaryActionBorder },
+                ]}
+                onPress={handleRetry}
+              >
+                <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
+                  Retry quiz
+                </Text>
               </Pressable>
-              <Pressable style={[styles.secondaryButton, styles.summarySecondaryButton]} onPress={() => router.push("/" as never)}>
-                <Text style={[styles.secondaryButtonText, styles.tertiaryLink]}>Back to level map</Text>
+              <Pressable
+                style={[
+                  styles.secondaryButton,
+                  styles.summarySecondaryButton,
+                  { borderColor: summaryActionBorder },
+                ]}
+                onPress={() => router.push("/" as never)}
+              >
+                <Text style={[styles.secondaryButtonText, styles.tertiaryLink, { color: summaryActionText }]}>
+                  Back to level map
+                </Text>
               </Pressable>
             </View>
           ) : null}
+          </View>
+          </ScrollView>
         </View>
       </SafeAreaView>
     );
@@ -185,17 +378,27 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollArea}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isSmallPhone && styles.scrollContentSmall,
+          { paddingBottom: scrollBottomPadding },
+        ]}
+        showsVerticalScrollIndicator={isCompactLayout || quiz.revealed}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={handleScrollContentSizeChange}
       >
         <View
           style={[
             is1966Main ? styles.playArea : styles.playCard,
+            isCompactLayout && styles.compactPlayArea,
+            isSmallPhone && styles.smallPlayArea,
             !is1966Main && {
               backgroundColor: theme.cardBg,
               borderColor: theme.cardBorder,
             },
+            !is1966Main && isSmallPhone && styles.smallPlayCard,
           ]}
         >
           <View style={styles.levelRow}>
@@ -218,21 +421,57 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             />
           </View>
 
-          <View style={styles.clueSection}>
+          <View
+            style={[
+              styles.clueSection,
+              isCompactLayout && styles.clueSectionCompact,
+              isSmallPhone && styles.clueSectionSmall,
+            ]}
+          >
             {quiz.currentQuestion.pictureSource ? (
-              <Image
-                source={quiz.currentQuestion.pictureSource}
-                style={styles.clueImage}
-                contentFit="contain"
-                backgroundColor="transparent"
-                accessibilityLabel={quiz.currentQuestion.pictureLabel}
-              />
+              <View
+                style={[
+                  styles.clueImageWrap,
+                  isPortraitClue && styles.clueImageWrapPortrait,
+                  isCompactLayout && styles.clueImageWrapCompact,
+                  isCompactLayout && isPortraitClue && styles.clueImageWrapPortraitCompact,
+                  isSmallPhone && styles.clueImageWrapSmall,
+                  isSmallPhone && isPortraitClue && styles.clueImageWrapPortraitSmall,
+                  !is1966Main && { backgroundColor: theme.cardBg },
+                ]}
+              >
+                <Image
+                  source={quiz.currentQuestion.pictureSource}
+                  style={[
+                    styles.clueImage,
+                    isCompactLayout && styles.clueImageCompact,
+                    isSmallPhone && styles.clueImageSmall,
+                    !is1966Main && { backgroundColor: theme.cardBg },
+                  ]}
+                  contentFit="contain"
+                  recyclingKey={`clue-${quiz.currentQuestion.id}`}
+                  accessibilityLabel={quiz.currentQuestion.pictureLabel}
+                />
+              </View>
             ) : (
-              <Text style={styles.picture} accessibilityLabel={quiz.currentQuestion.pictureLabel}>
+              <Text
+                style={[
+                  styles.picture,
+                  isCompactLayout && styles.pictureCompact,
+                  isSmallPhone && styles.pictureSmall,
+                ]}
+                accessibilityLabel={quiz.currentQuestion.pictureLabel}
+              >
                 {quiz.currentQuestion.picture}
               </Text>
             )}
-            <Text style={[styles.hint, { color: theme.hintColor ?? theme.titleColor }]}>
+            <Text
+              style={[
+                styles.hint,
+                isSmallPhone && styles.hintSmall,
+                { color: theme.hintColor ?? theme.titleColor },
+              ]}
+            >
               {quiz.currentQuestion.hint}
             </Text>
           </View>
@@ -246,14 +485,34 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             showClearButton={quiz.index === 0}
             showClueButton
             clueDisabled={!quiz.canRevealClue}
-            showDragHint={quiz.index === 0}
+            clueLabel={
+              hasRemovedAds
+                ? "CLUE"
+                : quiz.cluesRemaining > 0
+                  ? `CLUE (${quiz.cluesRemaining})`
+                  : "CLUE"
+            }
+            showWatchAdForClue={quiz.canWatchAdForClue}
+            watchAdForClueDisabled={watchingClueAd}
+            watchAdForClueLabel={
+              watchingClueAd
+                ? "Loading ad…"
+                : isSmallPhone
+                  ? "Watch ad for clue"
+                  : "Watch ad for extra clue"
+            }
+            showDragHint={quiz.index === 0 && !isCompactLayout}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
-            tileBankBackground={is1966Main ? "transparent" : undefined}
+            tileBankBackground={
+              is1966Main ? "transparent" : theme.tileBankBackground
+            }
+            actionButtonTheme={actionButtonTheme}
             onPlaceTile={quiz.placeTileInSlot}
             onPlaceTileFirstEmpty={quiz.placeTileInFirstEmpty}
             onRemoveFromSlot={quiz.removeFromSlot}
             onClearAll={quiz.clearAllSlots}
             onRevealClue={quiz.revealClue}
+            onWatchAdForClue={() => void handleWatchAdForClue()}
           />
 
           {quiz.checkFeedback ? (
@@ -272,6 +531,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               <Text
                 style={[
                   styles.correctPoints,
+                  isLightCard && styles.correctPointsBold,
                   { color: theme.correctLabelColor ?? "#4ADE80" },
                 ]}
               >
@@ -280,12 +540,18 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               <View
                 style={[
                   styles.factBox,
-                  { backgroundColor: theme.factBoxBg ?? "rgba(15, 23, 42, 0.12)" },
+                  isLightCard && styles.factBoxBold,
+                  {
+                    backgroundColor: theme.factBoxBg ?? "rgba(15, 23, 42, 0.12)",
+                    borderColor: theme.factBoxBorder ?? "transparent",
+                    borderWidth: theme.factBoxBorder ? 2 : 0,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     styles.revealFact,
+                    isLightCard && styles.revealFactBold,
                     { color: theme.factTextColor ?? theme.bodyTextColor ?? "#0F172A" },
                   ]}
                 >
@@ -297,13 +563,29 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: theme.footerBg }]}>
+      <View
+        style={[
+          styles.footer,
+          isSmallPhone && styles.footerSmall,
+          { backgroundColor: theme.footerBg },
+        ]}
+      >
         {quiz.revealed && quiz.isCorrect ? (
           <Pressable
-            style={[styles.footerButton, activeFooterButtonStyle]}
+            style={[
+              styles.footerButton,
+              isSmallPhone && styles.footerButtonSmall,
+              activeFooterButtonStyle,
+            ]}
             onPress={handleNext}
           >
-            <Text style={[styles.footerButtonText, activeFooterButtonTextStyle]}>
+            <Text
+              style={[
+                styles.footerButtonText,
+                isSmallPhone && styles.footerButtonTextSmall,
+                activeFooterButtonTextStyle,
+              ]}
+            >
               NEXT
             </Text>
           </Pressable>
@@ -311,6 +593,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           <Pressable
             style={[
               styles.footerButton,
+              isSmallPhone && styles.footerButtonSmall,
               checkEnabled ? activeFooterButtonStyle : disabledFooterButtonStyle,
             ]}
             disabled={!checkEnabled}
@@ -319,6 +602,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             <Text
               style={[
                 styles.footerButtonText,
+                isSmallPhone && styles.footerButtonTextSmall,
                 checkEnabled ? activeFooterButtonTextStyle : disabledFooterButtonTextStyle,
               ]}
             >
@@ -333,12 +617,13 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
 export default function QuizLevelScreen() {
   const router = useRouter();
-  const { refreshLevel1Progress } = useLevel1Progress();
+  const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
   const params = useLocalSearchParams<{ year?: string; pack?: string }>();
   const year = params.year ? Number(params.year) : 1966;
   const pack = parseQuizPack(params.pack);
   const packMeta = getQuizPackMeta(year, pack);
   const questions = useMemo(() => getQuizQuestions(year, pack), [year, pack]);
+  const is1966BonusPack = year === 1966 && pack !== "main";
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -375,6 +660,31 @@ export default function QuizLevelScreen() {
     );
   }
 
+  if (is1966BonusPack && !level1MainComplete) {
+    return (
+      <SafeAreaView style={styles.container} edges={["bottom"]}>
+        <StatusBar style="light" />
+        <AppScreenHeader
+          compact
+          title="3L2W"
+          subtitle="England Football Quiz"
+          hideLogo
+          onLogoPress={handleBack}
+        />
+        <View style={styles.lockedWrap}>
+          <Text style={styles.lockedEyebrow}>Bonus quiz locked</Text>
+          <Text style={styles.lockedTitle}>{packMeta.title}</Text>
+          <Text style={styles.lockedBody}>
+            Complete the main 1966 quiz first to unlock Setbacks, Pivots, and Wins.
+          </Text>
+          <Pressable style={styles.primaryButton} onPress={() => router.push("/quiz/1966" as never)}>
+            <Text style={styles.primaryButtonText}>Play Main Quiz</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <QuizPlay
       key={`${year}-${pack}`}
@@ -401,11 +711,16 @@ const styles = StyleSheet.create({
   },
   scrollArea: {
     flex: 1,
+    minHeight: 0,
   },
   scrollContent: {
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 16,
+  },
+  scrollContentSmall: {
+    paddingHorizontal: 10,
+    paddingTop: 8,
   },
   playCard: {
     borderRadius: 16,
@@ -413,10 +728,21 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
   },
+  smallPlayCard: {
+    padding: 12,
+    gap: 10,
+  },
   playArea: {
     paddingHorizontal: 2,
     paddingVertical: 4,
     gap: 14,
+  },
+  compactPlayArea: {
+    gap: 10,
+  },
+  smallPlayArea: {
+    gap: 8,
+    paddingVertical: 2,
   },
   levelRow: {
     flexDirection: "row",
@@ -447,13 +773,64 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 8,
   },
+  clueSectionCompact: {
+    gap: 6,
+    paddingVertical: 4,
+  },
+  clueSectionSmall: {
+    gap: 4,
+    paddingVertical: 2,
+  },
   picture: {
     fontSize: 72,
   },
-  clueImage: {
+  pictureCompact: {
+    fontSize: 56,
+  },
+  pictureSmall: {
+    fontSize: 44,
+  },
+  clueImageWrap: {
     width: 220,
     height: 120,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "transparent",
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  clueImageWrapCompact: {
+    width: 180,
+    height: 88,
+  },
+  clueImageWrapSmall: {
+    width: 140,
+    height: 68,
+  },
+  clueImageWrapPortrait: {
+    width: 110,
+    height: 150,
+  },
+  clueImageWrapPortraitCompact: {
+    width: 96,
+    height: 132,
+  },
+  clueImageWrapPortraitSmall: {
+    width: 84,
+    height: 116,
+  },
+  clueImage: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: "transparent",
+  },
+  clueImageCompact: {
+    width: "100%",
+    height: "100%",
+  },
+  clueImageSmall: {
+    width: "100%",
+    height: "100%",
   },
   hint: {
     fontWeight: "900",
@@ -461,10 +838,18 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: "uppercase",
   },
+  hintSmall: {
+    fontSize: 15,
+    letterSpacing: 0.5,
+  },
   correctPoints: {
     fontWeight: "800",
     fontSize: 18,
     textAlign: "left",
+  },
+  correctPointsBold: {
+    fontWeight: "900",
+    fontSize: 20,
   },
   correctBlock: {
     gap: 10,
@@ -475,6 +860,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
+  },
+  factBoxBold: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   revealCard: {
     padding: 14,
@@ -501,10 +890,20 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     textAlign: "left",
   },
+  revealFactBold: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "800",
+  },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 14,
+  },
+  footerSmall: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
   footerButton: {
     alignSelf: "stretch",
@@ -516,11 +915,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  footerButtonSmall: {
+    minHeight: 46,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+  },
   footerButtonText: {
     fontWeight: "900",
     fontSize: 18,
     lineHeight: 22,
     textAlign: "center",
+  },
+  footerButtonTextSmall: {
+    fontSize: 16,
+    lineHeight: 20,
   },
   primaryButton: {
     alignSelf: "stretch",
@@ -585,13 +993,24 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: 16,
   },
-  summaryWrap: {
+  summaryScrollHost: {
     flex: 1,
-    margin: 16,
+    minHeight: 0,
+  },
+  summaryScroll: {
+    flex: 1,
+  },
+  summaryScrollContent: {
+    paddingTop: 16,
+    paddingHorizontal: 16,
+    flexGrow: 0,
+  },
+  summaryWrap: {
     borderRadius: 16,
     borderWidth: 1,
     padding: 18,
     alignItems: "center",
+    width: "100%",
   },
   congratsEmoji: {
     fontSize: 40,
@@ -639,6 +1058,10 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     width: "100%",
     gap: 10,
+    marginTop: 12,
+  },
+  summaryActionsSpaced: {
+    marginTop: 16,
   },
   summarySecondaryButton: {
     marginTop: 0,
@@ -646,5 +1069,23 @@ const styles = StyleSheet.create({
   tertiaryLink: {
     fontSize: 13,
     opacity: 0.85,
+  },
+  level1CompleteSection: {
+    alignSelf: "stretch",
+    width: "100%",
+    marginTop: 8,
+    gap: 10,
+  },
+  level1CompleteTitle: {
+    color: "#4ADE80",
+    fontSize: 20,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  level1CompleteBody: {
+    fontSize: 15,
+    textAlign: "center",
+    lineHeight: 22,
+    fontWeight: "600",
   },
 });

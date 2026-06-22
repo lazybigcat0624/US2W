@@ -1,15 +1,24 @@
-import { useSubscription } from '@/hooks/useSubscription';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { getIsLoggedIn, SubscriptionTier } from '../utils/subscription';
-import { WC_UNLOCK_CONTENT } from '../constants/wcdata';
-import SignUpModal from './SignUpModal';
+/**
+ * Legacy tiered subscription upsell — disabled for free-to-play + remove-ads model.
+ * Kept commented for future account/subscription work.
+ */
+import { SubscriptionTier } from '../utils/subscription';
 
-const { width } = Dimensions.get('window');
-const isSmallScreen = width <= 375;
+export default function UnlockDetail(_props: { year: number; tier: SubscriptionTier }) {
+  return null;
 
-export default function UnlockDetail({ year, tier }: { year: number; tier: SubscriptionTier }) {
+  /* Legacy imports for restored UI:
+  import { useSubscription } from '@/hooks/useSubscription';
+  import { useRouter } from 'expo-router';
+  import { useState } from 'react';
+  import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+  import { getIsLoggedIn } from '../utils/subscription';
+  import { WC_UNLOCK_CONTENT } from '../constants/wcdata';
+  import SignUpModal from './SignUpModal';
+  */
+
+  /* Legacy subscription upsell UI
+  const { year, tier } = _props;
   const { isLoggedIn } = useSubscription();
   const router = useRouter();
   const [showSignupModal, setShowSignupModal] = useState(false);
@@ -64,7 +73,12 @@ export default function UnlockDetail({ year, tier }: { year: number; tier: Subsc
       />
     </>
   );
+  */
 }
+
+/* Legacy UnlockDetail styles — restore with component body above
+const { width } = Dimensions.get('window');
+const isSmallScreen = width <= 375;
 
 const styles = StyleSheet.create({
   card: {
@@ -130,3 +144,4 @@ const styles = StyleSheet.create({
     color: '#FFD700',
   },
 });
+*/

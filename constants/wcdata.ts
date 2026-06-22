@@ -730,6 +730,7 @@ export const WC_DATA: { [key: number]: WCDATATYPE } = {
   },
 };
 
+/** Legacy tier unlock copy — disabled for free-to-play + remove-ads model. Used by UnlockDetail. */
 export const WC_UNLOCK_CONTENT: Record<SubscriptionTier, SubscriptionUnlockContentType> = {
   basic: {
     content: `It's that time again and the fever is real! The Three Lions are building for North America 2026. And a high-quality squad capable of winning the World Cup will soon be selected. After 60 long years, could "football be coming home again"?

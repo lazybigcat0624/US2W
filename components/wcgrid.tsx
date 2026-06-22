@@ -4,27 +4,26 @@ import { useMonetization } from "@/hooks/useMonetization";
 import { showInterstitialAd } from "@/utils/ads";
 import { shouldShowAdsForYear } from "@/utils/monetization";
 import { getDisplayLevel, getOrderedWcYears } from "@/utils/wcLevels";
+import { useScreenLayout } from "@/utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Dimensions, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-const { width } = Dimensions.get("window");
-const isSmallScreen = width <= 375;
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface WCBoxItemProps {
   item: WCDATATYPE;
   hasRemovedAds: boolean;
+  isSmallPhone: boolean;
   onPress: (year: number) => void;
 }
 
-function WCBoxItem({ item, hasRemovedAds, onPress }: WCBoxItemProps) {
+function WCBoxItem({ item, hasRemovedAds, isSmallPhone, onPress }: WCBoxItemProps) {
   const is1966 = item.year === 1966;
   const level = getDisplayLevel(item.year);
   const showAds = shouldShowAdsForYear(item.year, hasRemovedAds);
 
   return (
-    <View style={[styles.wcBox, is1966 && styles.wcBox1966]}>
+    <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, is1966 && styles.wcBox1966, is1966 && isSmallPhone && styles.wcBox1966Small]}>
       <TouchableOpacity
         style={[
           styles.wcButton,
@@ -37,48 +36,64 @@ function WCBoxItem({ item, hasRemovedAds, onPress }: WCBoxItemProps) {
         <Text
           style={[
             styles.wcYear,
+            isSmallPhone && styles.wcYearSmall,
             is1966 && styles.wcYear1966,
+            is1966 && isSmallPhone && styles.wcYear1966Small,
             !is1966 && styles.wcYearLocked,
           ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
         >
           {item.year}
         </Text>
         <Text
           style={[
             styles.wcVenue,
+            isSmallPhone && styles.wcVenueSmall,
             is1966 && styles.wcVenue1966,
+            is1966 && isSmallPhone && styles.wcVenue1966Small,
             !is1966 && styles.wcVenueLocked,
           ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
         >
           {item.hostNation}
         </Text>
         <Text
           style={[
             styles.levelText,
+            isSmallPhone && styles.levelTextSmall,
             is1966 && styles.levelText1966,
             !is1966 && styles.levelTextLocked,
           ]}
+          numberOfLines={1}
         >
           LEVEL {level}
         </Text>
         {is1966 && (
-          <View style={styles.trophyBadge}>
-            <Text style={styles.trophyBadgeText}>🏆</Text>
+          <View style={[styles.trophyBadge, isSmallPhone && styles.trophyBadgeSmall]}>
+            <Text style={[styles.trophyBadgeText, isSmallPhone && styles.trophyBadgeTextSmall]}>
+              🏆
+            </Text>
           </View>
         )}
         {!is1966 && showAds && (
-          <View style={styles.lockBadge}>
-            <Ionicons name="play-circle" size={isSmallScreen ? 12 : 14} color="#FFFFFF" />
+          <View style={[styles.lockBadge, isSmallPhone && styles.lockBadgeSmall]}>
+            <Ionicons name="play-circle" size={isSmallPhone ? 11 : 14} color="#FFFFFF" />
           </View>
         )}
         {is1966 && (
-          <View style={styles.quizBadge}>
-            <Text style={styles.quizBadgeText}>FREE • AD-FREE</Text>
+          <View style={[styles.quizBadge, isSmallPhone && styles.quizBadgeSmall]}>
+            <Text style={[styles.quizBadgeText, isSmallPhone && styles.badgeTextSmall]}>
+              FREE • AD-FREE
+            </Text>
           </View>
         )}
         {!is1966 && (
-          <View style={styles.comingSoonBadge}>
-            <Text style={styles.comingSoonText}>
+          <View style={[styles.comingSoonBadge, isSmallPhone && styles.comingSoonBadgeSmall]}>
+            <Text style={[styles.comingSoonText, isSmallPhone && styles.badgeTextSmall]}>
               {showAds ? "FREE • ADS" : "FREE • NO ADS"}
             </Text>
           </View>
@@ -99,6 +114,7 @@ export default function WCGrid({
 }: WCGridProps) {
   const router = useRouter();
   const { hasRemovedAds } = useMonetization();
+  const { isSmallPhone } = useScreenLayout();
   const [isNavigating, setIsNavigating] = useState(false);
 
   const handleWCButtonPress = useCallback(
@@ -122,7 +138,12 @@ export default function WCGrid({
   );
 
   const renderItem = ({ item }: { item: WCDATATYPE }) => (
-    <WCBoxItem item={item} hasRemovedAds={hasRemovedAds} onPress={handleWCButtonPress} />
+    <WCBoxItem
+      item={item}
+      hasRemovedAds={hasRemovedAds}
+      isSmallPhone={isSmallPhone}
+      onPress={handleWCButtonPress}
+    />
   );
 
   const orderedYears = useMemo(() => getOrderedWcYears(), []);
@@ -151,25 +172,42 @@ export default function WCGrid({
       keyExtractor={(item) => item.year.toString()}
       numColumns={3}
       showsVerticalScrollIndicator={false}
+      style={styles.list}
+      contentContainerStyle={isSmallPhone ? styles.listContentSmall : styles.listContent}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: 8,
+  },
+  listContentSmall: {
+    paddingBottom: 4,
+  },
   wcBox: {
     width: "33.33%",
     aspectRatio: 1,
-    padding: isSmallScreen ? 8 : 12,
+    padding: 12,
+  },
+  wcBoxSmall: {
+    padding: 6,
   },
   wcBox1966: {
     zIndex: 20,
     transform: [{ scale: 1.05 }],
   },
+  wcBox1966Small: {
+    transform: [{ scale: 1.02 }],
+  },
   wcButton: {
     width: "100%",
     height: "100%",
     borderRadius: 8,
-    padding: isSmallScreen ? 4 : 5,
+    padding: 5,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -195,36 +233,48 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   wcYear: {
-    fontSize: isSmallScreen ? 16 : 20,
+    fontSize: 20,
     color: "#FFFFFF",
     fontWeight: "bold",
     textAlign: "center",
     marginBottom: 2,
   },
+  wcYearSmall: {
+    fontSize: 16,
+  },
   wcYear1966: {
-    fontSize: isSmallScreen ? 20 : 24,
+    fontSize: 24,
     color: "#1C1917",
     fontWeight: "800",
     textShadowColor: "rgba(0, 0, 0, 0.1)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
+  wcYear1966Small: {
+    fontSize: 19,
+  },
   wcYearLocked: {
     color: "#1D4ED8",
     fontWeight: "800",
   },
   wcVenue: {
-    fontSize: isSmallScreen ? 12 : 14,
+    fontSize: 14,
     color: "#FFFFFF",
     textAlign: "center",
   },
+  wcVenueSmall: {
+    fontSize: 11,
+  },
   wcVenue1966: {
-    fontSize: isSmallScreen ? 13 : 15,
+    fontSize: 15,
     color: "#1C1917",
     fontWeight: "600",
     textShadowColor: "rgba(0, 0, 0, 0.1)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
+  },
+  wcVenue1966Small: {
+    fontSize: 12,
   },
   wcVenueLocked: {
     color: "#2563EB",
@@ -232,10 +282,14 @@ const styles = StyleSheet.create({
   },
   levelText: {
     marginTop: 4,
-    fontSize: isSmallScreen ? 10 : 11,
+    fontSize: 11,
     fontWeight: "700",
     color: "#475569",
     textTransform: "uppercase",
+  },
+  levelTextSmall: {
+    marginTop: 2,
+    fontSize: 9,
   },
   levelText1966: {
     color: "#92400E",
@@ -248,8 +302,8 @@ const styles = StyleSheet.create({
     top: 0,
     right: 0,
     transform: [{ translateX: 10 }, { translateY: -10 }],
-    width: isSmallScreen ? 32 : 36,
-    height: isSmallScreen ? 32 : 36,
+    width: 36,
+    height: 36,
     borderRadius: 999,
     backgroundColor: "#F59E0B",
     justifyContent: "center",
@@ -263,8 +317,17 @@ const styles = StyleSheet.create({
     elevation: 10,
     zIndex: 30,
   },
+  trophyBadgeSmall: {
+    width: 28,
+    height: 28,
+    transform: [{ translateX: 6 }, { translateY: -6 }],
+    borderWidth: 2,
+  },
   trophyBadgeText: {
-    fontSize: isSmallScreen ? 18 : 20,
+    fontSize: 20,
+  },
+  trophyBadgeTextSmall: {
+    fontSize: 15,
   },
   lockBadge: {
     position: "absolute",
@@ -272,8 +335,8 @@ const styles = StyleSheet.create({
     right: 0,
     transform: [{ translateX: 8 }, { translateY: -8 }],
     borderRadius: 999,
-    width: isSmallScreen ? 24 : 28,
-    height: isSmallScreen ? 24 : 28,
+    width: 28,
+    height: 28,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(15, 23, 42, 0.9)",
@@ -285,6 +348,11 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 5,
   },
+  lockBadgeSmall: {
+    width: 22,
+    height: 22,
+    transform: [{ translateX: 4 }, { translateY: -4 }],
+  },
   comingSoonBadge: {
     position: "absolute",
     bottom: 4,
@@ -293,8 +361,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#334155",
   },
+  comingSoonBadgeSmall: {
+    bottom: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+  },
   comingSoonText: {
-    fontSize: isSmallScreen ? 7 : 8,
+    fontSize: 8,
     fontWeight: "800",
     color: "#F8FAFC",
     textTransform: "uppercase",
@@ -308,11 +381,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#0F172A",
   },
+  quizBadgeSmall: {
+    bottom: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
   quizBadgeText: {
-    fontSize: isSmallScreen ? 7 : 8,
+    fontSize: 8,
     fontWeight: "800",
     color: "#FFFFFF",
     textTransform: "uppercase",
     letterSpacing: 0.4,
+  },
+  badgeTextSmall: {
+    fontSize: 6,
+    letterSpacing: 0.2,
   },
 });

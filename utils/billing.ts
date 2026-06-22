@@ -6,8 +6,18 @@ import {
 } from "@/utils/monetization";
 import { hasIapNative } from "@/utils/nativeModules";
 
+/**
+ * Google Play Billing — one-time "Remove Ads Forever" IAP.
+ *
+ * Play Console checklist:
+ * 1. One-time product remove_ads ("Remove Ads Forever") — created in Console
+ * 2. Upload a signed build to internal/closed testing
+ * 3. Add tester Google accounts under License testing
+ * 4. Install from Play testing link (not Expo Go or sideloaded APK)
+ */
 let iapModule: typeof import("react-native-iap") | null = null;
 let billingInitialized = false;
+let removeAdsProductAvailable: boolean | null = null;
 
 async function getIap() {
   if (!isNativeMonetizationAvailable() || !hasIapNative()) return null;
@@ -23,6 +33,32 @@ async function getIap() {
   return iapModule;
 }
 
+export function isRemoveAdsProductAvailable(): boolean | null {
+  return removeAdsProductAvailable;
+}
+
+export async function prefetchRemoveAdsProduct(): Promise<boolean> {
+  const iap = await getIap();
+  if (!iap) {
+    removeAdsProductAvailable = false;
+    return false;
+  }
+
+  try {
+    await initializeBilling();
+    const products = await iap.fetchProducts({
+      skus: [REMOVE_ADS_PRODUCT_ID],
+      type: "in-app",
+    });
+    removeAdsProductAvailable = !!products?.length;
+    return removeAdsProductAvailable;
+  } catch (error) {
+    console.warn("Could not prefetch remove-ads product:", error);
+    removeAdsProductAvailable = false;
+    return false;
+  }
+}
+
 export async function initializeBilling(): Promise<void> {
   if (billingInitialized || Platform.OS === "web") return;
   const iap = await getIap();
@@ -30,6 +66,7 @@ export async function initializeBilling(): Promise<void> {
   try {
     await iap.initConnection();
     billingInitialized = true;
+    await prefetchRemoveAdsProduct();
   } catch (error) {
     console.warn("Billing init failed:", error);
   }
@@ -51,6 +88,12 @@ export async function syncRemoveAdsPurchase(): Promise<boolean> {
   }
 }
 
+function productNotConfiguredError(): Error {
+  return new Error(
+    "Remove Ads is not live yet. Create the remove_ads in-app product in Google Play Console, activate it, and test with a signed build."
+  );
+}
+
 export async function purchaseRemoveAds(): Promise<boolean> {
   const iap = await getIap();
   if (!iap) {
@@ -59,15 +102,22 @@ export async function purchaseRemoveAds(): Promise<boolean> {
 
   await initializeBilling();
 
+  if (removeAdsProductAvailable === false) {
+    const available = await prefetchRemoveAdsProduct();
+    if (!available) {
+      throw productNotConfiguredError();
+    }
+  }
+
   const products = await iap.fetchProducts({
     skus: [REMOVE_ADS_PRODUCT_ID],
     type: "in-app",
   });
   if (!products?.length) {
-    throw new Error(
-      "Remove Ads is not configured yet. Create the remove_ads product in Play Console."
-    );
+    removeAdsProductAvailable = false;
+    throw productNotConfiguredError();
   }
+  removeAdsProductAvailable = true;
 
   return new Promise<boolean>((resolve, reject) => {
     const subUpdate = iap.purchaseUpdatedListener(async (purchase) => {

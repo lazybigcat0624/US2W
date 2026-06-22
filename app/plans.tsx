@@ -1,34 +1,49 @@
-import AppScreenHeader from "@/components/AppScreenHeader";
 import { useMonetization } from "@/hooks/useMonetization";
-import { isNativeMonetizationAvailable } from "@/utils/monetization";
-import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+  computePortraitHeroSize,
+  useMeasuredLayout,
+  useScreenLayout,
+} from "@/utils/responsive";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const REMOVE_ADS_HERO = require("@/assets/images/remove-ads/1966-england.png");
 
 export default function PlansPage() {
-  const router = useRouter();
-  const { hasRemovedAds, isLoading, purchaseRemoveAds, restorePurchases } =
-    useMonetization();
+  const insets = useSafeAreaInsets();
+  const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
+  const { width: contentWidth, height: contentHeight, onLayout, isReady } =
+    useMeasuredLayout();
+  const { hasRemovedAds, isLoading, purchaseRemoveAds, restorePurchases } = useMonetization();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+
+  const heroSize = useMemo(() => {
+    if (!isReady) {
+      return { width: isVeryShortPhone ? 220 : 240, height: isVeryShortPhone ? 293 : 320 };
+    }
+    const actionPanelReserve = isVeryShortPhone ? 118 : isSmallPhone ? 128 : 140;
+    return computePortraitHeroSize({
+      width: contentWidth,
+      availableHeight: contentHeight,
+      isSmallPhone,
+      isVeryShortPhone,
+      reservedBottom: actionPanelReserve,
+      verticalGap: isSmallPhone ? 8 : 12,
+      verticalPadding: isSmallPhone ? 8 : 12,
+      maxWidthCap: isVeryShortPhone ? 250 : 360,
+    });
+  }, [contentWidth, contentHeight, isReady, isSmallPhone, isVeryShortPhone]);
 
   const handlePurchase = async () => {
     setIsProcessing(true);
     setError("");
-    setSuccess("");
     try {
       await purchaseRemoveAds();
-      setSuccess("Ads removed forever. Thank you!");
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Purchase failed. Please try again.";
@@ -41,14 +56,8 @@ export default function PlansPage() {
   const handleRestore = async () => {
     setIsProcessing(true);
     setError("");
-    setSuccess("");
     try {
-      const restored = await restorePurchases();
-      setSuccess(
-        restored
-          ? "Purchase restored. Ads are removed."
-          : "No previous purchase found on this account."
-      );
+      await restorePurchases();
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "Restore failed. Please try again.";
@@ -61,39 +70,43 @@ export default function PlansPage() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.keyboardView}
+
+      <LinearGradient
+        colors={["#7F1D1D", "#DC143C", "#991B1B"]}
+        locations={[0, 0.45, 1]}
+        style={[styles.background, { paddingTop: insets.top + (isSmallPhone ? 4 : 8) }]}
+        onLayout={onLayout}
       >
-        <AppScreenHeader
-          compact
-          title="Remove Ads"
-          subtitle=""
-          hideLogo
-        />
-
         <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 8) + 4 },
+          ]}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.planCard}>
-            <Text style={styles.planName}>Remove Ads Forever</Text>
-            <Text style={styles.planPrice}>One-time purchase</Text>
-            <Text style={styles.planDescription}>
-              Play every level without interstitial ads. The 1966 quiz stays free
-              and ad-free for everyone.
-            </Text>
-
-            <View style={styles.featuresContainer}>
-              <Text style={styles.featureText}>✓ 1966 level — always free & ad-free</Text>
-              <Text style={styles.featureText}>✓ Levels 2–21 — free to play</Text>
-              <Text style={styles.featureText}>✓ One payment, no subscription</Text>
+          <View style={styles.heroFrame}>
+            <View
+              style={[
+                styles.heroBorder,
+                { width: heroSize.width, height: heroSize.height },
+              ]}
+            >
+              <Image
+                source={REMOVE_ADS_HERO}
+                style={styles.heroImage}
+                contentFit="contain"
+                accessibilityLabel="1966 England World Cup victory illustration"
+              />
             </View>
+          </View>
 
+          <View style={[styles.actionPanel, isSmallPhone && styles.actionPanelSmall]}>
             {hasRemovedAds ? (
               <View style={styles.ownedBadge}>
-                <Text style={styles.ownedBadgeText}>Ads removed on this device</Text>
+                <Text style={styles.ownedBadgeText}>No ads — enjoy the game!</Text>
               </View>
             ) : (
               <Pressable
@@ -101,11 +114,12 @@ export default function PlansPage() {
                 disabled={isProcessing || isLoading}
                 style={[
                   styles.primaryButton,
+                  isSmallPhone && styles.primaryButtonSmall,
                   (isProcessing || isLoading) && styles.buttonDisabled,
                 ]}
               >
-                <Text style={styles.primaryButtonText}>
-                  {isProcessing ? "Processing..." : "Remove Ads Forever"}
+                <Text style={[styles.primaryButtonText, isSmallPhone && styles.primaryButtonTextSmall]}>
+                  {isProcessing ? "Processing..." : "No ads forever"}
                 </Text>
               </Pressable>
             )}
@@ -113,30 +127,15 @@ export default function PlansPage() {
             <Pressable
               onPress={handleRestore}
               disabled={isProcessing || isLoading}
-              style={styles.secondaryButton}
+              style={styles.restoreButton}
             >
-              <Text style={styles.secondaryButtonText}>Restore purchase</Text>
+              <Text style={styles.restoreButtonText}>Restore purchase</Text>
             </Pressable>
 
-            {!isNativeMonetizationAvailable() && (
-              <Text style={styles.hintText}>
-                Purchases and ads require the installed Android app, not Expo Go.
-              </Text>
-            )}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
-
-          {error ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-          {success ? (
-            <View style={styles.successContainer}>
-              <Text style={styles.successText}>{success}</Text>
-            </View>
-          ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </LinearGradient>
     </View>
   );
 }
@@ -144,116 +143,108 @@ export default function PlansPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#7F1D1D",
   },
-  keyboardView: {
+  background: {
     flex: 1,
   },
-  scrollView: {
+  scroll: {
     flex: 1,
   },
   scrollContent: {
-    padding: 24,
-    paddingBottom: 32,
+    flexGrow: 1,
+    justifyContent: "space-between",
+    minHeight: "100%",
   },
-  planCard: {
-    borderWidth: 2,
-    borderRadius: 12,
-    padding: 20,
-    backgroundColor: "#FFFFFF",
-    borderColor: "#DC143C",
-    gap: 12,
+  heroFrame: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    minHeight: 140,
   },
-  planName: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#000000",
+  heroBorder: {
+    borderRadius: 16,
+    borderWidth: 4,
+    borderColor: "#1E3A8A",
+    backgroundColor: "#1E3A8A",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
   },
-  planPrice: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#DC143C",
+  heroImage: {
+    width: "100%",
+    height: "100%",
   },
-  planDescription: {
-    fontSize: 15,
-    color: "#374151",
-    lineHeight: 22,
+  actionPanel: {
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    gap: 8,
+    alignItems: "stretch",
+    flexShrink: 0,
   },
-  featuresContainer: {
+  actionPanelSmall: {
+    paddingHorizontal: 18,
+    paddingTop: 6,
     gap: 6,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
-  },
-  featureText: {
-    fontSize: 14,
-    color: "#374151",
   },
   ownedBadge: {
-    backgroundColor: "#DCFCE7",
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: "rgba(220, 252, 231, 0.95)",
+    borderRadius: 12,
+    paddingVertical: 14,
     alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#86EFAC",
   },
   ownedBadgeText: {
     color: "#166534",
-    fontWeight: "700",
-    fontSize: 14,
+    fontWeight: "800",
+    fontSize: 16,
   },
   primaryButton: {
-    backgroundColor: "#DC143C",
-    borderRadius: 8,
+    backgroundColor: "#FFD700",
+    borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#B45309",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  primaryButtonSmall: {
+    paddingVertical: 12,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
+    color: "#7F1D1D",
+    fontSize: 18,
+    fontWeight: "900",
+    letterSpacing: 0.4,
   },
-  secondaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
+  primaryButtonTextSmall: {
+    fontSize: 16,
+  },
+  restoreButton: {
+    paddingVertical: 2,
     alignItems: "center",
   },
-  secondaryButtonText: {
-    color: "#DC143C",
-    fontSize: 14,
+  restoreButtonText: {
+    color: "rgba(255, 255, 255, 0.75)",
+    fontSize: 13,
     fontWeight: "600",
   },
   buttonDisabled: {
     opacity: 0.6,
   },
-  hintText: {
-    fontSize: 12,
-    color: "#6B7280",
-    textAlign: "center",
-    marginTop: 4,
-  },
-  errorContainer: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    borderRadius: 8,
-  },
   errorText: {
-    fontSize: 14,
-    color: "#DC2626",
+    fontSize: 13,
+    color: "#FECACA",
     textAlign: "center",
-  },
-  successContainer: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: "#F0FDF4",
-    borderWidth: 1,
-    borderColor: "#BBF7D0",
-    borderRadius: 8,
-  },
-  successText: {
-    fontSize: 14,
-    color: "#166534",
-    textAlign: "center",
+    fontWeight: "600",
   },
 });

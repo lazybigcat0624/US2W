@@ -17,6 +17,15 @@ export const QUIZ_FOOTER_BUTTON = {
   disabledTextColor: "#7F1D1D",
 } as const;
 
+export type QuizButtonTheme = {
+  backgroundColor: string;
+  borderColor: string;
+  textColor: string;
+  disabledBackgroundColor?: string;
+  disabledBorderColor?: string;
+  disabledTextColor?: string;
+};
+
 export type QuizScreenTheme = {
   screenBg: string;
   cardBg: string;
@@ -32,7 +41,16 @@ export type QuizScreenTheme = {
   correctLabelColor?: string;
   /** Fact callout below Correct! */
   factBoxBg?: string;
+  factBoxBorder?: string;
   factTextColor?: string;
+  /** Tile bank behind draggable letters */
+  tileBankBackground?: string;
+  /** CLEAR / CLUE buttons — defaults to QUIZ_ACTION_BUTTON */
+  actionButton?: QuizButtonTheme;
+  /** Check / Next footer — defaults to QUIZ_FOOTER_BUTTON */
+  footerButton?: QuizButtonTheme;
+  /** Results / total scoreboard — light card needs dark text */
+  summaryTone?: "light" | "dark";
 };
 
 /** Progress bar fill — bright green (Main Quiz). */
@@ -112,9 +130,25 @@ const WINS_THEME: QuizScreenTheme = {
   progressTrack: "#1E3A8A",
   progressFill: PROGRESS_WINS,
   footerBg: "#FFD700",
-  correctLabelColor: "#16A34A",
-  factBoxBg: "rgba(15, 23, 42, 0.2)",
+  correctLabelColor: "#15803D",
+  factBoxBg: "#EDE4B8",
+  factBoxBorder: "#1E3A8A",
   factTextColor: "#0F172A",
+  tileBankBackground: "rgba(30, 58, 138, 0.32)",
+  actionButton: {
+    backgroundColor: "#1E3A8A",
+    borderColor: "#0F172A",
+    textColor: "#FFFFFF",
+  },
+  footerButton: {
+    backgroundColor: "#EA580C",
+    borderColor: "#1E3A8A",
+    textColor: "#FFFFFF",
+    disabledBackgroundColor: "#FDBA74",
+    disabledBorderColor: "#64748B",
+    disabledTextColor: "#1E293B",
+  },
+  summaryTone: "light",
 };
 
 export function get1966QuizTheme(pack: QuizPackId): QuizScreenTheme {
@@ -128,4 +162,29 @@ export function get1966QuizTheme(pack: QuizPackId): QuizScreenTheme {
     default:
       return MAIN_THEME;
   }
+}
+
+export function resolveActionButton(theme: QuizScreenTheme): QuizButtonTheme {
+  return {
+    backgroundColor:
+      theme.actionButton?.backgroundColor ?? QUIZ_ACTION_BUTTON.backgroundColor,
+    borderColor: theme.actionButton?.borderColor ?? QUIZ_ACTION_BUTTON.borderColor,
+    textColor: theme.actionButton?.textColor ?? QUIZ_ACTION_BUTTON.textColor,
+  };
+}
+
+export function resolveFooterButton(theme: QuizScreenTheme): QuizButtonTheme {
+  return {
+    backgroundColor:
+      theme.footerButton?.backgroundColor ?? QUIZ_FOOTER_BUTTON.backgroundColor,
+    borderColor: theme.footerButton?.borderColor ?? QUIZ_FOOTER_BUTTON.borderColor,
+    textColor: theme.footerButton?.textColor ?? QUIZ_FOOTER_BUTTON.textColor,
+    disabledBackgroundColor:
+      theme.footerButton?.disabledBackgroundColor ??
+      QUIZ_FOOTER_BUTTON.disabledBackgroundColor,
+    disabledBorderColor:
+      theme.footerButton?.disabledBorderColor ?? QUIZ_FOOTER_BUTTON.disabledBorderColor,
+    disabledTextColor:
+      theme.footerButton?.disabledTextColor ?? QUIZ_FOOTER_BUTTON.disabledTextColor,
+  };
 }
