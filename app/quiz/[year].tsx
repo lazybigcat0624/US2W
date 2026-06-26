@@ -1,6 +1,7 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Level1CompleteScreen from "@/components/Level1CompleteScreen";
+import Level1SurveyModal from "@/components/Level1SurveyModal";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
 import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
@@ -28,6 +29,7 @@ import {
   saveLevel1PackScore,
   unlockTotalScore,
 } from "@/utils/quizProgress";
+import { hasSubmittedLevel1Survey } from "@/utils/survey";
 import { getDisplayLevel } from "@/utils/wcLevels";
 import { answerToRows } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
@@ -69,13 +71,25 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const [totalScoreValue, setTotalScoreValue] = useState(0);
   const [totalUnlocked, setTotalUnlocked] = useState(false);
   const [unlockingTotal, setUnlockingTotal] = useState(false);
+  const [showSurvey, setShowSurvey] = useState(false);
+  const surveyChecked = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   const { width: screenWidth, isSmallPhone } = useScreenLayout();
-  const answerRows = useMemo(
-    () => answerToRows(quiz.currentQuestion?.answer ?? "", screenWidth),
-    [quiz.currentQuestion?.answer, screenWidth],
+  // Size the layout for the tallest answer grid in the whole pack rather than
+  // the current question. If compactness were derived per-question, the clue
+  // stage height, picture size, and section paddings would change between a
+  // 1-row answer (e.g. ENGLAND) and a 2-row answer (e.g. ALF RAMSEY), making
+  // the picture/hint/grid jump vertically each time the question advances.
+  const maxAnswerRows = useMemo(
+    () =>
+      questions.reduce(
+        (max, question) =>
+          Math.max(max, answerToRows(question.answer, screenWidth).length),
+        1,
+      ),
+    [questions, screenWidth],
   );
-  const isTallGrid = answerRows.length >= 2;
+  const isTallGrid = maxAnswerRows >= 2;
   const isCompactLayout = isSmallPhone || isTallGrid;
   const isPortraitClue = pack === "wins" && Boolean(quiz.currentQuestion.pictureSource);
   const footerHeight = isSmallPhone ? QUIZ_FOOTER_HEIGHT_SMALL : QUIZ_FOOTER_HEIGHT;
@@ -117,6 +131,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     return () => clearTimeout(timer);
   }, [quiz.revealed, quiz.checkFeedback, quiz.isCorrect, quiz.index]);
 
+  // Snap back to the top whenever a new question loads. Without this the scroll
+  // offset from the previous question's reveal (scrollToEnd) carries over, so
+  // the next question's clue and grid render shifted up under the header — the
+  // "UI screen moved up" the QA reported between questions.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [quiz.index]);
+
   const handleScrollContentSizeChange = useCallback(
     (_width: number, contentHeight: number) => {
       if (!quiz.revealed && !quiz.checkFeedback) return;
@@ -145,6 +167,18 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     if (!quiz.completed || !is1966) return;
     void refreshLevel1Summary();
   }, [quiz.completed, is1966, refreshLevel1Summary]);
+
+  // Show the post-Level 1 micro-survey once, after the player finishes the
+  // whole level for the first time.
+  useEffect(() => {
+    if (!is1966 || !level1Complete || surveyChecked.current) return;
+    surveyChecked.current = true;
+    void (async () => {
+      if (!(await hasSubmittedLevel1Survey())) {
+        setShowSurvey(true);
+      }
+    })();
+  }, [is1966, level1Complete]);
 
   const handleCheck = () => {
     if (!quiz.isComplete || !quiz.currentQuestion || quiz.revealed) return;
@@ -267,6 +301,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             onUnlockTotalScore={() => void handleUnlockTotalScore()}
             onBackHome={() => router.push("/" as never)}
           />
+          <Level1SurveyModal visible={showSurvey} onClose={() => setShowSurvey(false)} />
         </SafeAreaView>
       );
     }
@@ -428,49 +463,61 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               isSmallPhone && styles.clueSectionSmall,
             ]}
           >
-            {quiz.currentQuestion.pictureSource ? (
-              <View
-                style={[
-                  styles.clueImageWrap,
-                  isPortraitClue && styles.clueImageWrapPortrait,
-                  isCompactLayout && styles.clueImageWrapCompact,
-                  isCompactLayout && isPortraitClue && styles.clueImageWrapPortraitCompact,
-                  isSmallPhone && styles.clueImageWrapSmall,
-                  isSmallPhone && isPortraitClue && styles.clueImageWrapPortraitSmall,
-                  !is1966Main && { backgroundColor: theme.cardBg },
-                ]}
-              >
-                <Image
-                  source={quiz.currentQuestion.pictureSource}
+            {/* Fixed-height stage keeps every clue (portrait, landscape, or
+                emoji) in the same vertical footprint so the hint and grid below
+                never shift position between questions. */}
+            <View
+              style={[
+                styles.clueStage,
+                isCompactLayout && styles.clueStageCompact,
+                isSmallPhone && styles.clueStageSmall,
+              ]}
+            >
+              {quiz.currentQuestion.pictureSource ? (
+                <View
                   style={[
-                    styles.clueImage,
-                    isCompactLayout && styles.clueImageCompact,
-                    isSmallPhone && styles.clueImageSmall,
+                    styles.clueImageWrap,
+                    isPortraitClue && styles.clueImageWrapPortrait,
+                    isCompactLayout && styles.clueImageWrapCompact,
+                    isCompactLayout && isPortraitClue && styles.clueImageWrapPortraitCompact,
+                    isSmallPhone && styles.clueImageWrapSmall,
+                    isSmallPhone && isPortraitClue && styles.clueImageWrapPortraitSmall,
                     !is1966Main && { backgroundColor: theme.cardBg },
                   ]}
-                  contentFit="contain"
-                  recyclingKey={`clue-${quiz.currentQuestion.id}`}
+                >
+                  <Image
+                    source={quiz.currentQuestion.pictureSource}
+                    style={[
+                      styles.clueImage,
+                      isCompactLayout && styles.clueImageCompact,
+                      isSmallPhone && styles.clueImageSmall,
+                      !is1966Main && { backgroundColor: theme.cardBg },
+                    ]}
+                    contentFit="contain"
+                    recyclingKey={`clue-${quiz.currentQuestion.id}`}
+                    accessibilityLabel={quiz.currentQuestion.pictureLabel}
+                  />
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    styles.picture,
+                    isCompactLayout && styles.pictureCompact,
+                    isSmallPhone && styles.pictureSmall,
+                  ]}
                   accessibilityLabel={quiz.currentQuestion.pictureLabel}
-                />
-              </View>
-            ) : (
-              <Text
-                style={[
-                  styles.picture,
-                  isCompactLayout && styles.pictureCompact,
-                  isSmallPhone && styles.pictureSmall,
-                ]}
-                accessibilityLabel={quiz.currentQuestion.pictureLabel}
-              >
-                {quiz.currentQuestion.picture}
-              </Text>
-            )}
+                >
+                  {quiz.currentQuestion.picture}
+                </Text>
+              )}
+            </View>
             <Text
               style={[
                 styles.hint,
                 isSmallPhone && styles.hintSmall,
                 { color: theme.hintColor ?? theme.titleColor },
               ]}
+              numberOfLines={2}
             >
               {quiz.currentQuestion.hint}
             </Text>
@@ -781,6 +828,18 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 2,
   },
+  clueStage: {
+    height: 156,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clueStageCompact: {
+    height: 140,
+  },
+  clueStageSmall: {
+    height: 120,
+  },
   picture: {
     fontSize: 72,
   },
@@ -837,10 +896,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
     letterSpacing: 1,
     textTransform: "uppercase",
+    textAlign: "center",
+    minHeight: 48,
+    textAlignVertical: "center",
   },
   hintSmall: {
     fontSize: 15,
     letterSpacing: 0.5,
+    minHeight: 40,
   },
   correctPoints: {
     fontWeight: "800",
