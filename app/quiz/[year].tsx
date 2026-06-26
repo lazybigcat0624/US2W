@@ -2,6 +2,7 @@ import AppScreenHeader from "@/components/AppScreenHeader";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Level1CompleteScreen from "@/components/Level1CompleteScreen";
 import Level1SurveyModal from "@/components/Level1SurveyModal";
+import LevelIntro from "@/components/LevelIntro";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
 import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
@@ -12,6 +13,8 @@ import {
     parseQuizPack,
 } from "@/constants/quizzes";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
+import { WC_DATA } from "@/constants/wcdata";
+import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
 import { useMonetization } from "@/hooks/useMonetization";
@@ -33,7 +36,7 @@ import { hasSubmittedLevel1Survey } from "@/utils/survey";
 import { getDisplayLevel } from "@/utils/wcLevels";
 import { answerToRows } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -43,6 +46,16 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 const QUIZ_FOOTER_HEIGHT = 76;
 const QUIZ_FOOTER_HEIGHT_SMALL = 64;
+
+// 1966 has no unlock hero (it was the playable level), so the Level 1 intro
+// reuses the iconic 1966 illustration. Other years fall back to their unlock
+// hero art, which the intro screens are repurposing.
+const INTRO_HERO_1966 = require("@/assets/images/remove-ads/1966-england.png");
+
+function getLevelIntroImage(year: number): ImageSource | number | null {
+  if (year === 1966) return INTRO_HERO_1966;
+  return getUnlockHeroImage(year);
+}
 
 type QuizPlayProps = {
   year: number;
@@ -123,29 +136,13 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     return () => subscription.remove();
   }, [onBack]);
 
-  useEffect(() => {
-    if (!quiz.revealed && !quiz.checkFeedback) return;
-    const timer = setTimeout(() => {
-      scrollRef.current?.scrollToEnd({ animated: true });
-    }, 120);
-    return () => clearTimeout(timer);
-  }, [quiz.revealed, quiz.checkFeedback, quiz.isCorrect, quiz.index]);
-
-  // Snap back to the top whenever a new question loads. Without this the scroll
-  // offset from the previous question's reveal (scrollToEnd) carries over, so
-  // the next question's clue and grid render shifted up under the header — the
-  // "UI screen moved up" the QA reported between questions.
+  // Always start a new question at the top. The NEXT/Check button lives in the
+  // fixed footer (outside the scroll view), so it stays visible without any
+  // auto-scrolling; this just guarantees the clue/grid aren't left scrolled up
+  // if the player manually scrolled to read the previous answer's fact.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [quiz.index]);
-
-  const handleScrollContentSizeChange = useCallback(
-    (_width: number, contentHeight: number) => {
-      if (!quiz.revealed && !quiz.checkFeedback) return;
-      scrollRef.current?.scrollTo({ y: contentHeight, animated: true });
-    },
-    [quiz.revealed, quiz.checkFeedback],
-  );
 
   const refreshLevel1Summary = useCallback(async () => {
     const [scores, complete, total, unlocked] = await Promise.all([
@@ -369,11 +366,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           )}
           {!is1966Main ? (
             <View style={styles.summaryActions}>
-              {year !== 1966 ? (
-                <Pressable style={styles.primaryButton} onPress={() => router.push(`/wc/${year}` as never)}>
-                  <Text style={styles.primaryButtonText}>Explore {year} campaign</Text>
-                </Pressable>
-              ) : null}
               <Pressable
                 style={[
                   styles.secondaryButton,
@@ -422,7 +414,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
         ]}
         showsVerticalScrollIndicator={isCompactLayout || quiz.revealed}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={handleScrollContentSizeChange}
       >
         <View
           style={[
@@ -671,6 +662,10 @@ export default function QuizLevelScreen() {
   const packMeta = getQuizPackMeta(year, pack);
   const questions = useMemo(() => getQuizQuestions(year, pack), [year, pack]);
   const is1966BonusPack = year === 1966 && pack !== "main";
+  // Cinematic level intro plays when entering the level itself (the main quiz),
+  // not when opening a bonus pack from the in-level hub. Shown every time.
+  const introImage = getLevelIntroImage(year);
+  const [showIntro, setShowIntro] = useState(pack === "main" && introImage != null);
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -699,8 +694,8 @@ export default function QuizLevelScreen() {
           <Text style={styles.lockedEyebrow}>Coming soon</Text>
           <Text style={styles.lockedTitle}>{year} quiz</Text>
           <Text style={styles.lockedBody}>This level&apos;s quiz is not ready yet.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push(`/wc/${year}` as never)}>
-            <Text style={styles.primaryButtonText}>View {year} campaign</Text>
+          <Pressable style={styles.primaryButton} onPress={() => router.replace("/" as never)}>
+            <Text style={styles.primaryButtonText}>Back to Home</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -733,15 +728,29 @@ export default function QuizLevelScreen() {
   }
 
   return (
-    <QuizPlay
-      key={`${year}-${pack}`}
-      year={year}
-      pack={pack}
-      questions={questions}
-      packTitle={packTitle}
-      onBack={handleBack}
-      onLevel1Complete={refreshLevel1Progress}
-    />
+    <>
+      <QuizPlay
+        key={`${year}-${pack}`}
+        year={year}
+        pack={pack}
+        questions={questions}
+        packTitle={packTitle}
+        onBack={handleBack}
+        onLevel1Complete={refreshLevel1Progress}
+      />
+      {showIntro && introImage ? (
+        <LevelIntro
+          imageSource={introImage}
+          year={year}
+          title="FIFA World Cup"
+          subtitle={
+            WC_DATA[year]?.hostNation ? `Hosted by ${WC_DATA[year].hostNation}` : undefined
+          }
+          backgroundColor={get1966QuizTheme("main").screenBg}
+          onDone={() => setShowIntro(false)}
+        />
+      ) : null}
+    </>
   );
 }
 

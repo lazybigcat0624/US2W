@@ -14,6 +14,17 @@ export const REWARDED_AD_UNIT_ID =
     ? "ca-app-pub-1494135410148064/9620653966"
     : "ca-app-pub-3940256099942544/5224354917";
 
+/**
+ * Force Google's sample/test ad units in ALL builds (including signed
+ * release/internal-testing AABs), not just local dev (`__DEV__`).
+ *
+ * Keep this TRUE for the entire internal-testing period: the AdMob account is
+ * suspended, so serving the real ad units risks further policy strikes and
+ * would show no fill. Set back to FALSE for the public launch build (Day 22)
+ * once AdMob is reinstated so real ads are served in production.
+ */
+export const FORCE_TEST_ADS = true;
+
 let mobileAdsModule: typeof import("react-native-google-mobile-ads") | null = null;
 let adsInitialized = false;
 
@@ -51,11 +62,11 @@ async function getMobileAds() {
 }
 
 function getInterstitialUnitId(ads: MobileAdsModule): string {
-  return __DEV__ ? ads.TestIds.INTERSTITIAL : INTERSTITIAL_AD_UNIT_ID;
+  return __DEV__ || FORCE_TEST_ADS ? ads.TestIds.INTERSTITIAL : INTERSTITIAL_AD_UNIT_ID;
 }
 
 function getRewardedUnitId(ads: MobileAdsModule): string {
-  return __DEV__ ? ads.TestIds.REWARDED : REWARDED_AD_UNIT_ID;
+  return __DEV__ || FORCE_TEST_ADS ? ads.TestIds.REWARDED : REWARDED_AD_UNIT_ID;
 }
 
 function clearPreloadedInterstitial(): void {

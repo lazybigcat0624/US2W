@@ -77,11 +77,9 @@ export default function TabBar() {
           />
           <Text
             style={[styles.tabLabel, isActive("/feedback") && styles.tabLabelActive]}
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}
+            numberOfLines={1}
           >
-            Give Feedback
+            Feedback
           </Text>
         </Pressable>
 
@@ -152,9 +150,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 8,
     borderRadius: 8,
+    borderTopWidth: 3,
+    borderTopColor: "transparent",
   },
   tabButtonActive: {
-    backgroundColor: "#B91C1C",
+    backgroundColor: "#7F1D1D",
+    borderTopColor: "#FFD700",
   },
   tabLabel: {
     fontSize: 11,
