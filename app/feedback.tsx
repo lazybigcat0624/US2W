@@ -1,4 +1,5 @@
-import { FEEDBACK_FORM_QUESTIONS, getFeedbackFormUrl } from "@/constants/feedbackForm";
+import Level1SurveyModal from "@/components/Level1SurveyModal";
+import { getFeedbackFormUrl } from "@/constants/feedbackForm";
 import { useScreenLayout } from "@/utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
@@ -8,11 +9,18 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+const MICRO_SURVEY_PREVIEW = [
+  "Rate Level 1 (1–5 stars)",
+  "Would you recommend 3L2W to other England fans?",
+  "Anything else? (optional comment)",
+];
+
 export default function FeedbackPage() {
   const insets = useSafeAreaInsets();
   const { isSmallPhone } = useScreenLayout();
   const formUrl = getFeedbackFormUrl();
   const [error, setError] = useState("");
+  const [showSurvey, setShowSurvey] = useState(false);
 
   const handleOpenForm = async () => {
     if (!formUrl) {
@@ -55,13 +63,13 @@ export default function FeedbackPage() {
             <Ionicons name="chatbubble-ellipses" size={isSmallPhone ? 52 : 64} color="#FFD700" />
             <Text style={[styles.title, isSmallPhone && styles.titleSmall]}>Give Feedback</Text>
             <Text style={[styles.subtitle, isSmallPhone && styles.subtitleSmall]}>
-              Help us improve 3L2W during internal testing. Your answers stay private.
+              Help us improve 3L2W during internal testing. It takes under a minute and stays private.
             </Text>
           </View>
 
           <View style={[styles.card, isSmallPhone && styles.cardSmall]}>
-            <Text style={styles.cardTitle}>What we&apos;ll ask</Text>
-            {FEEDBACK_FORM_QUESTIONS.map((question, index) => (
+            <Text style={styles.cardTitle}>Quick in-app feedback</Text>
+            {MICRO_SURVEY_PREVIEW.map((question, index) => (
               <View key={question} style={styles.questionRow}>
                 <Text style={styles.questionNumber}>{index + 1}.</Text>
                 <Text style={styles.questionText}>{question}</Text>
@@ -71,24 +79,26 @@ export default function FeedbackPage() {
 
           <View style={[styles.actionPanel, isSmallPhone && styles.actionPanelSmall]}>
             <Pressable
-              onPress={() => void handleOpenForm()}
+              onPress={() => setShowSurvey(true)}
               style={[styles.primaryButton, isSmallPhone && styles.primaryButtonSmall]}
             >
               <Text style={[styles.primaryButtonText, isSmallPhone && styles.primaryButtonTextSmall]}>
-                Open feedback form
+                Give quick feedback
               </Text>
             </Pressable>
 
-            {!formUrl ? (
-              <Text style={styles.hintText}>
-                Set EXPO_PUBLIC_FEEDBACK_FORM_URL in .env once the Google Form is ready.
-              </Text>
+            {formUrl ? (
+              <Pressable onPress={() => void handleOpenForm()} style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>Open detailed form instead</Text>
+              </Pressable>
             ) : null}
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
           </View>
         </ScrollView>
       </LinearGradient>
+
+      <Level1SurveyModal visible={showSurvey} onClose={() => setShowSurvey(false)} />
     </View>
   );
 }
@@ -205,6 +215,16 @@ const styles = StyleSheet.create({
   },
   primaryButtonTextSmall: {
     fontSize: 16,
+  },
+  secondaryButton: {
+    paddingVertical: 6,
+    alignItems: "center",
+  },
+  secondaryButtonText: {
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: 14,
+    fontWeight: "700",
+    textDecorationLine: "underline",
   },
   hintText: {
     color: "rgba(255, 255, 255, 0.75)",

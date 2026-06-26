@@ -1,26 +1,21 @@
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
-import { useMonetization } from "@/hooks/useMonetization";
-import { showInterstitialAd } from "@/utils/ads";
-import { shouldShowAdsForYear } from "@/utils/monetization";
 import { getDisplayLevel, getOrderedWcYears } from "@/utils/wcLevels";
 import { useScreenLayout } from "@/utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface WCBoxItemProps {
   item: WCDATATYPE;
-  hasRemovedAds: boolean;
   isSmallPhone: boolean;
   onPress: (year: number) => void;
 }
 
-function WCBoxItem({ item, hasRemovedAds, isSmallPhone, onPress }: WCBoxItemProps) {
+function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
   const is1966 = item.year === 1966;
   const level = getDisplayLevel(item.year);
-  const showAds = shouldShowAdsForYear(item.year, hasRemovedAds);
 
   return (
     <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, is1966 && styles.wcBox1966, is1966 && isSmallPhone && styles.wcBox1966Small]}>
@@ -31,7 +26,14 @@ function WCBoxItem({ item, hasRemovedAds, isSmallPhone, onPress }: WCBoxItemProp
           is1966 && styles.wcButton1966,
         ]}
         onPress={() => onPress(item.year)}
-        activeOpacity={0.7}
+        disabled={!is1966}
+        activeOpacity={is1966 ? 0.7 : 1}
+        accessibilityState={{ disabled: !is1966 }}
+        accessibilityLabel={
+          is1966
+            ? "Level 1 · 1966 · free to play"
+            : `Level ${level} · ${item.year} · coming soon`
+        }
       >
         <Text
           style={[
@@ -79,9 +81,9 @@ function WCBoxItem({ item, hasRemovedAds, isSmallPhone, onPress }: WCBoxItemProp
             </Text>
           </View>
         )}
-        {!is1966 && showAds && (
+        {!is1966 && (
           <View style={[styles.lockBadge, isSmallPhone && styles.lockBadgeSmall]}>
-            <Ionicons name="play-circle" size={isSmallPhone ? 11 : 14} color="#FFFFFF" />
+            <Ionicons name="lock-closed" size={isSmallPhone ? 11 : 14} color="#FFFFFF" />
           </View>
         )}
         {is1966 && (
@@ -94,7 +96,7 @@ function WCBoxItem({ item, hasRemovedAds, isSmallPhone, onPress }: WCBoxItemProp
         {!is1966 && (
           <View style={[styles.comingSoonBadge, isSmallPhone && styles.comingSoonBadgeSmall]}>
             <Text style={[styles.comingSoonText, isSmallPhone && styles.badgeTextSmall]}>
-              {showAds ? "FREE • ADS" : "FREE • NO ADS"}
+              COMING SOON
             </Text>
           </View>
         )}
@@ -113,34 +115,21 @@ export default function WCGrid({
   hasActiveSearch = false,
 }: WCGridProps) {
   const router = useRouter();
-  const { hasRemovedAds } = useMonetization();
   const { isSmallPhone } = useScreenLayout();
-  const [isNavigating, setIsNavigating] = useState(false);
 
+  // Only Level 1 (1966) is playable during internal testing; other years are
+  // locked "Coming Soon" tiles and never navigate anywhere.
   const handleWCButtonPress = useCallback(
-    async (year: number) => {
-      if (isNavigating) return;
-      setIsNavigating(true);
-      try {
-        if (year === 1966) {
-          router.push("/quiz/1966" as never);
-          return;
-        }
-        router.push(`/wc/${year}` as never);
-        if (shouldShowAdsForYear(year, hasRemovedAds)) {
-          await showInterstitialAd();
-        }
-      } finally {
-        setIsNavigating(false);
-      }
+    (year: number) => {
+      if (year !== 1966) return;
+      router.push("/quiz/1966" as never);
     },
-    [hasRemovedAds, isNavigating, router]
+    [router]
   );
 
   const renderItem = ({ item }: { item: WCDATATYPE }) => (
     <WCBoxItem
       item={item}
-      hasRemovedAds={hasRemovedAds}
       isSmallPhone={isSmallPhone}
       onPress={handleWCButtonPress}
     />
@@ -164,6 +153,8 @@ export default function WCGrid({
 
   const flatListKey = `grid-${selectedYears.length > 0 ? selectedYears.join("-") : "all"}`;
 
+  const showComingSoonBanner = selectedYears.length === 0 && !hasActiveSearch;
+
   return (
     <FlatList
       key={flatListKey}
@@ -174,6 +165,16 @@ export default function WCGrid({
       showsVerticalScrollIndicator={false}
       style={styles.list}
       contentContainerStyle={isSmallPhone ? styles.listContentSmall : styles.listContent}
+      ListHeaderComponent={
+        showComingSoonBanner ? (
+          <View style={[styles.comingSoonBanner, isSmallPhone && styles.comingSoonBannerSmall]}>
+            <Ionicons name="time-outline" size={isSmallPhone ? 14 : 16} color="#1D4ED8" />
+            <Text style={[styles.comingSoonBannerText, isSmallPhone && styles.comingSoonBannerTextSmall]}>
+              Level 1 is free to play now. More levels coming throughout 2026.
+            </Text>
+          </View>
+        ) : null
+      }
     />
   );
 }
@@ -187,6 +188,34 @@ const styles = StyleSheet.create({
   },
   listContentSmall: {
     paddingBottom: 4,
+  },
+  comingSoonBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  comingSoonBannerSmall: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    marginBottom: 6,
+  },
+  comingSoonBannerText: {
+    flexShrink: 1,
+    color: "#1D4ED8",
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  comingSoonBannerTextSmall: {
+    fontSize: 11,
   },
   wcBox: {
     width: "33.33%",
@@ -213,14 +242,10 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   wcButtonLocked: {
-    backgroundColor: "#BFDBFE",
-    borderWidth: 2.5,
-    borderColor: "#3B82F6",
-    shadowColor: "#3B82F6",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: "#E2E8F0",
+    borderWidth: 2,
+    borderColor: "#CBD5E1",
+    opacity: 0.92,
   },
   wcButton1966: {
     backgroundColor: "#FFD700",
@@ -254,7 +279,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
   },
   wcYearLocked: {
-    color: "#1D4ED8",
+    color: "#64748B",
     fontWeight: "800",
   },
   wcVenue: {
@@ -277,7 +302,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   wcVenueLocked: {
-    color: "#2563EB",
+    color: "#94A3B8",
     fontWeight: "600",
   },
   levelText: {

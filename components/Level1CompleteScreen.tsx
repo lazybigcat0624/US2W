@@ -75,7 +75,7 @@ export default function Level1CompleteScreen({
         <View
           style={[
             styles.heroBorder,
-            { width: heroSize.width, height: heroSize.height },
+            { width: heroSize.width, height: heroSize.height, opacity: isReady ? 1 : 0 },
           ]}
         >
           <Image

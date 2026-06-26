@@ -18,6 +18,19 @@ import { hasIapNative } from "@/utils/nativeModules";
 let iapModule: typeof import("react-native-iap") | null = null;
 let billingInitialized = false;
 let removeAdsProductAvailable: boolean | null = null;
+let removeAdsDisplayPrice: string | null = null;
+
+/** Reads the localized, formatted price string off a Play Billing product. */
+function extractDisplayPrice(product: unknown): string | null {
+  if (!product || typeof product !== "object") return null;
+  const p = product as Record<string, any>;
+  return (
+    p.displayPrice ??
+    p.oneTimePurchaseOfferDetails?.formattedPrice ??
+    p.localizedPrice ??
+    null
+  );
+}
 
 async function getIap() {
   if (!isNativeMonetizationAvailable() || !hasIapNative()) return null;
@@ -37,6 +50,11 @@ export function isRemoveAdsProductAvailable(): boolean | null {
   return removeAdsProductAvailable;
 }
 
+/** Localized "Remove Ads Forever" price from Play Console, e.g. "$4.99". */
+export function getRemoveAdsDisplayPrice(): string | null {
+  return removeAdsDisplayPrice;
+}
+
 export async function prefetchRemoveAdsProduct(): Promise<boolean> {
   const iap = await getIap();
   if (!iap) {
@@ -51,6 +69,9 @@ export async function prefetchRemoveAdsProduct(): Promise<boolean> {
       type: "in-app",
     });
     removeAdsProductAvailable = !!products?.length;
+    if (products?.length) {
+      removeAdsDisplayPrice = extractDisplayPrice(products[0]);
+    }
     return removeAdsProductAvailable;
   } catch (error) {
     console.warn("Could not prefetch remove-ads product:", error);

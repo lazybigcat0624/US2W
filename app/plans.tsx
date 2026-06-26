@@ -18,7 +18,8 @@ export default function PlansPage() {
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
   const { width: contentWidth, height: contentHeight, onLayout, isReady } =
     useMeasuredLayout();
-  const { hasRemovedAds, isLoading, purchaseRemoveAds, restorePurchases } = useMonetization();
+  const { hasRemovedAds, isLoading, removeAdsPrice, purchaseRemoveAds, restorePurchases } =
+    useMonetization();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
 
@@ -91,7 +92,7 @@ export default function PlansPage() {
             <View
               style={[
                 styles.heroBorder,
-                { width: heroSize.width, height: heroSize.height },
+                { width: heroSize.width, height: heroSize.height, opacity: isReady ? 1 : 0 },
               ]}
             >
               <Image
@@ -109,19 +110,28 @@ export default function PlansPage() {
                 <Text style={styles.ownedBadgeText}>No ads — enjoy the game!</Text>
               </View>
             ) : (
-              <Pressable
-                onPress={handlePurchase}
-                disabled={isProcessing || isLoading}
-                style={[
-                  styles.primaryButton,
-                  isSmallPhone && styles.primaryButtonSmall,
-                  (isProcessing || isLoading) && styles.buttonDisabled,
-                ]}
-              >
-                <Text style={[styles.primaryButtonText, isSmallPhone && styles.primaryButtonTextSmall]}>
-                  {isProcessing ? "Processing..." : "No ads forever"}
+              <>
+                <Text style={[styles.benefitText, isSmallPhone && styles.benefitTextSmall]}>
+                  Enjoy uninterrupted gameplay — one-time purchase, no subscriptions.
                 </Text>
-              </Pressable>
+                <Pressable
+                  onPress={handlePurchase}
+                  disabled={isProcessing || isLoading}
+                  style={[
+                    styles.primaryButton,
+                    isSmallPhone && styles.primaryButtonSmall,
+                    (isProcessing || isLoading) && styles.buttonDisabled,
+                  ]}
+                >
+                  <Text style={[styles.primaryButtonText, isSmallPhone && styles.primaryButtonTextSmall]}>
+                    {isProcessing
+                      ? "Processing..."
+                      : removeAdsPrice
+                        ? `Remove ads forever · ${removeAdsPrice}`
+                        : "Remove ads forever"}
+                  </Text>
+                </Pressable>
+              </>
             )}
 
             <Pressable
@@ -203,6 +213,18 @@ const styles = StyleSheet.create({
     color: "#166534",
     fontWeight: "800",
     fontSize: 16,
+  },
+  benefitText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  benefitTextSmall: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   primaryButton: {
     backgroundColor: "#FFD700",
