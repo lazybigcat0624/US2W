@@ -4,7 +4,9 @@ import { useScreenLayout } from "@/utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -49,13 +51,23 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
         <View style={[styles.card, isSmallPhone && styles.cardSmall]}>
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
           >
             <Pressable
               onPress={onClose}
@@ -143,7 +155,7 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
             </Pressable>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

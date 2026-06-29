@@ -13,7 +13,6 @@ import {
     parseQuizPack,
 } from "@/constants/quizzes";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
-import { WC_DATA } from "@/constants/wcdata";
 import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
@@ -40,12 +39,29 @@ import { Image, type ImageSource } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  BackHandler,
+  LayoutAnimation,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  UIManager,
+  View,
+} from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const QUIZ_FOOTER_HEIGHT = 76;
 const QUIZ_FOOTER_HEIGHT_SMALL = 64;
+
+// Enable smooth expand/collapse animation for the "See explanation" toggle on Android.
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 // 1966 has no unlock hero (it was the playable level), so the Level 1 intro
 // reuses the iconic 1966 illustration. Other years fall back to their unlock
@@ -85,6 +101,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const [totalUnlocked, setTotalUnlocked] = useState(false);
   const [unlockingTotal, setUnlockingTotal] = useState(false);
   const [showSurvey, setShowSurvey] = useState(false);
+  // Explanation is collapsed by default so the "Correct!" line + footer button
+  // always fit on small screens; the player taps "See explanation" to expand.
+  const [factExpanded, setFactExpanded] = useState(false);
   const surveyChecked = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   const { width: screenWidth, isSmallPhone } = useScreenLayout();
@@ -142,6 +161,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   // if the player manually scrolled to read the previous answer's fact.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setFactExpanded(false);
   }, [quiz.index]);
 
   const refreshLevel1Summary = useCallback(async () => {
@@ -179,6 +199,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
   const handleCheck = () => {
     if (!quiz.isComplete || !quiz.currentQuestion || quiz.revealed) return;
+    // Smoothly collapse the (now-empty) tile bank + action buttons on a correct
+    // answer so the "Correct!" block fits without scrolling or shrinking tiles.
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     quiz.checkAnswer();
     logQuizEvent("quiz_question_checked", {
       year,
@@ -520,6 +543,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             allTiles={quiz.currentQuestion.tiles}
             availableTiles={quiz.availableTiles}
             disabled={quiz.revealed}
+            collapseInput={quiz.revealed && quiz.isCorrect}
             showClearButton={quiz.index === 0}
             showClueButton
             clueDisabled={!quiz.canRevealClue}
@@ -566,36 +590,63 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
           {quiz.revealed && quiz.isCorrect ? (
             <View style={styles.correctBlock}>
-              <Text
-                style={[
-                  styles.correctPoints,
-                  isLightCard && styles.correctPointsBold,
-                  { color: theme.correctLabelColor ?? "#4ADE80" },
-                ]}
-              >
-                Correct!
-              </Text>
-              <View
-                style={[
-                  styles.factBox,
-                  isLightCard && styles.factBoxBold,
-                  {
-                    backgroundColor: theme.factBoxBg ?? "rgba(15, 23, 42, 0.12)",
-                    borderColor: theme.factBoxBorder ?? "transparent",
-                    borderWidth: theme.factBoxBorder ? 2 : 0,
-                  },
-                ]}
-              >
+              <View style={styles.correctHeaderRow}>
                 <Text
                   style={[
-                    styles.revealFact,
-                    isLightCard && styles.revealFactBold,
-                    { color: theme.factTextColor ?? theme.bodyTextColor ?? "#0F172A" },
+                    styles.correctPoints,
+                    isLightCard && styles.correctPointsBold,
+                    { color: theme.correctLabelColor ?? "#4ADE80" },
                   ]}
                 >
-                  {quiz.currentQuestion.fact}
+                  Correct!
                 </Text>
+                {quiz.currentQuestion.fact ? (
+                  <Pressable
+                    onPress={() => {
+                      LayoutAnimation.configureNext(
+                        LayoutAnimation.Presets.easeInEaseOut,
+                      );
+                      setFactExpanded((v) => !v);
+                    }}
+                    hitSlop={8}
+                    style={styles.seeExplanationButton}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: factExpanded }}
+                  >
+                    <Text
+                      style={[
+                        styles.seeExplanationText,
+                        { color: theme.hintColor ?? theme.titleColor },
+                      ]}
+                    >
+                      {factExpanded ? "Hide explanation ↑" : "See explanation ↓"}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
+              {factExpanded && quiz.currentQuestion.fact ? (
+                <View
+                  style={[
+                    styles.factBox,
+                    isLightCard && styles.factBoxBold,
+                    {
+                      backgroundColor: theme.factBoxBg ?? "rgba(15, 23, 42, 0.12)",
+                      borderColor: theme.factBoxBorder ?? "transparent",
+                      borderWidth: theme.factBoxBorder ? 2 : 0,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.revealFact,
+                      isLightCard && styles.revealFactBold,
+                      { color: theme.factTextColor ?? theme.bodyTextColor ?? "#0F172A" },
+                    ]}
+                  >
+                    {quiz.currentQuestion.fact}
+                  </Text>
+                </View>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -742,10 +793,7 @@ export default function QuizLevelScreen() {
         <LevelIntro
           imageSource={introImage}
           year={year}
-          title="FIFA World Cup"
-          subtitle={
-            WC_DATA[year]?.hostNation ? `Hosted by ${WC_DATA[year].hostNation}` : undefined
-          }
+          title="England's Journey"
           backgroundColor={get1966QuizTheme("main").screenBg}
           onDone={() => setShowIntro(false)}
         />
@@ -844,10 +892,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clueStageCompact: {
-    height: 140,
+    height: 128,
   },
   clueStageSmall: {
-    height: 120,
+    height: 104,
   },
   picture: {
     fontSize: 72,
@@ -924,9 +972,28 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
   correctBlock: {
-    gap: 10,
-    marginTop: 4,
+    gap: 8,
+    marginTop: 2,
     alignSelf: "stretch",
+  },
+  correctHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  seeExplanationButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  seeExplanationText: {
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    textDecorationLine: "underline",
   },
   factBox: {
     borderRadius: 10,

@@ -21,6 +21,12 @@ type LetterGridQuizProps = {
   allTiles: LetterTile[];
   availableTiles: LetterTile[];
   disabled?: boolean;
+  /**
+   * When true (a correct answer is revealed), the now-empty tile bank and the
+   * input action buttons are removed so the freed vertical space lets the
+   * "Correct!" block fit on screen — without shrinking the grid or tiles.
+   */
+  collapseInput?: boolean;
   showClearButton?: boolean;
   showClueButton?: boolean;
   clueDisabled?: boolean;
@@ -178,6 +184,7 @@ export default function LetterGridQuiz({
   allTiles,
   availableTiles,
   disabled = false,
+  collapseInput = false,
   showClearButton = false,
   showClueButton = false,
   clueDisabled = false,
@@ -304,84 +311,88 @@ export default function LetterGridQuiz({
         ))}
       </View>
 
-      <View
-        style={[
-          styles.tileBank,
-          isSmallPhone && styles.tileBankSmall,
-          { backgroundColor: tileBankBackground },
-        ]}
-      >
-        {tileBankRows.map((row, rowIndex) => (
-          <View key={`tile-row-${rowIndex}`} style={[styles.tileRow, { gap: tileGap }]}>
-            {row.map((tile) => (
-              <View key={tile.id} style={{ width: tileSize, height: tileSize }}>
-                {availableTileIds.has(tile.id) ? (
-                  <DraggableTile
-                    tile={tile}
-                    disabled={disabled}
-                    tileSize={tileSize}
-                    onDrop={handleDrop}
-                    onTap={onPlaceTileFirstEmpty}
-                  />
-                ) : null}
+      {collapseInput ? null : (
+        <>
+          <View
+            style={[
+              styles.tileBank,
+              isSmallPhone && styles.tileBankSmall,
+              { backgroundColor: tileBankBackground },
+            ]}
+          >
+            {tileBankRows.map((row, rowIndex) => (
+              <View key={`tile-row-${rowIndex}`} style={[styles.tileRow, { gap: tileGap }]}>
+                {row.map((tile) => (
+                  <View key={tile.id} style={{ width: tileSize, height: tileSize }}>
+                    {availableTileIds.has(tile.id) ? (
+                      <DraggableTile
+                        tile={tile}
+                        disabled={disabled}
+                        tileSize={tileSize}
+                        onDrop={handleDrop}
+                        onTap={onPlaceTileFirstEmpty}
+                      />
+                    ) : null}
+                  </View>
+                ))}
               </View>
             ))}
           </View>
-        ))}
-      </View>
 
-      <View style={styles.actionsRow}>
-        {showClearButton ? (
-          <Pressable
-            style={[
-              styles.actionButton,
-              actionButtonStyle,
-              disabled && styles.actionButtonDisabled,
-            ]}
-            disabled={disabled}
-            onPress={onClearAll}
-          >
-            <Text style={[styles.actionButtonText, actionButtonTextStyle]}>CLEAR</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.actionSideSlot} />
-        )}
-        {showDragHint ? (
-          <Text style={[styles.dragHint, { color: dragHintColor }]}>
-            Drag tiles into the grid, or tap to fill
-          </Text>
-        ) : (
-          <View style={styles.dragHintSpacer} />
-        )}
-        {showClueButton ? (
-          <Pressable
-            style={[
-              styles.actionButton,
-              actionButtonStyle,
-              (disabled || clueDisabled) && styles.actionButtonDisabled,
-            ]}
-            disabled={disabled || clueDisabled}
-            onPress={onRevealClue}
-          >
-            <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{clueLabel}</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.actionSideSlot} />
-        )}
-      </View>
+          <View style={styles.actionsRow}>
+            {showClearButton ? (
+              <Pressable
+                style={[
+                  styles.actionButton,
+                  actionButtonStyle,
+                  disabled && styles.actionButtonDisabled,
+                ]}
+                disabled={disabled}
+                onPress={onClearAll}
+              >
+                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>CLEAR</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.actionSideSlot} />
+            )}
+            {showDragHint ? (
+              <Text style={[styles.dragHint, { color: dragHintColor }]}>
+                Drag tiles into the grid, or tap to fill
+              </Text>
+            ) : (
+              <View style={styles.dragHintSpacer} />
+            )}
+            {showClueButton ? (
+              <Pressable
+                style={[
+                  styles.actionButton,
+                  actionButtonStyle,
+                  (disabled || clueDisabled) && styles.actionButtonDisabled,
+                ]}
+                disabled={disabled || clueDisabled}
+                onPress={onRevealClue}
+              >
+                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{clueLabel}</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.actionSideSlot} />
+            )}
+          </View>
 
-      {showWatchAdForClue ? (
-        <Pressable
-          style={[
-            styles.watchAdButton,
-            (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
-          ]}
-          disabled={disabled || watchAdForClueDisabled}
-          onPress={onWatchAdForClue}
-        >
-          <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
-        </Pressable>
-      ) : null}
+          {showWatchAdForClue ? (
+            <Pressable
+              style={[
+                styles.watchAdButton,
+                (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
+              ]}
+              disabled={disabled || watchAdForClueDisabled}
+              onPress={onWatchAdForClue}
+            >
+              <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
+            </Pressable>
+          ) : null}
+        </>
+      )}
     </View>
   );
 }
