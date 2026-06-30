@@ -3,10 +3,10 @@ import { Dimensions } from "react-native";
 const isSmallScreen = Dimensions.get("window").width <= 375;
 
 /** England flag width in app headers — kept large so branding stands out. */
-export const BRAND_FLAG_WIDTH = isSmallScreen ? 64 : 74;
+export const BRAND_FLAG_WIDTH = isSmallScreen ? 82 : 94;
 
 /** 3L2W crest height in app headers (width derived from logo aspect). */
-export const BRAND_LOGO_SIZE = isSmallScreen ? 68 : 80;
+export const BRAND_LOGO_SIZE = isSmallScreen ? 88 : 102;
 
 /** Source aspect ratios for header PNGs (matches optimized assets). */
 export const ENGLAND_FLAG_ASPECT = 2214 / 3030;

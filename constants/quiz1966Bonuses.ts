@@ -15,7 +15,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "SCORELESS DRAW",
     answer: "URUGUAY",
     tileBankRowLengths: [7],
-    fact: "This result drew heavy criticism from the English press and public.",
+    fact: "The 0-0 result drew heavy criticism.",
   },
   {
     id: 102,
@@ -27,7 +27,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "INJURED STRIKER",
     answer: "JIMMY GREAVES",
     tileBankRowLengths: [7, 5],
-    fact: "Jimmy Greaves got injured and did not regain his place in the side.",
+    fact: "Greaves did not regain his position.",
   },
   {
     id: 103,
@@ -39,7 +39,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "DANGEROUS TACKLE",
     answer: "NOBBY STILES",
     tileBankRowLengths: [6, 5],
-    fact: "FIFA issued a stern warning, but Stiles was not dropped from the side.",
+    fact: "Stiles was later booked and fined.",
   },
   {
     id: 104,
@@ -51,7 +51,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "FIERY MATCH",
     answer: "SEND OFF",
     tileBankRowLengths: [4, 3],
-    fact: "England's volatile Quarter-Final saw the Argentine captain sent off.",
+    fact: "The Argentine captain was sent off.",
   },
   {
     id: 105,
@@ -63,7 +63,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "HANDBALL",
     answer: "JACK CHARLTON",
     tileBankRowLengths: [7, 5],
-    fact: "England conceded a defensive penalty late in the Semi-Final,",
+    fact: "Charlton conceded a late penalty.",
   },
   {
     id: 106,
@@ -75,7 +75,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "MISTIMED HEADER",
     answer: "RAY WILSON",
     tileBankRowLengths: [6, 3],
-    fact: "Wilson's header fell to an opponent instead, who scored for West Germany.",
+    fact: "A rare mistake that led to a goal.",
   },
   {
     id: 107,
@@ -87,7 +87,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "GERMAN COMEBACK",
     answer: "LATE EQUALISER",
     tileBankRowLengths: [7, 6],
-    fact: "West Germany's last-gasp goal in the 90th minute forced extra-time.",
+    fact: "The last minute goal forced extra-time.",
   },
   {
     id: 108,
@@ -99,7 +99,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     hint: "CONTROVERSY",
     answer: "GHOST GOAL",
     tileBankRowLengths: [5, 4],
-    fact: "Geoff Hurst's second goal was awarded, and is still debated today.",
+    fact: "England's third goal is still debated.",
   },
 ];
 
@@ -115,7 +115,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "BOLD PREDICTION",
     answer: "ENGLAND WILL WIN",
     tileBankRowLengths: [8, 6],
-    fact: "In 1963, Alf Ramsey famously said: 'England will win the World Cup.'",
+    fact: "Ramsey said this in 1963.",
   },
   {
     id: 202,
@@ -127,7 +127,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "MOVIE SET VISIT",
     answer: "YOU ONLY LIVE TWICE",
     tileBankRowLengths: [8, 8],
-    fact: "After a disappointing opener, the team visited a James Bond film set to regroup.",
+    fact: "The team reset and refocused.",
   },
   {
     id: 203,
@@ -139,7 +139,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "REPLACEMENT NEEDED",
     answer: "AERIAL THREAT",
     tileBankRowLengths: [6, 6],
-    fact: "Replacement Geoff Hurst headed crucial goals in the Semi-Final and Final.",
+    fact: "Hurst's header won the Quarter-Final.",
   },
   {
     id: 204,
@@ -150,8 +150,8 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Hold-up play",
     hint: "KEY TACTIC",
     answer: "HOLD UP PLAY",
-    tileBankRowLengths: [6, 4],
-    fact: "Hold-up play was a vital part of England's tactical game plan.",
+    tileBankRowLengths: [4, 2, 4],
+    fact: "Part of England's game plan.",
   },
   {
     id: 205,
@@ -163,7 +163,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "FAMOUS FORMATION",
     answer: "WINGLESS WONDERS",
     tileBankRowLengths: [8, 7],
-    fact: "England employed a 4-1-3-2 formation after the group stage with no wingers.",
+    fact: "A 4-1-3-2 was used during the finals.",
   },
   {
     id: 206,
@@ -175,7 +175,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "NO ROTATION",
     answer: "SAME ELEVEN",
     tileBankRowLengths: [6, 4],
-    fact: "The same starting XI was used in all three knockout games.",
+    fact: "The same XI played in knockout games.",
   },
   {
     id: 207,
@@ -187,7 +187,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "NULLIFY RIVAL THREATS",
     answer: "MAN MARKING",
     tileBankRowLengths: [6, 4],
-    fact: "Nobby Stiles frustrated Eusebio, while Bobby Charlton contained Beckenbauer.",
+    fact: "Eusebio and Beckenbauer were checked.",
   },
   {
     id: 208,
@@ -199,7 +199,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "LOW-SCORING MATCHES",
     answer: "FOCUS ON DEFENCE",
     tileBankRowLengths: [5, 5, 4],
-    fact: "Alf Ramsey's defensive strategy yielded just three goals in six games!",
+    fact: "England only conceded 3 goals.",
   },
 ];
 
@@ -215,7 +215,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "GOALS AGAINST FRANCE",
     answer: "ROGER HUNT",
     tileBankRowLengths: [5, 4],
-    fact: "Roger Hunt scored both goals in the 2-0 win over France.",
+    fact: "Hunt helped secure a 2-0 win.",
   },
   {
     id: 302,
@@ -227,7 +227,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "GROUP STAGE DEFENCE",
     answer: "CLEAN SHEETS",
     tileBankRowLengths: [5, 6],
-    fact: "England's defence proved to be a brick wall for Uruguay, Mexico, and France.",
+    fact: "England's defence was a brick wall.",
   },
   {
     id: 303,
@@ -239,7 +239,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "A BRACE VERSUS PORTUGAL",
     answer: "BOBBY CHARLTON",
     tileBankRowLengths: [5, 8],
-    fact: "Bobby Charlton's two strikes guaranteed England a place in the final.",
+    fact: "The Three Lions made the Final.",
   },
   {
     id: 304,
@@ -251,7 +251,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "IRON DEFENDER",
     answer: "GEORGE COHEN",
     tileBankRowLengths: [6, 5],
-    fact: "George Cohen anchored the back-four who conceded just three goals in six matches.",
+    fact: "Cohen anchored the back four.",
   },
   {
     id: 305,
@@ -263,7 +263,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "ELUSIVE MID-FIELDER",
     answer: "MARTIN PETERS",
     tileBankRowLengths: [6, 6],
-    fact: 'Martin Peters was called "The Ghost" for his ability to drift unnoticed into scoring positions.',
+    fact: 'Peters was known as "The Ghost".',
   },
   {
     id: 306,
@@ -275,7 +275,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "YOUNG LIVE WIRE",
     answer: "ALAN BALL",
     tileBankRowLengths: [4, 4],
-    fact: "As the youngest, Alan Ball was relentless box-to-box during the final.",
+    fact: "Ball was the youngest team member.",
   },
   {
     id: 307,
@@ -285,9 +285,9 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1966/wins/w7-world-champions-clue.png"),
     pictureLabel: "World Cup celebration",
     hint: "1966 WORLD CHAMPIONS",
-    answer: "THREE LIONS",
-    tileBankRowLengths: [5, 5],
-    fact: "England's triumph in 1966 remains the first and only major football tournament victory.",
+    answer: "THE THREE LIONS",
+    tileBankRowLengths: [3, 5, 5],
+    fact: "England won World Cup glory!",
   },
   {
     id: 308,
@@ -299,6 +299,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     hint: "RECOGNITION",
     answer: "INDIVIDUAL HONOURS",
     tileBankRowLengths: [10, 7],
-    fact: "The playing XI and Manager received state honours.",
+    fact: "Some of the team received state honours.",
   },
 ];

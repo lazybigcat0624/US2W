@@ -886,16 +886,16 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   clueStage: {
-    height: 156,
+    height: 168,
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
   clueStageCompact: {
-    height: 128,
+    height: 134,
   },
   clueStageSmall: {
-    height: 104,
+    height: 106,
   },
   picture: {
     fontSize: 72,
@@ -907,8 +907,8 @@ const styles = StyleSheet.create({
     fontSize: 44,
   },
   clueImageWrap: {
-    width: 220,
-    height: 120,
+    width: 212,
+    height: 148,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
@@ -916,24 +916,24 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   clueImageWrapCompact: {
-    width: 180,
-    height: 88,
+    width: 176,
+    height: 116,
   },
   clueImageWrapSmall: {
-    width: 140,
-    height: 68,
+    width: 144,
+    height: 92,
   },
   clueImageWrapPortrait: {
-    width: 110,
-    height: 150,
+    width: 130,
+    height: 158,
   },
   clueImageWrapPortraitCompact: {
-    width: 96,
-    height: 132,
+    width: 110,
+    height: 126,
   },
   clueImageWrapPortraitSmall: {
-    width: 84,
-    height: 116,
+    width: 92,
+    height: 100,
   },
   clueImage: {
     width: "100%",

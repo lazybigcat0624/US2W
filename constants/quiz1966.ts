@@ -11,7 +11,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Host nation",
     hint: "HOST NATION",
     answer: "ENGLAND",
-    fact: "England hosted the 1966 World Cup tournament.",
+    fact: "England hosted the World Cup.",
   },
   {
     id: 2,
@@ -22,7 +22,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "World Cup final venue",
     hint: "FINALS VENUE",
     answer: "WEMBLEY",
-    fact: "Wembley Stadium hosted the World Cup final.",
+    fact: "The final was played at Wembley.",
   },
   {
     id: 3,
@@ -34,7 +34,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "MANAGER",
     answer: "ALF RAMSEY",
     tileBankRowLengths: [5, 4],
-    fact: "Alf Ramsey was appointed England Manager in 1963.",
+    fact: "Ramsey was appointed in 1963.",
   },
   {
     id: 4,
@@ -46,7 +46,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "THE TROPHY",
     answer: "JULES RIMET TROPHY",
     tileBankRowLengths: [8, 8],
-    fact: "The trophy honoured the creator of the World Cup tournament.",
+    fact: "Rimet created the tournament.",
   },
   {
     id: 5,
@@ -57,7 +57,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Quarter-final opponents",
     hint: "QUARTER-FINAL",
     answer: "ARGENTINA",
-    fact: "England edged out Argentina 1-0 in a tight match.",
+    fact: "England edged Argentina 1-0.",
   },
   {
     id: 6,
@@ -69,7 +69,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "NEXT OPPONENTS",
     answer: "PORTUGAL",
     tileBankRowLengths: [8],
-    fact: "Semi-final opponents Portugal were dispatched 2-1.",
+    fact: "The Three Lions won 2-1.",
   },
   {
     id: 7,
@@ -81,7 +81,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "SAFE HANDS",
     answer: "GORDON BANKS",
     tileBankRowLengths: [5, 6],
-    fact: "Gordon Banks kept a clean sheet in the group stage.",
+    fact: "The nation's #1 goalkeeper.",
   },
   {
     id: 8,
@@ -93,7 +93,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "CAPTAIN",
     answer: "BOBBY MOORE",
     tileBankRowLengths: [5, 5],
-    fact: "Bobby Moore was the youngest ever England captain at 22.",
+    fact: "Moore became captain at 22.",
   },
   {
     id: 9,
@@ -102,10 +102,10 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     picture: "🇩🇪",
     pictureSource: require("@/assets/images/quiz/1966/mq9-germany-clue.png"),
     pictureLabel: "World Cup final opponents",
-    hint: "FINALS RIVALS",
+    hint: "THE FINAL",
     answer: "WEST GERMANY",
     tileBankRowLengths: [6, 5],
-    fact: "England were pushed hard in the final, but won 4-2 in extra-time.",
+    fact: "England won 4-2 in extra time.",
   },
   {
     id: 10,
@@ -117,6 +117,6 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "HAT TRICK HERO",
     answer: "GEOFF HURST",
     tileBankRowLengths: [6, 4],
-    fact: "Geoff Hurst was the first to score three goals in a World Cup final.",
+    fact: "First to score a hat trick in the Final.",
   },
 ];

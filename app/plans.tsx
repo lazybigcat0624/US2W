@@ -127,7 +127,7 @@ export default function PlansPage() {
                     {isProcessing
                       ? "Processing..."
                       : removeAdsPrice
-                        ? `Remove ads forever · ${removeAdsPrice}`
+                        ? `Remove ads forever · $4.99`
                         : "Remove ads forever"}
                   </Text>
                 </Pressable>
