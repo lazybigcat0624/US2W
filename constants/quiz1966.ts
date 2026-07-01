@@ -11,7 +11,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Host nation",
     hint: "HOST NATION",
     answer: "ENGLAND",
-    fact: "England hosted the World Cup.",
+    fact: "England hosted the 1966 World Cup.",
   },
   {
     id: 2,
@@ -34,7 +34,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "MANAGER",
     answer: "ALF RAMSEY",
     tileBankRowLengths: [5, 4],
-    fact: "Ramsey was appointed in 1963.",
+    fact: "Alf Ramsey was appointed in 1963.",
   },
   {
     id: 4,
@@ -46,7 +46,7 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "THE TROPHY",
     answer: "JULES RIMET TROPHY",
     tileBankRowLengths: [8, 8],
-    fact: "Rimet created the tournament.",
+    fact: "Jules Rimet created the tournament.",
   },
   {
     id: 5,
@@ -117,6 +117,6 @@ export const QUIZ_1966_QUESTIONS: QuizQuestion[] = [
     hint: "HAT TRICK HERO",
     answer: "GEOFF HURST",
     tileBankRowLengths: [6, 4],
-    fact: "First to score a hat trick in the Final.",
+    fact: "The first hat trick in a World Cup Final.",
   },
 ];

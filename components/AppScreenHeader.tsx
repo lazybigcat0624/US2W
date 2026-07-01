@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { BRAND_LOGO_ASPECT } from '@/constants/branding';
 import { ReactNode } from 'react';
 import {
   Pressable,
@@ -8,7 +8,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BRAND_LOGO_ASPECT } from '@/constants/branding';
+import AppBrandLogo from '@/components/AppBrandLogo';
+import EnglandFlag from '@/components/EnglandFlag';
 import { useScreenLayout } from '@/utils/responsive';
 
 type AppScreenHeaderProps = {
@@ -20,13 +21,9 @@ type AppScreenHeaderProps = {
   centerElement?: ReactNode;
   hideLogo?: boolean;
   compact?: boolean;
-  /** Width of the left slot when using leftElement (e.g. England flag). */
   leftSlotSize?: number;
-  /** Width of the right slot when using rightElement (e.g. 3L2W logo). */
   rightSlotSize?: number;
-  /** Studio credit under the title (small italic). */
   subtitleVariant?: 'default' | 'studio' | 'tagline';
-  /** Home header: smaller title on two lines so it is not truncated. */
   titleVariant?: 'default' | 'home';
   style?: ViewStyle;
 };
@@ -48,109 +45,141 @@ export default function AppScreenHeader({
 }: AppScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
-  const logoSize = compact
-    ? isVeryShortPhone
-      ? 36
-      : isSmallPhone
-        ? 40
-        : 48
-    : isSmallPhone
-      ? 48
-      : 56;
-  const leftSize = leftSlotSize ?? logoSize;
-  const rightSize = rightSlotSize ?? logoSize;
-  const titleLines =
-    titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
-  const minHeight = compact
-    ? Math.max(isVeryShortPhone ? 46 : isSmallPhone ? 52 : 58, leftSize, rightSize)
-    : titleLines === 2
-      ? Math.max(isSmallPhone ? 64 : 72, leftSize, rightSize)
-      : Math.max(isSmallPhone ? 56 : 64, leftSize, rightSize);
+  const titleLines = titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
 
-  const logo = (
-    <Image
-      source={require('../assets/images/brand_logo_header.png')}
-      style={{ width: logoSize * BRAND_LOGO_ASPECT, height: logoSize }}
-      contentFit="contain"
-      transition={0}
-      cachePolicy="memory-disk"
-    />
+  const baseRowHeight = compact
+    ? isVeryShortPhone
+      ? 48
+      : isSmallPhone
+        ? 52
+        : 56
+    : titleVariant === 'home'
+      ? isSmallPhone
+        ? 68
+        : 76
+      : isSmallPhone
+        ? 56
+        : 64;
+
+  const rowHeight = Math.max(
+    baseRowHeight,
+    leftSlotSize ?? 0,
+    rightSlotSize ?? 0,
   );
+
+  const flagWidth = Math.round(
+    compact
+      ? isSmallPhone
+        ? 52
+        : 58
+      : isSmallPhone
+        ? 60
+        : 68,
+  );
+  const flagSlotWidth = leftSlotSize ?? flagWidth;
+  const logoHeight = rowHeight;
+  const logoWidth = Math.round(logoHeight * BRAND_LOGO_ASPECT);
+  const logoSlotWidth = rightSlotSize ?? logoWidth;
+
+  const titleGutter = Math.max(flagSlotWidth, logoSlotWidth) + 6;
+
+  const useDefaultBranding =
+    !hideLogo && leftElement === undefined && rightElement === undefined;
+
+  const defaultLeft = <EnglandFlag width={flagWidth} />;
+  const logoNode = <AppBrandLogo size={logoHeight} />;
+  const defaultRight = onLogoPress ? (
+    <Pressable
+      onPress={onLogoPress}
+      style={styles.sidePressable}
+      accessibilityLabel="Go home"
+    >
+      {logoNode}
+    </Pressable>
+  ) : (
+    logoNode
+  );
+
+  const leftSlot = leftElement ?? (useDefaultBranding ? defaultLeft : null);
+  const rightSlot = hideLogo
+    ? rightElement ?? null
+    : rightElement ?? (useDefaultBranding ? defaultRight : null);
 
   return (
     <View
       style={[
         styles.header,
-        {
-          paddingTop: insets.top + (isVeryShortPhone ? 4 : 8),
-          paddingHorizontal: isSmallPhone ? 10 : 14,
-        },
+        { paddingTop: insets.top + (isVeryShortPhone ? 4 : 8) },
         style,
       ]}
     >
-      <View style={[styles.headerContent, { minHeight }]}>
-        {leftElement ? (
-          <View style={[styles.logoSlot, { width: leftSize, height: leftSize }]}>{leftElement}</View>
-        ) : hideLogo ? (
-          <View style={[styles.logoSlot, { width: logoSize, height: logoSize }]} />
-        ) : onLogoPress ? (
-          <Pressable
-            onPress={onLogoPress}
-            style={[styles.logoSlot, { width: logoSize, height: logoSize }]}
-            hitSlop={8}
+      <View style={[styles.headerContent, { minHeight: rowHeight }]}>
+        <View style={styles.sideRow}>
+          <View
+            style={[
+              styles.sideSlot,
+              { width: flagSlotWidth, height: rowHeight },
+            ]}
           >
-            {logo}
-          </Pressable>
-        ) : (
-          <View style={[styles.logoSlot, { width: logoSize, height: logoSize }]}>{logo}</View>
-        )}
+            {leftSlot}
+          </View>
 
-        <View style={styles.titleContainer}>
-          {centerElement ? (
-            centerElement
-          ) : (
-            <>
-              <Text
-                style={[
-                  styles.title,
-                  titleVariant === 'home'
-                    ? styles.titleHome
-                    : compact
-                      ? [styles.titleCompact, isSmallPhone && styles.titleCompactSmall]
-                      : styles.titleDefault,
-                ]}
-                numberOfLines={titleLines}
-                adjustsFontSizeToFit={titleVariant === 'home' || compact}
-                minimumFontScale={0.82}
-              >
-                {title}
-              </Text>
-              {subtitle ? (
-                <Text
-                  style={[
-                    styles.subtitle,
-                    subtitleVariant === 'studio' && styles.subtitleStudio,
-                    subtitleVariant === 'tagline' && styles.subtitleTagline,
-                    subtitleVariant === 'default' &&
-                      (compact ? styles.subtitleCompact : styles.subtitleDefault),
-                  ]}
-                  numberOfLines={2}
-                >
-                  {subtitle}
-                </Text>
-              ) : null}
-            </>
-          )}
+          <View
+            style={[
+              styles.sideSlot,
+              { width: logoSlotWidth, height: rowHeight },
+            ]}
+          >
+            {rightSlot}
+          </View>
         </View>
 
-        <View style={[styles.rightSlot, { width: rightSize, minHeight: rightSize }]}>
-          {rightElement && onLogoPress ? (
-            <Pressable onPress={onLogoPress} hitSlop={8} style={styles.rightPressable}>
-              {rightElement}
-            </Pressable>
-          ) : (
-            rightElement
-          )}
+        <View
+          style={[styles.titleOverlay, { paddingHorizontal: titleGutter }]}
+          pointerEvents="box-none"
+        >
+          <View style={styles.titleContainer} pointerEvents="none">
+            {centerElement ? (
+              centerElement
+            ) : (
+              <>
+                <Text
+                  style={[
+                    styles.title,
+                    titleVariant === 'home'
+                      ? styles.titleHome
+                      : compact
+                        ? [
+                            styles.titleCompact,
+                            isSmallPhone && styles.titleCompactSmall,
+                          ]
+                        : styles.titleDefault,
+                  ]}
+                  numberOfLines={titleLines}
+                  adjustsFontSizeToFit={titleVariant === 'home' || compact}
+                  minimumFontScale={0.82}
+                >
+                  {title}
+                </Text>
+                {subtitle ? (
+                  <Text
+                    style={[
+                      styles.subtitle,
+                      subtitleVariant === 'studio' && styles.subtitleStudio,
+                      subtitleVariant === 'tagline' && styles.subtitleTagline,
+                      subtitleVariant === 'default' &&
+                        (compact
+                          ? styles.subtitleCompact
+                          : styles.subtitleDefault),
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </View>
         </View>
       </View>
     </View>
@@ -160,25 +189,40 @@ export default function AppScreenHeader({
 const styles = StyleSheet.create({
   header: {
     backgroundColor: '#DC143C',
-    paddingBottom: 10,
-    paddingHorizontal: 14,
+    paddingBottom: 8,
+    paddingHorizontal: 8,
     flexShrink: 0,
   },
   headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    position: 'relative',
     width: '100%',
   },
-  logoSlot: {
+  sideRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  sideSlot: {
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'visible',
+  },
+  sidePressable: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    height: '100%',
+  },
+  titleOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   titleContainer: {
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
+    width: '100%',
   },
   title: {
     color: '#FFD700',
@@ -229,13 +273,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 18,
     opacity: 0.95,
-  },
-  rightSlot: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rightPressable: {
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

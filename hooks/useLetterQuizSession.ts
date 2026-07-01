@@ -27,12 +27,12 @@ type QuizSessionOptions = {
 };
 
 function prepareQuestion(question: QuizQuestion): PreparedQuestion {
-  const screenWidth = Dimensions.get("window").width;
+  const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
   return {
     ...question,
     letterPoints: scoreAnswer(question.answer),
-    tiles: buildLetterTiles(question, screenWidth),
-    slots: buildLetterSlots(question, screenWidth),
+    tiles: buildLetterTiles(question, screenWidth, screenHeight),
+    slots: buildLetterSlots(question, screenWidth, screenHeight),
   };
 }
 

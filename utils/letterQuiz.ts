@@ -42,11 +42,82 @@ function computeSlotSize(letterCount: number, screenWidth: number): number {
   );
 }
 
-function rowFitsOnScreen(letterCount: number, screenWidth: number): boolean {
-  return computeSlotSize(letterCount, screenWidth) >= minComfortableSlotSize(screenWidth);
+function isSmallLayout(screenWidth: number, screenHeight?: number): boolean {
+  return screenWidth <= 375 || (screenHeight ?? 900) <= 700;
 }
 
-function wordRowsFromAnswer(answer: string): string[][] | null {
+function layoutSlotSize(
+  rowLength: number,
+  screenWidth: number,
+  screenHeight?: number,
+): number {
+  const isSmall = isSmallLayout(screenWidth, screenHeight);
+  const horizontalPadding = isSmall ? HORIZONTAL_PADDING_SMALL : HORIZONTAL_PADDING;
+  const tileBankPadding = isSmall ? 4 : 8;
+  const slotGap = isSmall ? 4 : SLOT_GAP;
+  const maxSlot = isSmall ? 36 : MAX_SLOT_SIZE;
+  const minSlot = isSmall ? MIN_SLOT_SIZE : 30;
+
+  return Math.min(
+    maxSlot,
+    Math.max(
+      minSlot,
+      Math.floor(
+        (screenWidth - horizontalPadding - tileBankPadding - (rowLength - 1) * slotGap) /
+          rowLength,
+      ),
+    ),
+  );
+}
+
+function rowFitsOnScreen(
+  letterCount: number,
+  screenWidth: number,
+  screenHeight?: number,
+): boolean {
+  const minComfortable = isSmallLayout(screenWidth, screenHeight)
+    ? MIN_COMFORTABLE_SLOT_SIZE_SMALL
+    : MIN_COMFORTABLE_SLOT_SIZE;
+  return layoutSlotSize(letterCount, screenWidth, screenHeight) >= minComfortable;
+}
+
+function packWordsIntoRows(
+  words: string[],
+  screenWidth: number,
+  screenHeight?: number,
+): string[][] {
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+
+  for (const word of words) {
+    const letters = normalizeAnswer(word).split("");
+    const nextLen = currentRow.length + letters.length;
+
+    if (
+      currentRow.length === 0 ||
+      rowFitsOnScreen(nextLen, screenWidth, screenHeight) ||
+      nextLen <= 8
+    ) {
+      currentRow.push(...letters);
+      continue;
+    }
+
+    rows.push(currentRow);
+    currentRow = [...letters];
+  }
+
+  if (currentRow.length > 0) {
+    rows.push(currentRow);
+  }
+
+  return rows;
+}
+
+function wordRowsFromAnswer(
+  answer: string,
+  screenWidth: number,
+  screenHeight?: number,
+): string[][] | null {
   const words = answer
     .trim()
     .toUpperCase()
@@ -54,7 +125,7 @@ function wordRowsFromAnswer(answer: string): string[][] | null {
     .filter(Boolean);
   if (words.length <= 1) return null;
 
-  return words.map((word) => normalizeAnswer(word).split(""));
+  return packWordsIntoRows(words, screenWidth, screenHeight);
 }
 
 function positionsFromRowLengths(lengths: number[]): { bankRow: number; bankCol: number }[] {
@@ -67,11 +138,27 @@ function positionsFromRowLengths(lengths: number[]): { bankRow: number; bankCol:
   return positions;
 }
 
-function tileBankRowLengths(question: QuizQuestion, screenWidth?: number): number[] {
+function tileBankRowLengths(
+  question: QuizQuestion,
+  screenWidth?: number,
+  screenHeight?: number,
+): number[] {
+  const width = screenWidth ?? 390;
+  const answerRows = answerToRows(question.answer, width, screenHeight);
+  const answerLetterCount = normalizeAnswer(question.answer).length;
+
   if (question.tileBankRowLengths?.length) {
-    return question.tileBankRowLengths;
+    const explicit = question.tileBankRowLengths;
+    const explicitCount = explicit.reduce((sum, rowLen) => sum + rowLen, 0);
+    const decoyCount = (question.decoyLetters ?? []).length;
+
+    if (decoyCount === 0 && explicitCount === answerLetterCount) {
+      return answerRows.map((row) => row.length);
+    }
+
+    return explicit;
   }
-  const answerRows = answerToRows(question.answer, screenWidth);
+
   const decoyCount = (question.decoyLetters ?? []).length;
   if (decoyCount === 0) {
     return answerRows.map((row) => row.length);
@@ -103,10 +190,14 @@ function splitLettersIntoBalancedRows(letters: string[], screenWidth: number): s
   return rows;
 }
 
-/** Lay out answer letters: one word per row when spaced, else one row or balanced rows. */
-export function answerToRows(answer: string, screenWidth?: number): string[][] {
+/** Lay out answer letters: pack words onto shared rows when they fit on screen. */
+export function answerToRows(
+  answer: string,
+  screenWidth?: number,
+  screenHeight?: number,
+): string[][] {
   const width = screenWidth ?? 390;
-  const wordRows = wordRowsFromAnswer(answer);
+  const wordRows = wordRowsFromAnswer(answer, width, screenHeight);
   if (wordRows) return wordRows;
 
   const allLetters = normalizeAnswer(answer).split("");
@@ -141,11 +232,17 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-export function buildLetterTiles(question: QuizQuestion, screenWidth?: number): LetterTile[] {
+export function buildLetterTiles(
+  question: QuizQuestion,
+  screenWidth?: number,
+  screenHeight?: number,
+): LetterTile[] {
   const answerLetters = normalizeAnswer(question.answer).split("");
   const decoys = (question.decoyLetters ?? []).map((letter) => letter.toUpperCase());
   const allLetters = [...answerLetters, ...decoys];
-  const positions = positionsFromRowLengths(tileBankRowLengths(question, screenWidth));
+  const positions = positionsFromRowLengths(
+    tileBankRowLengths(question, screenWidth, screenHeight),
+  );
 
   if (positions.length !== allLetters.length) {
     throw new Error(
@@ -193,8 +290,12 @@ export function applyAnswerCheck(slots: LetterSlot[]): {
   return { slots: next, newlyLocked, totalCorrect };
 }
 
-export function buildLetterSlots(question: QuizQuestion, screenWidth?: number): LetterSlot[] {
-  const rows = answerToRows(question.answer, screenWidth);
+export function buildLetterSlots(
+  question: QuizQuestion,
+  screenWidth?: number,
+  screenHeight?: number,
+): LetterSlot[] {
+  const rows = answerToRows(question.answer, screenWidth, screenHeight);
   let index = 0;
 
   return rows.flatMap((row) =>

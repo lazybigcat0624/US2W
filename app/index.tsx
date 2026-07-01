@@ -1,13 +1,5 @@
-import AppBrandLogo from '@/components/AppBrandLogo';
 import AppScreenHeader from '@/components/AppScreenHeader';
-import EnglandFlag from '@/components/EnglandFlag';
 import WCGrid from '@/components/wcgrid';
-import {
-  BRAND_FLAG_WIDTH,
-  BRAND_LOGO_SIZE,
-  brandFlagSlotSize,
-  brandLogoSlotSize,
-} from '@/constants/branding';
 import { useScreenLayout } from '@/utils/responsive';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -26,10 +18,6 @@ export default function HomeScreen() {
         subtitle="BY WINSYM STUDIOS"
         subtitleVariant="studio"
         titleVariant="home"
-        leftElement={<EnglandFlag width={BRAND_FLAG_WIDTH} />}
-        rightElement={<AppBrandLogo size={BRAND_LOGO_SIZE} />}
-        leftSlotSize={brandFlagSlotSize()}
-        rightSlotSize={brandLogoSlotSize()}
       />
       <View style={styles.contentWrapper}>
         <View

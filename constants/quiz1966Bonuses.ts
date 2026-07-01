@@ -12,7 +12,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     picture: "🤦",
     pictureSource: require("@/assets/images/quiz/1966/setbacks/sb1-facepalm-clue.png"),
     pictureLabel: "Facepalm",
-    hint: "SCORELESS DRAW",
+    hint: "OPENING MATCH",
     answer: "URUGUAY",
     tileBankRowLengths: [7],
     fact: "The 0-0 result drew heavy criticism.",
@@ -127,7 +127,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "MOVIE SET VISIT",
     answer: "YOU ONLY LIVE TWICE",
     tileBankRowLengths: [8, 8],
-    fact: "The team reset and refocused.",
+    fact: "It helped the team reset and refocus.",
   },
   {
     id: 203,
@@ -163,7 +163,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     hint: "FAMOUS FORMATION",
     answer: "WINGLESS WONDERS",
     tileBankRowLengths: [8, 7],
-    fact: "A 4-1-3-2 was used during the finals.",
+    fact: "A 4-1-3-2 was used during the knockout stage.",
   },
   {
     id: 206,

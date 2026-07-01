@@ -8,9 +8,10 @@ export const BRAND_FLAG_WIDTH = isSmallScreen ? 82 : 94;
 /** 3L2W crest height in app headers (width derived from logo aspect). */
 export const BRAND_LOGO_SIZE = isSmallScreen ? 88 : 102;
 
-/** Source aspect ratios for header PNGs (matches optimized assets). */
-export const ENGLAND_FLAG_ASPECT = 2214 / 3030;
-export const BRAND_LOGO_ASPECT = 186 / 241;
+/** Source aspect ratios for header PNGs (from actual asset dimensions). */
+export const ENGLAND_FLAG_ASPECT = 1236 / 2048;
+/** Header crest is a square PNG — width equals height. */
+export const BRAND_LOGO_ASPECT = 1;
 
 export function brandFlagHeight(flagWidth = BRAND_FLAG_WIDTH): number {
   return Math.round(flagWidth * ENGLAND_FLAG_ASPECT);

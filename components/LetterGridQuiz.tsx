@@ -203,8 +203,8 @@ export default function LetterGridQuiz({
   onRevealClue,
   onWatchAdForClue,
 }: LetterGridQuizProps) {
-  const { width: screenWidth, isSmallPhone } = useScreenLayout();
-  const rows = answerToRows(answer, screenWidth);
+  const { width: screenWidth, height: screenHeight, isSmallPhone } = useScreenLayout();
+  const rows = answerToRows(answer, screenWidth, screenHeight);
   const tileBankRows = useMemo(() => {
     const bankRows = new Map<number, LetterTile[]>();
     for (const tile of allTiles) {
@@ -237,7 +237,7 @@ export default function LetterGridQuiz({
           horizontalPadding -
           tileBankPadding -
           (maxRowLength - 1) * tileGap) /
-          maxRowLength,
+        maxRowLength,
       ),
     ),
   );
@@ -355,13 +355,24 @@ export default function LetterGridQuiz({
             ) : (
               <View style={styles.actionSideSlot} />
             )}
-            {showDragHint ? (
-              <Text style={[styles.dragHint, { color: dragHintColor }]}>
-                Drag tiles into the grid, or tap to fill
-              </Text>
-            ) : (
-              <View style={styles.dragHintSpacer} />
-            )}
+            <View style={styles.actionCenterSlot}>
+              {showWatchAdForClue ? (
+                <Pressable
+                  style={[
+                    styles.watchAdButton,
+                    (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
+                  ]}
+                  disabled={disabled || watchAdForClueDisabled}
+                  onPress={onWatchAdForClue}
+                >
+                  <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
+                </Pressable>
+              ) : showDragHint ? (
+                <Text style={[styles.dragHint, { color: dragHintColor }]}>
+                  Drag tiles into the grid, or tap to fill
+                </Text>
+              ) : null}
+            </View>
             {showClueButton ? (
               <Pressable
                 style={[
@@ -379,18 +390,7 @@ export default function LetterGridQuiz({
             )}
           </View>
 
-          {showWatchAdForClue ? (
-            <Pressable
-              style={[
-                styles.watchAdButton,
-                (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
-              ]}
-              disabled={disabled || watchAdForClueDisabled}
-              onPress={onWatchAdForClue}
-            >
-              <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
-            </Pressable>
-          ) : null}
+
         </>
       )}
     </View>
@@ -493,6 +493,13 @@ const styles = StyleSheet.create({
   actionSideSlot: {
     width: 64,
   },
+  actionCenterSlot: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
   actionButton: {
     borderRadius: 8,
     borderWidth: 2,
@@ -510,23 +517,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   dragHint: {
-    flex: 1,
     color: "#E2E8F0",
     fontSize: 11,
     fontWeight: "600",
     textAlign: "center",
   },
-  dragHintSpacer: {
-    flex: 1,
-  },
   watchAdButton: {
-    alignSelf: "center",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#F59E0B",
     backgroundColor: "rgba(245, 158, 11, 0.15)",
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingVertical: 8,
+    maxWidth: "100%",
+    alignItems: "center",
   },
   watchAdButtonText: {
     color: "#FCD34D",

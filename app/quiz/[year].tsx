@@ -916,24 +916,24 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   clueImageWrapCompact: {
-    width: 176,
-    height: 116,
+    width: 150,
+    height: 100,
   },
   clueImageWrapSmall: {
-    width: 144,
-    height: 92,
+    width: 120,
+    height: 80,
   },
   clueImageWrapPortrait: {
-    width: 130,
-    height: 158,
+    width: 100,
+    height: 75,
   },
   clueImageWrapPortraitCompact: {
-    width: 110,
-    height: 126,
+    width: 80,
+    height: 90,
   },
   clueImageWrapPortraitSmall: {
-    width: 92,
-    height: 100,
+    width: 60,
+    height: 45,
   },
   clueImage: {
     width: "100%",
@@ -960,7 +960,7 @@ const styles = StyleSheet.create({
   hintSmall: {
     fontSize: 15,
     letterSpacing: 0.5,
-    minHeight: 40,
+    minHeight: 20,
   },
   correctPoints: {
     fontWeight: "800",
