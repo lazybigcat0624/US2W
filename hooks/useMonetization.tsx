@@ -63,8 +63,10 @@ export function MonetizationProvider({ children }: { children: ReactNode }) {
   }, [refreshMonetization]);
 
   const purchaseRemoveAds = useCallback(async () => {
-    await purchaseRemoveAdsBilling();
-    await refreshMonetization();
+    const purchased = await purchaseRemoveAdsBilling();
+    if (purchased) {
+      await refreshMonetization();
+    }
   }, [refreshMonetization]);
 
   const restorePurchases = useCallback(async () => {

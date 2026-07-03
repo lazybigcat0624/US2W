@@ -200,34 +200,49 @@ export async function showInterstitialAd(): Promise<boolean> {
   }
 }
 
-export async function showRewardedAd(): Promise<boolean> {
-  if (Platform.OS === "web") return true;
+export type RewardedAdResult =
+  | { success: true }
+  | { success: false; reason: "unavailable" | "not_loaded" | "dismissed" | "error" };
+
+async function ensureRewardedAdReady(timeoutMs = 12000): Promise<boolean> {
+  if (preloadedRewarded?.loaded) return true;
+
+  await prepareRewardedAd();
+  await waitForRewardedReady(timeoutMs);
+  if (preloadedRewarded?.loaded) return true;
+
+  await prepareRewardedAd();
+  await waitForRewardedReady(timeoutMs);
+  return !!preloadedRewarded?.loaded;
+}
+
+export async function showRewardedAd(): Promise<RewardedAdResult> {
+  if (Platform.OS === "web") return { success: true };
 
   const ads = await getMobileAds();
-  if (!ads) return true;
+  if (!ads) return { success: false, reason: "unavailable" };
 
   try {
     await initializeAds();
     const { AdEventType, RewardedAdEventType } = ads;
 
-    if (!preloadedRewarded?.loaded) {
-      await prepareRewardedAd();
-      await waitForRewardedReady(8000);
+    if (!(await ensureRewardedAdReady())) {
+      return { success: false, reason: "not_loaded" };
     }
 
     const slot = preloadedRewarded;
-    if (!slot?.loaded) return false;
+    if (!slot?.loaded) return { success: false, reason: "not_loaded" };
 
-    return await new Promise<boolean>((resolve) => {
+    return await new Promise<RewardedAdResult>((resolve) => {
       let settled = false;
       let earnedReward = false;
 
-      const finish = (success: boolean) => {
+      const finish = (result: RewardedAdResult) => {
         if (settled) return;
         settled = true;
         clearPreloadedRewarded();
         void prepareRewardedAd();
-        resolve(success);
+        resolve(result);
       };
 
       const unsubEarned = slot.ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => {
@@ -238,22 +253,44 @@ export async function showRewardedAd(): Promise<boolean> {
         unsubEarned();
         unsubClosed();
         unsubError();
-        finish(earnedReward);
+        // Android can emit CLOSED before EARNED_REWARD — wait briefly for the reward event.
+        setTimeout(() => {
+          finish(
+            earnedReward
+              ? { success: true }
+              : { success: false, reason: "dismissed" },
+          );
+        }, 500);
       });
 
       const unsubError = slot.ad.addAdEventListener(AdEventType.ERROR, () => {
         unsubEarned();
         unsubClosed();
         unsubError();
-        finish(false);
+        finish({ success: false, reason: "error" });
       });
 
-      slot.ad.show().catch(() => finish(false));
-      setTimeout(() => finish(false), 12000);
+      slot.ad.show().catch(() => finish({ success: false, reason: "error" }));
+      setTimeout(() => finish({ success: false, reason: "error" }), 15000);
     });
   } catch (error) {
     console.warn("Rewarded ad failed:", error);
-    return false;
+    return { success: false, reason: "error" };
+  }
+}
+
+export function rewardedAdFailureMessage(
+  result: Extract<RewardedAdResult, { success: false }>,
+): string {
+  switch (result.reason) {
+    case "not_loaded":
+      return "Ad couldn't load. Check your connection and try again.";
+    case "dismissed":
+      return "Watch the full ad to unlock another clue.";
+    case "unavailable":
+      return "Ads aren't available on this device right now.";
+    default:
+      return "Ad couldn't play. Please try again.";
   }
 }
 

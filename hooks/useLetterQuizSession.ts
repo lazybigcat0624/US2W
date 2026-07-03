@@ -254,10 +254,15 @@ export function useLetterQuizSession(
   }, [canRevealClue, currentQuestion]);
 
   const grantRewardedClue = useCallback(() => {
-    if (!canWatchAdForClue) return false;
-    setRewardedCluesGranted((prev) => prev + 1);
-    return true;
-  }, [canWatchAdForClue]);
+    if (unlimitedClues) return false;
+    let granted = false;
+    setRewardedCluesGranted((prev) => {
+      if (prev >= MAX_REWARDED_CLUES_PER_QUESTION) return prev;
+      granted = true;
+      return prev + 1;
+    });
+    return granted;
+  }, [unlimitedClues]);
 
   const checkAnswer = useCallback(() => {
     if (revealed || !isComplete || !currentQuestion) return;
