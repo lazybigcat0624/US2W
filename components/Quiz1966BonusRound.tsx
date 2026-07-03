@@ -1,6 +1,7 @@
 import { get1966BonusPacks } from "@/constants/quizzes";
 import { QuizPackId } from "@/constants/types";
 import { Level1PackScores } from "@/utils/quizProgress";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -14,19 +15,19 @@ const PACK_ROUTES: Record<Exclude<QuizPackId, "main">, string> = {
 
 const CARD_COPY: Record<
   Exclude<QuizPackId, "main">,
-  { title: string; subtitle: string }
+  { title: string; questionCount: string }
 > = {
   setbacks: {
     title: "Setbacks & Controversies",
-    subtitle: "8 questions · setbacks & controversies",
+    questionCount: "8 questions",
   },
   pivots: {
     title: "Pivots & Tactics",
-    subtitle: "8 questions · tactical pivots",
+    questionCount: "8 questions",
   },
   wins: {
     title: "Wins & Celebrations",
-    subtitle: "8 questions · wins & successes",
+    questionCount: "8 questions",
   },
 };
 
@@ -38,7 +39,6 @@ type Quiz1966BonusRoundProps = {
 };
 
 export default function Quiz1966BonusRound({
-  totalScore,
   onRetryMain,
   onBackHome,
 }: Quiz1966BonusRoundProps) {
@@ -56,7 +56,7 @@ export default function Quiz1966BonusRound({
     return () => {
       active = false;
     };
-  }, [totalScore]);
+  }, []);
 
   return (
     <ScrollView
@@ -65,7 +65,6 @@ export default function Quiz1966BonusRound({
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.headline}>Bonus Quiz</Text>
-      <Text style={styles.scoreLine}>{totalScore.toLocaleString()} pts · Main Quiz complete</Text>
       <View style={styles.cards}>
         {packs.map((pack) => {
           const id = pack.id as Exclude<QuizPackId, "main">;
@@ -73,24 +72,29 @@ export default function Quiz1966BonusRound({
           const completed = packScores?.[id];
           return (
             <View key={pack.id} style={styles.card}>
-              <Text style={styles.cardEmoji}>{pack.emoji}</Text>
-              <Text style={styles.cardTitle}>{copy.title}</Text>
-              <Text style={styles.cardSubtitle}>{copy.subtitle}</Text>
-              {completed ? (
-                <Text style={styles.completedBadge}>
-                  ✓ {completed.score.toLocaleString()} pts
-                </Text>
-              ) : null}
-              <Pressable
-                style={styles.playButton}
-                onPress={() =>
-                  router.push(`/quiz/1966?pack=${PACK_ROUTES[id]}` as never)
-                }
-              >
-                <Text style={styles.playButtonText}>
-                  {completed ? "Play Again" : "Play Bonus"}
-                </Text>
-              </Pressable>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardEmoji}>{pack.emoji}</Text>
+                <View style={styles.cardTitleBlock}>
+                  <Text style={styles.cardTitle}>{copy.title}</Text>
+                  {completed ? (
+                    <Text style={styles.completedBadge}>
+                      ✓ {completed.score.toLocaleString()} pts
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+              <View style={styles.cardFooter}>
+                <Text style={styles.cardMeta}>{copy.questionCount}</Text>
+                <Pressable
+                  style={styles.playIconButton}
+                  accessibilityLabel={completed ? "Play again" : "Play bonus"}
+                  onPress={() =>
+                    router.push(`/quiz/1966?pack=${PACK_ROUTES[id]}` as never)
+                  }
+                >
+                  <Ionicons name="play" size={20} color="#0F172A" style={styles.playIcon} />
+                </Pressable>
+              </View>
             </View>
           );
         })}
@@ -119,24 +123,17 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   scrollContent: {
-    gap: 12,
-    paddingBottom: 8,
+    gap: 10,
+    paddingBottom: 16,
   },
   headline: {
     color: "#7DD3FC",
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "900",
     textAlign: "center",
   },
-  scoreLine: {
-    color: "#E0F2FE",
-    fontSize: 15,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: 4,
-  },
   cards: {
-    gap: 12,
+    gap: 10,
     width: "100%",
   },
   card: {
@@ -144,45 +141,58 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 2,
     borderColor: "#38BDF8",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 10,
+  },
+  cardHeader: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 10,
   },
   cardEmoji: {
-    fontSize: 28,
-    marginBottom: 4,
+    fontSize: 26,
+  },
+  cardTitleBlock: {
+    flex: 1,
+    gap: 2,
   },
   cardTitle: {
     color: "#BAE6FD",
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "900",
-    textAlign: "center",
-  },
-  cardSubtitle: {
-    marginTop: 2,
-    color: "#94A3B8",
-    fontSize: 13,
-    textAlign: "center",
   },
   completedBadge: {
-    marginTop: 8,
     color: "#4ADE80",
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "800",
   },
-  playButton: {
-    marginTop: 12,
-    backgroundColor: "#38BDF8",
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    alignSelf: "stretch",
+  cardFooter: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  playButtonText: {
-    color: "#0F172A",
-    fontSize: 15,
-    fontWeight: "900",
+  cardMeta: {
+    color: "#94A3B8",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  playIconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#38BDF8",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  playIcon: {
+    marginLeft: 2,
   },
   totalHint: {
     color: "#94A3B8",

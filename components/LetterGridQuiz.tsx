@@ -1,7 +1,7 @@
 import { LetterSlot, LetterTile } from "@/constants/types";
 import { QUIZ_ACTION_BUTTON } from "@/constants/quizThemes";
 import type { QuizButtonTheme } from "@/constants/quizThemes";
-import { answerToRows } from "@/utils/letterQuiz";
+import { answerToRowWordGroups } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
 import { useCallback, useMemo, useRef } from "react";
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
@@ -17,6 +17,7 @@ type SlotLayout = LayoutRectangle & { index: number };
 
 type LetterGridQuizProps = {
   answer: string;
+  answerRows?: string[];
   slots: LetterSlot[];
   allTiles: LetterTile[];
   availableTiles: LetterTile[];
@@ -38,6 +39,7 @@ type LetterGridQuizProps = {
   dragHintColor?: string;
   tileBankBackground?: string;
   actionButtonTheme?: QuizButtonTheme;
+  watchAdButtonTheme?: QuizButtonTheme;
   onPlaceTile: (tileId: string, slotIndex: number) => void;
   onPlaceTileFirstEmpty: (tileId: string) => void;
   onRemoveFromSlot: (slotIndex: number) => void;
@@ -67,13 +69,21 @@ function ScrabbleTileFace({ letter, style }: ScrabbleTileFaceProps) {
 
 type AnswerSlotProps = {
   slot: LetterSlot;
-  slotSize: number;
+  tileSize: number;
+  gridEmptySize: number;
   disabled?: boolean;
   onRemoveFromSlot: (slotIndex: number) => void;
   onMeasure: (index: number, layout: LayoutRectangle) => void;
 };
 
-function AnswerSlot({ slot, slotSize, disabled, onRemoveFromSlot, onMeasure }: AnswerSlotProps) {
+function AnswerSlot({
+  slot,
+  tileSize,
+  gridEmptySize,
+  disabled,
+  onRemoveFromSlot,
+  onMeasure,
+}: AnswerSlotProps) {
   const isLocked = Boolean(slot.locked);
   const slotRef = useRef<View>(null);
 
@@ -89,19 +99,23 @@ function AnswerSlot({ slot, slotSize, disabled, onRemoveFromSlot, onMeasure }: A
       <Pressable
         disabled={disabled || isLocked || slot.letter === null}
         onPress={() => onRemoveFromSlot(slot.index)}
-        style={[
-          styles.slot,
-          { width: slotSize, height: slotSize },
-          slot.letter ? styles.slotFilled : null,
-          isLocked ? styles.slotLocked : null,
-        ]}
+        hitSlop={6}
+        style={[styles.slotHitArea, { width: tileSize, height: tileSize }]}
       >
         {slot.letter ? (
           <ScrabbleTileFace
             letter={slot.letter}
-            style={{ width: slotSize - 2, height: slotSize - 2 }}
+            style={{ width: tileSize, height: tileSize }}
           />
-        ) : null}
+        ) : (
+          <View
+            style={[
+              styles.slot,
+              { width: gridEmptySize, height: gridEmptySize },
+              isLocked ? styles.slotLocked : null,
+            ]}
+          />
+        )}
       </Pressable>
     </View>
   );
@@ -180,6 +194,7 @@ function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTil
 
 export default function LetterGridQuiz({
   answer,
+  answerRows,
   slots,
   allTiles,
   availableTiles,
@@ -196,6 +211,7 @@ export default function LetterGridQuiz({
   dragHintColor = "#E2E8F0",
   tileBankBackground = "rgba(15, 23, 42, 0.35)",
   actionButtonTheme,
+  watchAdButtonTheme,
   onPlaceTile,
   onPlaceTileFirstEmpty,
   onRemoveFromSlot,
@@ -204,7 +220,10 @@ export default function LetterGridQuiz({
   onWatchAdForClue,
 }: LetterGridQuizProps) {
   const { width: screenWidth, height: screenHeight, isSmallPhone } = useScreenLayout();
-  const rows = answerToRows(answer, screenWidth, screenHeight);
+  const rowWordGroups = useMemo(
+    () => answerToRowWordGroups(answer, screenWidth, screenHeight, answerRows),
+    [answer, answerRows, screenHeight, screenWidth],
+  );
   const tileBankRows = useMemo(() => {
     const bankRows = new Map<number, LetterTile[]>();
     for (const tile of allTiles) {
@@ -216,32 +235,52 @@ export default function LetterGridQuiz({
       .sort(([a], [b]) => a - b)
       .map(([, rowTiles]) => rowTiles.sort((a, b) => a.bankCol - b.bankCol));
   }, [allTiles]);
-  const maxAnswerRowLength = Math.max(...rows.map((row) => row.length), 1);
-  const maxTileBankRowLength = Math.max(
-    ...tileBankRows.map((row) => row.length),
-    1,
+  // Scroll + play-card padding on both sides (bonus packs use playCard).
+  const cardHorizontalInset = isSmallPhone ? 44 : 60;
+  const horizontalPadding = isSmallPhone ? 8 : 12;
+  const tileBankPadding = isSmallPhone ? 2 : 4;
+  const tileGap = isSmallPhone ? 4 : 6;
+  const slotGap = isSmallPhone ? 4 : 5;
+  const wordGap = isSmallPhone ? 12 : 16;
+  const maxTileSize = isSmallPhone ? 36 : 44;
+  const minTileSize = isSmallPhone ? 24 : 28;
+  const availableWidth =
+    screenWidth - cardHorizontalInset - horizontalPadding - tileBankPadding;
+
+  const maxTileForRow = (
+    letterCount: number,
+    wordGaps: number,
+    letterGap: number,
+    betweenWordGap: number,
+  ) => {
+    if (letterCount <= 0) return maxTileSize;
+    const gutters =
+      Math.max(0, letterCount - 1) * letterGap + wordGaps * betweenWordGap;
+    return Math.floor((availableWidth - gutters) / letterCount);
+  };
+
+  let tileSize = maxTileSize;
+  for (const row of rowWordGroups) {
+    const letterCount = row.reduce((sum, word) => sum + word.length, 0);
+    const wordGaps = Math.max(0, row.length - 1);
+    tileSize = Math.min(
+      tileSize,
+      maxTileForRow(letterCount, wordGaps, slotGap, wordGap),
+    );
+  }
+  for (const bankRow of tileBankRows) {
+    tileSize = Math.min(
+      tileSize,
+      maxTileForRow(bankRow.length, 0, tileGap, 0),
+    );
+  }
+  tileSize = Math.max(minTileSize, Math.min(maxTileSize, tileSize));
+
+  /** Empty grid slots draw smaller; touch target stays `tileSize`. */
+  const gridEmptySize = Math.max(
+    minTileSize - 4,
+    Math.round(tileSize * (isSmallPhone ? 0.8 : 0.78)),
   );
-  const maxRowLength = Math.max(maxAnswerRowLength, maxTileBankRowLength);
-  const horizontalPadding = isSmallPhone ? 28 : 48;
-  const tileBankPadding = isSmallPhone ? 4 : 8;
-  const tileGap = isSmallPhone ? 4 : 8;
-  const slotGap = isSmallPhone ? 4 : 6;
-  const maxSlotSize = isSmallPhone ? 36 : 44;
-  const minSlotSize = isSmallPhone ? 24 : 28;
-  const slotSize = Math.min(
-    maxSlotSize,
-    Math.max(
-      minSlotSize,
-      Math.floor(
-        (screenWidth -
-          horizontalPadding -
-          tileBankPadding -
-          (maxRowLength - 1) * tileGap) /
-        maxRowLength,
-      ),
-    ),
-  );
-  const tileSize = slotSize - 2;
   const slotLayouts = useRef<SlotLayout[]>([]);
   const availableTileIds = useMemo(
     () => new Set(availableTiles.map((tile) => tile.id)),
@@ -277,8 +316,13 @@ export default function LetterGridQuiz({
 
   let slotCursor = 0;
 
-  const isCompact = isSmallPhone || rows.length >= 2 || tileBankRows.length >= 2;
+  const isCompact = isSmallPhone || rowWordGroups.length >= 2 || tileBankRows.length >= 2;
   const actionButton = actionButtonTheme ?? QUIZ_ACTION_BUTTON;
+  const watchAdButton = watchAdButtonTheme ?? {
+    backgroundColor: "rgba(245, 158, 11, 0.15)",
+    borderColor: "#F59E0B",
+    textColor: "#FCD34D",
+  };
   const actionButtonStyle = {
     backgroundColor: actionButton.backgroundColor,
     borderColor: actionButton.borderColor,
@@ -290,23 +334,35 @@ export default function LetterGridQuiz({
   return (
     <View style={[styles.wrap, isCompact && styles.wrapCompact, isSmallPhone && styles.wrapSmall]}>
       <View style={[styles.gridSection, isSmallPhone && styles.gridSectionSmall]}>
-        {rows.map((row, rowIndex) => (
+        {rowWordGroups.map((wordGroups, rowIndex) => (
           <View key={`row-${rowIndex}`} style={[styles.slotRow, { gap: slotGap }]}>
-            {row.map(() => {
-              const slotIndex = slotCursor;
-              slotCursor += 1;
+            {wordGroups.map((wordLetters, wordIndex) => (
+              <View
+                key={`word-${rowIndex}-${wordIndex}`}
+                style={[
+                  styles.wordGroup,
+                  { gap: slotGap },
+                  wordIndex > 0 ? { marginLeft: wordGap } : null,
+                ]}
+              >
+                {wordLetters.map(() => {
+                  const slotIndex = slotCursor;
+                  slotCursor += 1;
 
-              return (
-                <AnswerSlot
-                  key={`slot-${slotIndex}`}
-                  slot={slots[slotIndex]}
-                  slotSize={slotSize}
-                  disabled={disabled}
-                  onRemoveFromSlot={onRemoveFromSlot}
-                  onMeasure={registerSlotLayout}
-                />
-              );
-            })}
+                  return (
+                    <AnswerSlot
+                      key={`slot-${slotIndex}`}
+                      slot={slots[slotIndex]}
+                      tileSize={tileSize}
+                      gridEmptySize={gridEmptySize}
+                      disabled={disabled}
+                      onRemoveFromSlot={onRemoveFromSlot}
+                      onMeasure={registerSlotLayout}
+                    />
+                  );
+                })}
+              </View>
+            ))}
           </View>
         ))}
       </View>
@@ -339,6 +395,12 @@ export default function LetterGridQuiz({
             ))}
           </View>
 
+          {showDragHint ? (
+            <Text style={[styles.dragHintRow, { color: dragHintColor }]}>
+              Drag tiles into the grid, or tap to fill
+            </Text>
+          ) : null}
+
           <View style={styles.actionsRow}>
             {showClearButton ? (
               <Pressable
@@ -360,17 +422,24 @@ export default function LetterGridQuiz({
                 <Pressable
                   style={[
                     styles.watchAdButton,
+                    {
+                      backgroundColor: watchAdButton.backgroundColor,
+                      borderColor: watchAdButton.borderColor,
+                    },
                     (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
                   ]}
                   disabled={disabled || watchAdForClueDisabled}
                   onPress={onWatchAdForClue}
                 >
-                  <Text style={styles.watchAdButtonText}>{watchAdForClueLabel}</Text>
+                  <Text
+                    style={[
+                      styles.watchAdButtonText,
+                      { color: watchAdButton.textColor },
+                    ]}
+                  >
+                    {watchAdForClueLabel}
+                  </Text>
                 </Pressable>
-              ) : showDragHint ? (
-                <Text style={[styles.dragHint, { color: dragHintColor }]}>
-                  Drag tiles into the grid, or tap to fill
-                </Text>
               ) : null}
             </View>
             {showClueButton ? (
@@ -399,26 +468,35 @@ export default function LetterGridQuiz({
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: 16,
+    gap: 20,
   },
   wrapCompact: {
-    gap: 10,
+    gap: 14,
   },
   wrapSmall: {
-    gap: 8,
+    gap: 12,
   },
   gridSection: {
-    gap: 8,
+    gap: 10,
     alignItems: "center",
   },
   gridSectionSmall: {
-    gap: 6,
+    gap: 8,
   },
   slotRow: {
     flexDirection: "row",
     flexWrap: "nowrap",
     justifyContent: "center",
     maxWidth: "100%",
+  },
+  wordGroup: {
+    flexDirection: "row",
+    flexWrap: "nowrap",
+    alignItems: "center",
+  },
+  slotHitArea: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   slot: {
     borderRadius: 8,
@@ -433,11 +511,6 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
-  slotFilled: {
-    backgroundColor: "transparent",
-    borderColor: "transparent",
-    padding: 0,
-  },
   slotLocked: {
     borderColor: "#22C55E",
     backgroundColor: "rgba(34, 197, 94, 0.2)",
@@ -449,20 +522,20 @@ const styles = StyleSheet.create({
   },
   tileBank: {
     alignItems: "center",
-    gap: 8,
-    paddingVertical: 8,
+    gap: 10,
+    paddingVertical: 10,
     paddingHorizontal: 4,
     borderRadius: 14,
   },
   tileBankSmall: {
-    gap: 6,
-    paddingVertical: 4,
+    gap: 8,
+    paddingVertical: 6,
     paddingHorizontal: 2,
     borderRadius: 12,
   },
   tileRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     justifyContent: "center",
     maxWidth: "100%",
   },
@@ -516,24 +589,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     letterSpacing: 0.4,
   },
-  dragHint: {
-    color: "#E2E8F0",
+  dragHintRow: {
     fontSize: 11,
     fontWeight: "600",
     textAlign: "center",
+    lineHeight: 15,
+    paddingHorizontal: 4,
   },
   watchAdButton: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#F59E0B",
-    backgroundColor: "rgba(245, 158, 11, 0.15)",
     paddingHorizontal: 10,
     paddingVertical: 8,
     maxWidth: "100%",
     alignItems: "center",
   },
   watchAdButtonText: {
-    color: "#FCD34D",
     fontWeight: "800",
     fontSize: 12,
     textAlign: "center",

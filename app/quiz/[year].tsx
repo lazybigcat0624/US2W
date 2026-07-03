@@ -5,7 +5,7 @@ import Level1SurveyModal from "@/components/Level1SurveyModal";
 import LevelIntro from "@/components/LevelIntro";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
-import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
+import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton, resolveWatchAdButton } from "@/constants/quizThemes";
 import {
     getQuizPackMeta,
     getQuizQuestions,
@@ -91,6 +91,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const is1966Main = is1966 && pack === "main";
   const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
   const actionButtonTheme = resolveActionButton(theme);
+  const watchAdButtonTheme = resolveWatchAdButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
   const playTitle = is1966Main ? `Q${quiz.index + 1}` : packTitle;
   const checkEnabled = quiz.isComplete && !quiz.revealed;
@@ -123,10 +124,12 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   );
   const isTallGrid = maxAnswerRows >= 2;
   const isCompactLayout = isSmallPhone || isTallGrid;
-  const isPortraitClue = pack === "wins" && Boolean(quiz.currentQuestion.pictureSource);
   const footerHeight = isSmallPhone ? QUIZ_FOOTER_HEIGHT_SMALL : QUIZ_FOOTER_HEIGHT;
   const scrollBottomPadding =
-    footerHeight + Math.max(insets.bottom, 12) + (isSmallPhone ? 28 : 20) + (isCompactLayout ? 8 : 0);
+    footerHeight +
+    Math.max(insets.bottom, 12) +
+    (isSmallPhone ? 40 : 36) +
+    (isCompactLayout ? 20 : 12);
   const activeFooterButtonStyle = {
     backgroundColor: footerButtonTheme.backgroundColor,
     borderColor: footerButtonTheme.borderColor,
@@ -309,7 +312,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       return (
         <SafeAreaView
           style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
-          edges={["top"]}
+          edges={["top", "bottom"]}
         >
           <StatusBar style="light" />
           <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
@@ -329,16 +332,23 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     return (
       <SafeAreaView
         style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
-        edges={["top"]}
+        edges={["top", "bottom"]}
       >
         <StatusBar style="light" />
-        <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
+        <QuizScreenHeader
+          points={quiz.totalScore}
+          onBack={
+            is1966Main
+              ? onBack
+              : () => router.replace("/quiz/1966" as never)
+          }
+        />
         <View style={styles.summaryScrollHost}>
           <ScrollView
             style={styles.summaryScroll}
             contentContainerStyle={[
               styles.summaryScrollContent,
-              { paddingBottom: Math.max(insets.bottom, 20) + 40 },
+              { paddingBottom: Math.max(insets.bottom, 20) + 32 },
             ]}
             showsVerticalScrollIndicator
             nestedScrollEnabled
@@ -354,68 +364,80 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 },
               ]}
             >
-          {is1966Main ? (
-            <Quiz1966BonusRound
-              totalScore={quiz.totalScore}
-              hasRemovedAds={hasRemovedAds}
-              onRetryMain={handleRetry}
-              onBackHome={() => router.push("/" as never)}
-            />
-          ) : (
-            <>
-              {showCongratulations ? (
+              {is1966Main ? (
+                <Quiz1966BonusRound
+                  totalScore={quiz.totalScore}
+                  hasRemovedAds={hasRemovedAds}
+                  onRetryMain={handleRetry}
+                  onBackHome={() => router.push("/" as never)}
+                />
+              ) : (
                 <>
-                  <Text style={styles.congratsEmoji}>🏆</Text>
-                  <Text style={[styles.congratsTitle, { color: summaryAccent }]}>
-                    Congratulations!
+                  {showCongratulations ? (
+                    <>
+                      <Text style={styles.congratsEmoji}>🏆</Text>
+                      <Text style={[styles.congratsTitle, { color: summaryAccent }]}>
+                        Congratulations!
+                      </Text>
+                      <Text style={[styles.congratsBody, { color: summaryMuted }]}>
+                        Perfect run — all {quiz.totalQuestions} answers correct.
+                      </Text>
+                    </>
+                  ) : (
+                    <Text style={styles.summaryEyebrow}>Level Complete</Text>
+                  )}
+                  <Text style={[styles.summaryTitle, { color: theme.titleColor }]}>
+                    {packTitle}
                   </Text>
-                  <Text style={[styles.congratsBody, { color: summaryMuted }]}>
-                    Perfect run — all {quiz.totalQuestions} answers correct.
+                  <Text style={[styles.summaryScore, { color: summaryAccent }]}>
+                    {quiz.totalScore} pts
+                  </Text>
+                  <Text style={[styles.summarySubscore, { color: summaryMuted }]}>
+                    {quiz.correctCount} / {quiz.totalQuestions} correct
                   </Text>
                 </>
-              ) : (
-                <Text style={styles.summaryEyebrow}>Level Complete</Text>
               )}
-              <Text style={[styles.summaryTitle, { color: theme.titleColor }]}>
-                {packTitle}
-              </Text>
-              <Text style={[styles.summaryScore, { color: summaryAccent }]}>
-                {quiz.totalScore} pts
-              </Text>
-              <Text style={[styles.summarySubscore, { color: summaryMuted }]}>
-                {quiz.correctCount} / {quiz.totalQuestions} correct
-              </Text>
-            </>
-          )}
-          {!is1966Main ? (
-            <View style={styles.summaryActions}>
-              <Pressable
-                style={[
-                  styles.secondaryButton,
-                  styles.summarySecondaryButton,
-                  { borderColor: summaryActionBorder },
-                ]}
-                onPress={handleRetry}
-              >
-                <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
-                  Retry quiz
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.secondaryButton,
-                  styles.summarySecondaryButton,
-                  { borderColor: summaryActionBorder },
-                ]}
-                onPress={() => router.push("/" as never)}
-              >
-                <Text style={[styles.secondaryButtonText, styles.tertiaryLink, { color: summaryActionText }]}>
-                  Back to level map
-                </Text>
-              </Pressable>
+              {!is1966Main ? (
+                <View style={styles.summaryActions}>
+                  <Pressable
+                    style={[
+                      styles.secondaryButton,
+                      styles.summarySecondaryButton,
+                      { borderColor: summaryActionBorder },
+                    ]}
+                    onPress={() => router.replace("/quiz/1966" as never)}
+                  >
+                    <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
+                      Back to bonus quizzes
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.secondaryButton,
+                      styles.summarySecondaryButton,
+                      { borderColor: summaryActionBorder },
+                    ]}
+                    onPress={handleRetry}
+                  >
+                    <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
+                      Retry quiz
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.secondaryButton,
+                      styles.summarySecondaryButton,
+                      { borderColor: summaryActionBorder },
+                    ]}
+                    onPress={() => router.push("/" as never)}
+                  >
+                    <Text style={[styles.secondaryButtonText, styles.tertiaryLink, { color: summaryActionText }]}>
+                      Back to level map
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-          </View>
           </ScrollView>
         </View>
       </SafeAreaView>
@@ -491,11 +513,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                 <View
                   style={[
                     styles.clueImageWrap,
-                    isPortraitClue && styles.clueImageWrapPortrait,
                     isCompactLayout && styles.clueImageWrapCompact,
-                    isCompactLayout && isPortraitClue && styles.clueImageWrapPortraitCompact,
                     isSmallPhone && styles.clueImageWrapSmall,
-                    isSmallPhone && isPortraitClue && styles.clueImageWrapPortraitSmall,
                     !is1966Main && { backgroundColor: theme.cardBg },
                   ]}
                 >
@@ -503,8 +522,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                     source={quiz.currentQuestion.pictureSource}
                     style={[
                       styles.clueImage,
-                      isCompactLayout && styles.clueImageCompact,
-                      isSmallPhone && styles.clueImageSmall,
                       !is1966Main && { backgroundColor: theme.cardBg },
                     ]}
                     contentFit="contain"
@@ -528,10 +545,11 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             <Text
               style={[
                 styles.hint,
+                isCompactLayout && styles.hintCompact,
                 isSmallPhone && styles.hintSmall,
                 { color: theme.hintColor ?? theme.titleColor },
               ]}
-              numberOfLines={2}
+              numberOfLines={1}
             >
               {quiz.currentQuestion.hint}
             </Text>
@@ -539,6 +557,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
           <LetterGridQuiz
             answer={quiz.currentQuestion.answer}
+            answerRows={quiz.currentQuestion.answerRows}
             slots={quiz.slots}
             allTiles={quiz.currentQuestion.tiles}
             availableTiles={quiz.availableTiles}
@@ -563,12 +582,13 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                   ? "Watch ad for clue"
                   : "Watch ad for extra clue"
             }
-            showDragHint={quiz.index === 0 && !isCompactLayout}
+            showDragHint={is1966Main && quiz.index === 0}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
             tileBankBackground={
               is1966Main ? "transparent" : theme.tileBankBackground
             }
             actionButtonTheme={actionButtonTheme}
+            watchAdButtonTheme={watchAdButtonTheme}
             onPlaceTile={quiz.placeTileInSlot}
             onPlaceTileFirstEmpty={quiz.placeTileInFirstEmpty}
             onRemoveFromSlot={quiz.removeFromSlot}
@@ -704,25 +724,97 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   );
 }
 
+function Level1MainHub({
+  onBack,
+  onRetryMain,
+  onBackHome,
+}: {
+  onBack: () => void;
+  onRetryMain: () => void;
+  onBackHome: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [mainScore, setMainScore] = useState(0);
+  const completionTheme = BONUS_HUB_THEME;
+
+  useEffect(() => {
+    void getLevel1PackScores().then((scores) => {
+      setMainScore(scores.main?.score ?? 0);
+    });
+  }, []);
+
+  return (
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: completionTheme.screenBg }]}
+      edges={["top", "bottom"]}
+    >
+      <StatusBar style="light" />
+      <QuizScreenHeader points={mainScore} onBack={onBack} />
+      <View style={styles.summaryScrollHost}>
+        <ScrollView
+          style={styles.summaryScroll}
+          contentContainerStyle={[
+            styles.summaryScrollContent,
+            { paddingBottom: Math.max(insets.bottom, 20) + 24 },
+          ]}
+          showsVerticalScrollIndicator
+        >
+          <View
+            style={[
+              styles.summaryWrap,
+              {
+                backgroundColor: completionTheme.cardBg,
+                borderColor: completionTheme.cardBorder,
+              },
+            ]}
+          >
+            <Quiz1966BonusRound
+              totalScore={mainScore}
+              onRetryMain={onRetryMain}
+              onBackHome={onBackHome}
+            />
+          </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function QuizLevelScreen() {
   const router = useRouter();
-  const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
-  const params = useLocalSearchParams<{ year?: string; pack?: string }>();
+  const { level1MainComplete, level1Ready, refreshLevel1Progress } = useLevel1Progress();
+  const params = useLocalSearchParams<{ year?: string; pack?: string; retry?: string }>();
   const year = params.year ? Number(params.year) : 1966;
   const pack = parseQuizPack(params.pack);
+  const forceMainRetry = params.retry === "1";
   const packMeta = getQuizPackMeta(year, pack);
   const questions = useMemo(() => getQuizQuestions(year, pack), [year, pack]);
   const is1966BonusPack = year === 1966 && pack !== "main";
-  // Cinematic level intro plays when entering the level itself (the main quiz),
-  // not when opening a bonus pack from the in-level hub. Shown every time.
+  const is1966MainHub =
+    year === 1966 && pack === "main" && level1Ready && level1MainComplete && !forceMainRetry;
+  // Cinematic level intro plays on the first main-quiz run only — not when
+  // returning to the bonus hub or explicitly retrying the main quiz.
   const introImage = getLevelIntroImage(year);
-  const [showIntro, setShowIntro] = useState(pack === "main" && introImage != null);
+  const [showIntro, setShowIntro] = useState(false);
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
       return;
     }
     router.replace("/" as never);
+  }, [router]);
+
+  useEffect(() => {
+    if (!level1Ready) return;
+    if (pack === "main" && introImage && !level1MainComplete && !forceMainRetry) {
+      setShowIntro(true);
+    } else {
+      setShowIntro(false);
+    }
+  }, [level1Ready, pack, introImage, level1MainComplete, forceMainRetry]);
+
+  const handleRetryMainQuiz = useCallback(() => {
+    router.replace("/quiz/1966?retry=1" as never);
   }, [router]);
 
   const packTitle =
@@ -774,6 +866,24 @@ export default function QuizLevelScreen() {
             <Text style={styles.primaryButtonText}>Play Main Quiz</Text>
           </Pressable>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (is1966MainHub) {
+    return (
+      <Level1MainHub
+        onBack={handleBack}
+        onRetryMain={handleRetryMainQuiz}
+        onBackHome={() => router.push("/" as never)}
+      />
+    );
+  }
+
+  if (!level1Ready && year === 1966 && pack === "main") {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: BONUS_HUB_THEME.screenBg }]} edges={["top"]}>
+        <StatusBar style="light" />
       </SafeAreaView>
     );
   }
@@ -830,22 +940,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2,
     padding: 16,
-    gap: 14,
+    gap: 16,
   },
   smallPlayCard: {
     padding: 12,
-    gap: 10,
+    gap: 12,
   },
   playArea: {
     paddingHorizontal: 2,
     paddingVertical: 4,
-    gap: 14,
+    gap: 16,
   },
   compactPlayArea: {
-    gap: 10,
+    gap: 12,
   },
   smallPlayArea: {
-    gap: 8,
+    gap: 10,
     paddingVertical: 2,
   },
   levelRow: {
@@ -874,41 +984,44 @@ const styles = StyleSheet.create({
   },
   clueSection: {
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     paddingVertical: 8,
   },
   clueSectionCompact: {
+    gap: 8,
+    paddingVertical: 6,
+  },
+  clueSectionSmall: {
     gap: 6,
     paddingVertical: 4,
   },
-  clueSectionSmall: {
-    gap: 4,
-    paddingVertical: 2,
-  },
   clueStage: {
-    height: 168,
+    height: 148,
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
   clueStageCompact: {
-    height: 134,
+    height: 148,
   },
   clueStageSmall: {
-    height: 106,
+    height: 120,
   },
   picture: {
-    fontSize: 72,
+    fontSize: 64,
+    lineHeight: 72,
   },
   pictureCompact: {
-    fontSize: 56,
+    fontSize: 52,
+    lineHeight: 58,
   },
   pictureSmall: {
-    fontSize: 44,
+    fontSize: 40,
+    lineHeight: 44,
   },
   clueImageWrap: {
-    width: 212,
-    height: 148,
+    width: "100%",
+    height: 140,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
@@ -916,50 +1029,37 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   clueImageWrapCompact: {
-    width: 150,
-    height: 100,
+    height: 140,
   },
   clueImageWrapSmall: {
-    width: 120,
-    height: 80,
-  },
-  clueImageWrapPortrait: {
-    width: 100,
-    height: 75,
-  },
-  clueImageWrapPortraitCompact: {
-    width: 80,
-    height: 90,
-  },
-  clueImageWrapPortraitSmall: {
-    width: 60,
-    height: 45,
+    height: 112,
   },
   clueImage: {
     width: "100%",
     height: "100%",
     backgroundColor: "transparent",
   },
-  clueImageCompact: {
-    width: "100%",
-    height: "100%",
-  },
-  clueImageSmall: {
-    width: "100%",
-    height: "100%",
-  },
   hint: {
     fontWeight: "900",
     fontSize: 18,
-    letterSpacing: 1,
+    lineHeight: 24,
+    letterSpacing: 0.5,
     textTransform: "uppercase",
     textAlign: "center",
-    minHeight: 48,
+    width: "100%",
+    paddingHorizontal: 12,
+    minHeight: 24,
     textAlignVertical: "center",
+  },
+  hintCompact: {
+    fontSize: 17,
+    lineHeight: 22,
+    minHeight: 22,
   },
   hintSmall: {
     fontSize: 15,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+    lineHeight: 20,
     minHeight: 20,
   },
   correctPoints: {

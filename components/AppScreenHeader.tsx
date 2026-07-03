@@ -47,6 +47,8 @@ export default function AppScreenHeader({
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
   const titleLines = titleVariant === 'home' ? 2 : subtitle ? 1 : 2;
 
+  const homeBrandSize = isSmallPhone ? 82 : 92;
+
   const baseRowHeight = compact
     ? isVeryShortPhone
       ? 48
@@ -54,9 +56,7 @@ export default function AppScreenHeader({
         ? 52
         : 56
     : titleVariant === 'home'
-      ? isSmallPhone
-        ? 68
-        : 76
+      ? homeBrandSize
       : isSmallPhone
         ? 56
         : 64;
@@ -67,19 +67,22 @@ export default function AppScreenHeader({
     rightSlotSize ?? 0,
   );
 
-  const flagWidth = Math.round(
-    compact
-      ? isSmallPhone
-        ? 52
-        : 58
-      : isSmallPhone
-        ? 60
-        : 68,
-  );
-  const flagSlotWidth = leftSlotSize ?? flagWidth;
-  const logoHeight = rowHeight;
+  const logoHeight = titleVariant === 'home' ? homeBrandSize : rowHeight;
   const logoWidth = Math.round(logoHeight * BRAND_LOGO_ASPECT);
   const logoSlotWidth = rightSlotSize ?? logoWidth;
+
+  const flagWidth = Math.round(
+    titleVariant === 'home'
+      ? logoHeight
+      : compact
+        ? isSmallPhone
+          ? 52
+          : 58
+        : isSmallPhone
+          ? 60
+          : 68,
+  );
+  const flagSlotWidth = leftSlotSize ?? (titleVariant === 'home' ? logoHeight : flagWidth);
 
   const titleGutter = Math.max(flagSlotWidth, logoSlotWidth) + 6;
 

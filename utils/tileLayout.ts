@@ -1,3 +1,11 @@
+/** Tile bank: one row up to 7 tiles, otherwise two balanced rows. */
+export function balancedTwoRowLengths(count: number): number[] {
+  if (count <= 0) return [];
+  if (count <= 7) return [count];
+  const first = Math.ceil(count / 2);
+  return [first, count - first];
+}
+
 /** Split a count into row lengths that stay as even as possible (avoid 7+2 style banks). */
 export function balancedRowLengths(count: number): number[] {
   if (count <= 0) return [];

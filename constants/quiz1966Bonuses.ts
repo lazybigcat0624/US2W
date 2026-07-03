@@ -14,7 +14,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Facepalm",
     hint: "OPENING MATCH",
     answer: "URUGUAY",
-    tileBankRowLengths: [7],
     fact: "The 0-0 result drew heavy criticism.",
   },
   {
@@ -26,7 +25,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Injured striker",
     hint: "INJURED STRIKER",
     answer: "JIMMY GREAVES",
-    tileBankRowLengths: [7, 5],
     fact: "Greaves did not regain his position.",
   },
   {
@@ -38,7 +36,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Dangerous tackle",
     hint: "DANGEROUS TACKLE",
     answer: "NOBBY STILES",
-    tileBankRowLengths: [6, 5],
     fact: "Stiles was later booked and fined.",
   },
   {
@@ -50,7 +47,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Fiery match",
     hint: "FIERY MATCH",
     answer: "SEND OFF",
-    tileBankRowLengths: [4, 3],
     fact: "The Argentine captain was sent off.",
   },
   {
@@ -62,7 +58,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Handball",
     hint: "HANDBALL",
     answer: "JACK CHARLTON",
-    tileBankRowLengths: [7, 5],
     fact: "Charlton conceded a late penalty.",
   },
   {
@@ -74,7 +69,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Mistimed header",
     hint: "MISTIMED HEADER",
     answer: "RAY WILSON",
-    tileBankRowLengths: [6, 3],
     fact: "A rare mistake that led to a goal.",
   },
   {
@@ -86,7 +80,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Clock",
     hint: "GERMAN COMEBACK",
     answer: "LATE EQUALISER",
-    tileBankRowLengths: [7, 6],
     fact: "The last minute goal forced extra-time.",
   },
   {
@@ -98,7 +91,6 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Controversy",
     hint: "CONTROVERSY",
     answer: "GHOST GOAL",
-    tileBankRowLengths: [5, 4],
     fact: "England's third goal is still debated.",
   },
 ];
@@ -114,8 +106,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Megaphone",
     hint: "BOLD PREDICTION",
     answer: "ENGLAND WILL WIN",
-    tileBankRowLengths: [8, 6],
-    fact: "Ramsey said this in 1963.",
+    fact: "Alf Ramsey said this in 1963.",
   },
   {
     id: 202,
@@ -126,7 +117,6 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Film slate",
     hint: "MOVIE SET VISIT",
     answer: "YOU ONLY LIVE TWICE",
-    tileBankRowLengths: [8, 8],
     fact: "It helped the team reset and refocus.",
   },
   {
@@ -138,8 +128,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Aerial threat",
     hint: "REPLACEMENT NEEDED",
     answer: "AERIAL THREAT",
-    tileBankRowLengths: [6, 6],
-    fact: "Hurst's header won the Quarter-Final.",
+    fact: "Geoff Hurst's header won the Quarter-Final.",
   },
   {
     id: 204,
@@ -150,7 +139,6 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Hold-up play",
     hint: "KEY TACTIC",
     answer: "HOLD UP PLAY",
-    tileBankRowLengths: [4, 2, 4],
     fact: "Part of England's game plan.",
   },
   {
@@ -162,7 +150,6 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Wingless formation",
     hint: "FAMOUS FORMATION",
     answer: "WINGLESS WONDERS",
-    tileBankRowLengths: [8, 7],
     fact: "A 4-1-3-2 was used during the knockout stage.",
   },
   {
@@ -174,8 +161,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Same eleven",
     hint: "NO ROTATION",
     answer: "SAME ELEVEN",
-    tileBankRowLengths: [6, 4],
-    fact: "The same XI played in knockout games.",
+    fact: "The same XI played in all finals matches.",
   },
   {
     id: 207,
@@ -186,8 +172,7 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Man marking",
     hint: "NULLIFY RIVAL THREATS",
     answer: "MAN MARKING",
-    tileBankRowLengths: [6, 4],
-    fact: "Eusebio and Beckenbauer were checked.",
+    fact: "Eusebio and Beckenbauer were both contained.",
   },
   {
     id: 208,
@@ -198,7 +183,6 @@ export const QUIZ_1966_PIVOTS: QuizQuestion[] = [
     pictureLabel: "Defensive strategy",
     hint: "LOW-SCORING MATCHES",
     answer: "FOCUS ON DEFENCE",
-    tileBankRowLengths: [5, 5, 4],
     fact: "England only conceded 3 goals.",
   },
 ];
@@ -214,7 +198,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Scoreboard with 2-0",
     hint: "GOALS AGAINST FRANCE",
     answer: "ROGER HUNT",
-    tileBankRowLengths: [5, 4],
     fact: "Hunt helped secure a 2-0 win.",
   },
   {
@@ -226,7 +209,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Brick wall",
     hint: "GROUP STAGE DEFENCE",
     answer: "CLEAN SHEETS",
-    tileBankRowLengths: [5, 6],
     fact: "England's defence was a brick wall.",
   },
   {
@@ -238,8 +220,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Two footballs",
     hint: "A BRACE VERSUS PORTUGAL",
     answer: "BOBBY CHARLTON",
-    tileBankRowLengths: [5, 8],
-    fact: "The Three Lions made the Final.",
+    fact: "One of his goals was a wonder strike.",
   },
   {
     id: 304,
@@ -250,8 +231,7 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Knight helmet",
     hint: "IRON DEFENDER",
     answer: "GEORGE COHEN",
-    tileBankRowLengths: [6, 5],
-    fact: "Cohen anchored the back four.",
+    fact: "Cohen anchored England's back four.",
   },
   {
     id: 305,
@@ -262,7 +242,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Ghost",
     hint: "ELUSIVE MID-FIELDER",
     answer: "MARTIN PETERS",
-    tileBankRowLengths: [6, 6],
     fact: 'Peters was known as "The Ghost".',
   },
   {
@@ -274,7 +253,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Lightning bolt",
     hint: "YOUNG LIVE WIRE",
     answer: "ALAN BALL",
-    tileBankRowLengths: [4, 4],
     fact: "Ball was the youngest team member.",
   },
   {
@@ -286,7 +264,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "World Cup celebration",
     hint: "1966 WORLD CHAMPIONS",
     answer: "THE THREE LIONS",
-    tileBankRowLengths: [3, 5, 5],
     fact: "England won World Cup glory!",
   },
   {
@@ -298,7 +275,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Medal of honour",
     hint: "RECOGNITION",
     answer: "INDIVIDUAL HONOURS",
-    tileBankRowLengths: [10, 7],
     fact: "Some of the team received state honours.",
   },
 ];

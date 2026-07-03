@@ -7,6 +7,7 @@ import {
 import { Image } from "expo-image";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const END_OF_LEVEL_HERO = require("@/assets/images/level1/end-of-level-2022-rice.png");
 const COMBINED_SCORE_HERO = require("@/assets/images/level1/combined-score-2026-england.png");
@@ -29,6 +30,7 @@ export default function Level1CompleteScreen({
   onBackHome,
 }: Level1CompleteScreenProps) {
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
+  const insets = useSafeAreaInsets();
   const { width: contentWidth, height: contentHeight, onLayout, isReady } =
     useMeasuredLayout();
   const footerButton = resolveFooterButton(theme);
@@ -68,7 +70,10 @@ export default function Level1CompleteScreen({
 
   return (
     <View
-      style={[styles.container, { backgroundColor: theme.screenBg }]}
+      style={[
+        styles.container,
+        { backgroundColor: theme.screenBg, paddingBottom: Math.max(insets.bottom, 16) + 12 },
+      ]}
       onLayout={onLayout}
     >
       <View style={styles.heroFrame}>
@@ -143,10 +148,11 @@ export default function Level1CompleteScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "center",
   },
   heroFrame: {
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,
@@ -170,7 +176,7 @@ const styles = StyleSheet.create({
   },
   actionPanel: {
     paddingHorizontal: 24,
-    paddingBottom: 8,
+    paddingTop: 12,
     gap: 10,
     alignItems: "stretch",
     flexShrink: 0,

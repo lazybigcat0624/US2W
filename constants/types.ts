@@ -68,6 +68,11 @@ export type QuizQuestion = {
   decoyLetters?: string[];
   /** Optional tile bank row sizes, e.g. [5, 4]. Defaults to the answer grid row layout. */
   tileBankRowLengths?: number[];
+  /**
+   * Optional explicit answer grid rows. Words in the same string share a row
+   * with a visual gap between them, e.g. ["ENGLAND", "WILL WIN"].
+   */
+  answerRows?: string[];
   fact: string;
 };
 

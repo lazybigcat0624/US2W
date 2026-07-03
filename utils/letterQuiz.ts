@@ -1,6 +1,6 @@
 import { LetterSlot, LetterTile, QuizQuestion } from "@/constants/types";
 import { getLetterScore } from "@/utils/scrabbleScore";
-import { balancedRowLengths } from "@/utils/tileLayout";
+import { balancedTwoRowLengths } from "@/utils/tileLayout";
 
 export const FREE_CLUES_PER_QUESTION = 1;
 export const MAX_REWARDED_CLUES_PER_QUESTION = 2;
@@ -8,124 +8,132 @@ export const MAX_CLUES_PER_QUESTION =
   FREE_CLUES_PER_QUESTION + MAX_REWARDED_CLUES_PER_QUESTION;
 export const UNLIMITED_CLUES_PER_QUESTION = 99;
 
-const MIN_SLOT_SIZE = 24;
-const MAX_SLOT_SIZE = 44;
-const SLOT_GAP = 6;
-const HORIZONTAL_PADDING = 48;
-const HORIZONTAL_PADDING_SMALL = 28;
-/** Single-row answers need tiles at least this wide to stay on one line. */
-const MIN_COMFORTABLE_SLOT_SIZE = 36;
-const MIN_COMFORTABLE_SLOT_SIZE_SMALL = 32;
+/** Answers with at most this many letters stay on a single grid row. */
+const MAX_SINGLE_ROW_LETTERS = 7;
+/** Two-row splits with a row longer than this use three rows instead. */
+const MAX_ANSWER_ROW_LETTERS = 9;
 
 export function normalizeAnswer(answer: string): string {
   return answer.toUpperCase().replace(/[^A-Z]/g, "");
 }
 
-function horizontalPaddingForWidth(screenWidth: number): number {
-  return screenWidth <= 375 ? HORIZONTAL_PADDING_SMALL : HORIZONTAL_PADDING;
-}
-
-function minComfortableSlotSize(screenWidth: number): number {
-  return screenWidth <= 375 ? MIN_COMFORTABLE_SLOT_SIZE_SMALL : MIN_COMFORTABLE_SLOT_SIZE;
-}
-
-function computeSlotSize(letterCount: number, screenWidth: number): number {
-  if (letterCount <= 0) return MAX_SLOT_SIZE;
-  const maxSlot = screenWidth <= 375 ? 36 : MAX_SLOT_SIZE;
-  const minSlot = screenWidth <= 375 ? MIN_SLOT_SIZE : 30;
-  return Math.min(
-    maxSlot,
-    Math.max(
-      minSlot,
-      Math.floor((screenWidth - horizontalPaddingForWidth(screenWidth)) / letterCount) - SLOT_GAP,
-    ),
-  );
-}
-
-function isSmallLayout(screenWidth: number, screenHeight?: number): boolean {
-  return screenWidth <= 375 || (screenHeight ?? 900) <= 700;
-}
-
-function layoutSlotSize(
-  rowLength: number,
-  screenWidth: number,
-  screenHeight?: number,
-): number {
-  const isSmall = isSmallLayout(screenWidth, screenHeight);
-  const horizontalPadding = isSmall ? HORIZONTAL_PADDING_SMALL : HORIZONTAL_PADDING;
-  const tileBankPadding = isSmall ? 4 : 8;
-  const slotGap = isSmall ? 4 : SLOT_GAP;
-  const maxSlot = isSmall ? 36 : MAX_SLOT_SIZE;
-  const minSlot = isSmall ? MIN_SLOT_SIZE : 30;
-
-  return Math.min(
-    maxSlot,
-    Math.max(
-      minSlot,
-      Math.floor(
-        (screenWidth - horizontalPadding - tileBankPadding - (rowLength - 1) * slotGap) /
-          rowLength,
-      ),
-    ),
-  );
-}
-
-function rowFitsOnScreen(
-  letterCount: number,
-  screenWidth: number,
-  screenHeight?: number,
-): boolean {
-  const minComfortable = isSmallLayout(screenWidth, screenHeight)
-    ? MIN_COMFORTABLE_SLOT_SIZE_SMALL
-    : MIN_COMFORTABLE_SLOT_SIZE;
-  return layoutSlotSize(letterCount, screenWidth, screenHeight) >= minComfortable;
-}
-
-function packWordsIntoRows(
-  words: string[],
-  screenWidth: number,
-  screenHeight?: number,
-): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-
-  for (const word of words) {
-    const letters = normalizeAnswer(word).split("");
-    const nextLen = currentRow.length + letters.length;
-
-    if (
-      currentRow.length === 0 ||
-      rowFitsOnScreen(nextLen, screenWidth, screenHeight) ||
-      nextLen <= 8
-    ) {
-      currentRow.push(...letters);
-      continue;
-    }
-
-    rows.push(currentRow);
-    currentRow = [...letters];
-  }
-
-  if (currentRow.length > 0) {
-    rows.push(currentRow);
-  }
-
-  return rows;
-}
-
-function wordRowsFromAnswer(
-  answer: string,
-  screenWidth: number,
-  screenHeight?: number,
-): string[][] | null {
-  const words = answer
+function parseAnswerWords(answer: string): string[] {
+  return answer
     .trim()
     .toUpperCase()
     .split(/\s+/)
     .filter(Boolean);
-  if (words.length <= 1) return null;
+}
 
-  return packWordsIntoRows(words, screenWidth, screenHeight);
+function wordsToLetterGroups(words: string[]): string[][] {
+  return words.map((word) => normalizeAnswer(word).split(""));
+}
+
+function explicitRowsToWordGroups(rows: string[]): string[][][] {
+  return rows.map((row) => wordsToLetterGroups(row.trim().split(/\s+/).filter(Boolean)));
+}
+
+function rowLetterCount(words: string[]): number {
+  return words.reduce((sum, word) => sum + normalizeAnswer(word).length, 0);
+}
+
+/**
+ * Split words across at most two answer rows (word boundaries only).
+ * When total length exceeds 7 letters, pick the split that balances row sizes.
+ */
+function partitionWordsIntoTwoRows(words: string[]): string[][] {
+  const letterCounts = words.map((word) => normalizeAnswer(word).length);
+  const totalLetters = letterCounts.reduce((sum, count) => sum + count, 0);
+
+  let bestSplit = 1;
+  let bestDiff = Number.POSITIVE_INFINITY;
+
+  let leftLetters = 0;
+  for (let i = 0; i < words.length - 1; i++) {
+    leftLetters += letterCounts[i];
+    const rightLetters = totalLetters - leftLetters;
+    const diff = Math.abs(leftLetters - rightLetters);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestSplit = i + 1;
+    }
+  }
+
+  return [words.slice(0, bestSplit), words.slice(bestSplit)];
+}
+
+/**
+ * Split words across three answer rows (word boundaries only).
+ * Prefer balanced rows that stay within MAX_ANSWER_ROW_LETTERS.
+ */
+function partitionWordsIntoThreeRows(words: string[]): string[][] {
+  if (words.length < 3) {
+    return partitionWordsIntoTwoRows(words);
+  }
+
+  let bestRows: string[][] | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let i = 0; i < words.length - 2; i++) {
+    for (let j = i + 1; j < words.length - 1; j++) {
+      const rows = [
+        words.slice(0, i + 1),
+        words.slice(i + 1, j + 1),
+        words.slice(j + 1),
+      ];
+      const counts = rows.map(rowLetterCount);
+      const overflow = counts.reduce(
+        (sum, count) => sum + Math.max(0, count - MAX_ANSWER_ROW_LETTERS),
+        0,
+      );
+      const maxCount = Math.max(...counts);
+      const diff = maxCount - Math.min(...counts);
+      const score = overflow * 1000 + maxCount * 10 + diff;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestRows = rows;
+      }
+    }
+  }
+
+  return bestRows ?? [words];
+}
+
+function partitionWordsIntoAnswerRows(words: string[]): string[][] {
+  const totalLetters = rowLetterCount(words);
+
+  if (totalLetters <= MAX_SINGLE_ROW_LETTERS || words.length <= 1) {
+    return [words];
+  }
+
+  const twoRows = partitionWordsIntoTwoRows(words);
+  const twoRowMax = Math.max(...twoRows.map(rowLetterCount));
+
+  if (twoRowMax > MAX_ANSWER_ROW_LETTERS && words.length >= 3) {
+    return partitionWordsIntoThreeRows(words);
+  }
+
+  return twoRows;
+}
+
+function autoAnswerRowWordGroups(answer: string): string[][][] {
+  const rowWords = partitionWordsIntoAnswerRows(parseAnswerWords(answer));
+  return rowWords.map((row) => wordsToLetterGroups(row));
+}
+
+/** Answer grid rows as word groups — multiple words on one row get a visual gap. */
+export function answerToRowWordGroups(
+  answer: string,
+  _screenWidth?: number,
+  _screenHeight?: number,
+  explicitRows?: string[],
+): string[][][] {
+  if (explicitRows?.length) {
+    return explicitRowsToWordGroups(explicitRows);
+  }
+
+  return autoAnswerRowWordGroups(answer);
 }
 
 function positionsFromRowLengths(lengths: number[]): { bankRow: number; bankCol: number }[] {
@@ -140,54 +148,15 @@ function positionsFromRowLengths(lengths: number[]): { bankRow: number; bankCol:
 
 function tileBankRowLengths(
   question: QuizQuestion,
-  screenWidth?: number,
-  screenHeight?: number,
+  _screenWidth?: number,
+  _screenHeight?: number,
 ): number[] {
-  const width = screenWidth ?? 390;
-  const answerRows = answerToRows(question.answer, width, screenHeight);
   const answerLetterCount = normalizeAnswer(question.answer).length;
-
-  if (question.tileBankRowLengths?.length) {
-    const explicit = question.tileBankRowLengths;
-    const explicitCount = explicit.reduce((sum, rowLen) => sum + rowLen, 0);
-    const decoyCount = (question.decoyLetters ?? []).length;
-
-    if (decoyCount === 0 && explicitCount === answerLetterCount) {
-      return answerRows.map((row) => row.length);
-    }
-
-    return explicit;
-  }
-
   const decoyCount = (question.decoyLetters ?? []).length;
-  if (decoyCount === 0) {
-    return answerRows.map((row) => row.length);
-  }
-  const letterCount =
-    answerRows.reduce((sum, row) => sum + row.length, 0) + decoyCount;
-  return balancedRowLengths(letterCount);
-}
-function splitLettersIntoBalancedRows(letters: string[], screenWidth: number): string[][] {
-  const count = letters.length;
-  if (count <= 1) return [letters];
+  const totalCount = answerLetterCount + decoyCount;
 
-  const topLen = Math.ceil(count / 2);
-  const bottomLen = count - topLen;
-  if (
-    rowFitsOnScreen(topLen, screenWidth) &&
-    rowFitsOnScreen(bottomLen, screenWidth)
-  ) {
-    return [letters.slice(0, topLen), letters.slice(topLen)];
-  }
-
-  const lengths = balancedRowLengths(count);
-  const rows: string[][] = [];
-  let offset = 0;
-  for (const len of lengths) {
-    rows.push(letters.slice(offset, offset + len));
-    offset += len;
-  }
-  return rows;
+  // Tile bank: max 2 rows — ≤7 tiles on one row, otherwise balanced (e.g. 15 → 8+7).
+  return balancedTwoRowLengths(totalCount);
 }
 
 /** Lay out answer letters: pack words onto shared rows when they fit on screen. */
@@ -195,18 +164,11 @@ export function answerToRows(
   answer: string,
   screenWidth?: number,
   screenHeight?: number,
+  explicitRows?: string[],
 ): string[][] {
-  const width = screenWidth ?? 390;
-  const wordRows = wordRowsFromAnswer(answer, width, screenHeight);
-  if (wordRows) return wordRows;
-
-  const allLetters = normalizeAnswer(answer).split("");
-
-  if (rowFitsOnScreen(allLetters.length, width)) {
-    return [allLetters];
-  }
-
-  return splitLettersIntoBalancedRows(allLetters, width);
+  return answerToRowWordGroups(answer, screenWidth, screenHeight, explicitRows).map(
+    (row) => row.flat(),
+  );
 }
 
 export function countLockedCorrect(slots: LetterSlot[]): number {
@@ -295,7 +257,12 @@ export function buildLetterSlots(
   screenWidth?: number,
   screenHeight?: number,
 ): LetterSlot[] {
-  const rows = answerToRows(question.answer, screenWidth, screenHeight);
+  const rows = answerToRows(
+    question.answer,
+    screenWidth,
+    screenHeight,
+    question.answerRows,
+  );
   let index = 0;
 
   return rows.flatMap((row) =>

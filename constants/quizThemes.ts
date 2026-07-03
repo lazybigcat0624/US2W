@@ -17,6 +17,13 @@ export const QUIZ_FOOTER_BUTTON = {
   disabledTextColor: "#7F1D1D",
 } as const;
 
+/** Watch ad for clue — default for dark quiz cards. */
+export const QUIZ_WATCH_AD_BUTTON = {
+  backgroundColor: "rgba(245, 158, 11, 0.15)",
+  borderColor: "#F59E0B",
+  textColor: "#FCD34D",
+} as const;
+
 export type QuizButtonTheme = {
   backgroundColor: string;
   borderColor: string;
@@ -49,6 +56,8 @@ export type QuizScreenTheme = {
   actionButton?: QuizButtonTheme;
   /** Check / Next footer — defaults to QUIZ_FOOTER_BUTTON */
   footerButton?: QuizButtonTheme;
+  /** Watch ad for clue — defaults to amber on dark backgrounds */
+  watchAdButton?: QuizButtonTheme;
   /** Results / total scoreboard — light card needs dark text */
   summaryTone?: "light" | "dark";
 };
@@ -140,6 +149,11 @@ const WINS_THEME: QuizScreenTheme = {
     borderColor: "#0F172A",
     textColor: "#FFFFFF",
   },
+  watchAdButton: {
+    backgroundColor: "#1E3A8A",
+    borderColor: "#0F172A",
+    textColor: "#FFFFFF",
+  },
   footerButton: {
     backgroundColor: "#EA580C",
     borderColor: "#1E3A8A",
@@ -186,5 +200,15 @@ export function resolveFooterButton(theme: QuizScreenTheme): QuizButtonTheme {
       theme.footerButton?.disabledBorderColor ?? QUIZ_FOOTER_BUTTON.disabledBorderColor,
     disabledTextColor:
       theme.footerButton?.disabledTextColor ?? QUIZ_FOOTER_BUTTON.disabledTextColor,
+  };
+}
+
+export function resolveWatchAdButton(theme: QuizScreenTheme): QuizButtonTheme {
+  return {
+    backgroundColor:
+      theme.watchAdButton?.backgroundColor ?? QUIZ_WATCH_AD_BUTTON.backgroundColor,
+    borderColor:
+      theme.watchAdButton?.borderColor ?? QUIZ_WATCH_AD_BUTTON.borderColor,
+    textColor: theme.watchAdButton?.textColor ?? QUIZ_WATCH_AD_BUTTON.textColor,
   };
 }
