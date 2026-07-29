@@ -1,4 +1,5 @@
 import { QUIZ_1950_QUESTIONS } from "@/constants/quiz1950";
+import { QUIZ_1954_QUESTIONS } from "@/constants/quiz1954";
 import { QUIZ_1966_QUESTIONS } from "@/constants/quiz1966";
 import {
   QUIZ_1966_PIVOTS,
@@ -18,7 +19,7 @@ export type QuizPackMeta = {
 };
 
 /** Years with hand-authored main quizzes (playable from the level map). */
-export const AUTHORED_QUIZ_YEARS = new Set([1966, 1950]);
+export const AUTHORED_QUIZ_YEARS = new Set([1966, 1950, 1954]);
 
 const PACK_META_1966: Record<QuizPackId, QuizPackMeta> = {
   main: {
@@ -54,11 +55,19 @@ const PACK_META_1950_MAIN: QuizPackMeta = {
   emoji: "⚽",
 };
 
+const PACK_META_1954_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 1954 campaign",
+  emoji: "⚽",
+};
+
 const yearQuizCache = new Map<number, QuizQuestion[]>();
 
 function getYearQuiz(year: number): QuizQuestion[] {
   if (year === 1966) return QUIZ_1966_QUESTIONS;
   if (year === 1950) return QUIZ_1950_QUESTIONS;
+  if (year === 1954) return QUIZ_1954_QUESTIONS;
   let cached = yearQuizCache.get(year);
   if (!cached) {
     cached = buildYearQuiz(year);
@@ -99,6 +108,9 @@ export function getQuizPackMeta(year: number, pack: QuizPackId): QuizPackMeta {
   }
   if (year === 1950 && pack === "main") {
     return PACK_META_1950_MAIN;
+  }
+  if (year === 1954 && pack === "main") {
+    return PACK_META_1954_MAIN;
   }
   const level = getDisplayLevel(year);
   return {
