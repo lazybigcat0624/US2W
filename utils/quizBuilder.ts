@@ -46,7 +46,7 @@ function topScorerAnswer(goalScorers?: string): string | null {
 /** Build 10 picture-led questions for a World Cup year from campaign data. */
 export function buildYearQuiz(year: number): QuizQuestion[] {
   const wc = WC_DATA[year];
-  if (!wc || year === 1966) return [];
+  if (!wc || year === 1966 || year === 1950) return [];
 
   const level = getDisplayLevel(year);
   const host = wc.hostNation.toUpperCase();

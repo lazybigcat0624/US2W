@@ -1,3 +1,4 @@
+import { AUTHORED_QUIZ_YEARS } from "@/constants/quizzes";
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
 import { getDisplayLevel, getOrderedWcYears } from "@/utils/wcLevels";
@@ -7,6 +8,10 @@ import { useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+function isPlayableYear(year: number): boolean {
+  return AUTHORED_QUIZ_YEARS.has(year);
+}
+
 interface WCBoxItemProps {
   item: WCDATATYPE;
   isSmallPhone: boolean;
@@ -14,34 +19,37 @@ interface WCBoxItemProps {
 }
 
 function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
+  const playable = isPlayableYear(item.year);
   const is1966 = item.year === 1966;
   const level = getDisplayLevel(item.year);
 
   return (
-    <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, is1966 && styles.wcBox1966, is1966 && isSmallPhone && styles.wcBox1966Small]}>
+    <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, playable && styles.wcBox1966, playable && isSmallPhone && styles.wcBox1966Small]}>
       <TouchableOpacity
         style={[
           styles.wcButton,
-          !is1966 && styles.wcButtonLocked,
-          is1966 && styles.wcButton1966,
+          !playable && styles.wcButtonLocked,
+          playable && styles.wcButton1966,
         ]}
         onPress={() => onPress(item.year)}
-        disabled={!is1966}
-        activeOpacity={is1966 ? 0.7 : 1}
-        accessibilityState={{ disabled: !is1966 }}
+        disabled={!playable}
+        activeOpacity={playable ? 0.7 : 1}
+        accessibilityState={{ disabled: !playable }}
         accessibilityLabel={
           is1966
             ? "Level 1 · 1966 · free to play"
-            : `Level ${level} · ${item.year} · coming soon`
+            : playable
+              ? `Level ${level} · ${item.year} · play quiz`
+              : `Level ${level} · ${item.year} · coming soon`
         }
       >
         <Text
           style={[
             styles.wcYear,
             isSmallPhone && styles.wcYearSmall,
-            is1966 && styles.wcYear1966,
-            is1966 && isSmallPhone && styles.wcYear1966Small,
-            !is1966 && styles.wcYearLocked,
+            playable && styles.wcYear1966,
+            playable && isSmallPhone && styles.wcYear1966Small,
+            !playable && styles.wcYearLocked,
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -53,9 +61,9 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
           style={[
             styles.wcVenue,
             isSmallPhone && styles.wcVenueSmall,
-            is1966 && styles.wcVenue1966,
-            is1966 && isSmallPhone && styles.wcVenue1966Small,
-            !is1966 && styles.wcVenueLocked,
+            playable && styles.wcVenue1966,
+            playable && isSmallPhone && styles.wcVenue1966Small,
+            !playable && styles.wcVenueLocked,
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -67,8 +75,8 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
           style={[
             styles.levelText,
             isSmallPhone && styles.levelTextSmall,
-            is1966 && styles.levelText1966,
-            !is1966 && styles.levelTextLocked,
+            playable && styles.levelText1966,
+            !playable && styles.levelTextLocked,
           ]}
           numberOfLines={1}
         >
@@ -81,7 +89,7 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
             </Text>
           </View>
         )}
-        {!is1966 && (
+        {!playable && (
           <View style={[styles.lockBadge, isSmallPhone && styles.lockBadgeSmall]}>
             <Ionicons name="lock-closed" size={isSmallPhone ? 11 : 14} color="#FFFFFF" />
           </View>
@@ -93,7 +101,14 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
             </Text>
           </View>
         )}
-        {!is1966 && (
+        {playable && !is1966 && (
+          <View style={[styles.quizBadge, isSmallPhone && styles.quizBadgeSmall]}>
+            <Text style={[styles.quizBadgeText, isSmallPhone && styles.badgeTextSmall]}>
+              PLAY QUIZ
+            </Text>
+          </View>
+        )}
+        {!playable && (
           <View style={[styles.comingSoonBadge, isSmallPhone && styles.comingSoonBadgeSmall]}>
             <Text style={[styles.comingSoonText, isSmallPhone && styles.badgeTextSmall]}>
               COMING SOON
@@ -117,12 +132,11 @@ export default function WCGrid({
   const router = useRouter();
   const { isSmallPhone } = useScreenLayout();
 
-  // Only Level 1 (1966) is playable during internal testing; other years are
-  // locked "Coming Soon" tiles and never navigate anywhere.
+  // Authored quizzes (1966, 1950, …) are playable; other years stay locked.
   const handleWCButtonPress = useCallback(
     (year: number) => {
-      if (year !== 1966) return;
-      router.push("/quiz/1966" as never);
+      if (!isPlayableYear(year)) return;
+      router.push(`/quiz/${year}` as never);
     },
     [router]
   );

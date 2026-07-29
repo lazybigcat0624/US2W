@@ -88,12 +88,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const { hasRemovedAds } = useMonetization();
   const quiz = useLetterQuizSession(questions, { unlimitedClues: hasRemovedAds });
   const is1966 = year === 1966;
-  const is1966Main = is1966 && pack === "main";
+  const isMainPack = pack === "main";
+  const is1966Main = is1966 && isMainPack;
+  const isBonusPack = is1966 && !isMainPack;
   const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
   const actionButtonTheme = resolveActionButton(theme);
   const watchAdButtonTheme = resolveWatchAdButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
-  const playTitle = is1966Main ? `Q${quiz.index + 1}` : packTitle;
+  const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
   const checkEnabled = quiz.isComplete && !quiz.revealed;
   const [watchingClueAd, setWatchingClueAd] = useState(false);
   const [level1Complete, setLevel1Complete] = useState(false);
@@ -338,9 +340,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
         <QuizScreenHeader
           points={quiz.totalScore}
           onBack={
-            is1966Main
-              ? onBack
-              : () => router.replace("/quiz/1966" as never)
+            isBonusPack
+              ? () => router.replace("/quiz/1966" as never)
+              : onBack
           }
         />
         <View style={styles.summaryScrollHost}>
@@ -399,18 +401,20 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
               )}
               {!is1966Main ? (
                 <View style={styles.summaryActions}>
-                  <Pressable
-                    style={[
-                      styles.secondaryButton,
-                      styles.summarySecondaryButton,
-                      { borderColor: summaryActionBorder },
-                    ]}
-                    onPress={() => router.replace("/quiz/1966" as never)}
-                  >
-                    <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
-                      Back to bonus quizzes
-                    </Text>
-                  </Pressable>
+                  {isBonusPack ? (
+                    <Pressable
+                      style={[
+                        styles.secondaryButton,
+                        styles.summarySecondaryButton,
+                        { borderColor: summaryActionBorder },
+                      ]}
+                      onPress={() => router.replace("/quiz/1966" as never)}
+                    >
+                      <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
+                        Back to bonus quizzes
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     style={[
                       styles.secondaryButton,
@@ -462,14 +466,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       >
         <View
           style={[
-            is1966Main ? styles.playArea : styles.playCard,
+            isMainPack ? styles.playArea : styles.playCard,
             isCompactLayout && styles.compactPlayArea,
             isSmallPhone && styles.smallPlayArea,
-            !is1966Main && {
+            !isMainPack && {
               backgroundColor: theme.cardBg,
               borderColor: theme.cardBorder,
             },
-            !is1966Main && isSmallPhone && styles.smallPlayCard,
+            !isMainPack && isSmallPhone && styles.smallPlayCard,
           ]}
         >
           <View style={styles.levelRow}>
@@ -515,14 +519,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                     styles.clueImageWrap,
                     isCompactLayout && styles.clueImageWrapCompact,
                     isSmallPhone && styles.clueImageWrapSmall,
-                    !is1966Main && { backgroundColor: theme.cardBg },
+                    !isMainPack && { backgroundColor: theme.cardBg },
                   ]}
                 >
                   <Image
                     source={quiz.currentQuestion.pictureSource}
                     style={[
                       styles.clueImage,
-                      !is1966Main && { backgroundColor: theme.cardBg },
+                      !isMainPack && { backgroundColor: theme.cardBg },
                     ]}
                     contentFit="contain"
                     recyclingKey={`clue-${quiz.currentQuestion.id}`}
@@ -582,10 +586,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                   ? "Watch ad for clue"
                   : "Watch ad for extra clue"
             }
-            showDragHint={is1966Main && quiz.index === 0}
+            showDragHint={isMainPack && quiz.index === 0}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
             tileBankBackground={
-              is1966Main ? "transparent" : theme.tileBankBackground
+              isMainPack ? "transparent" : theme.tileBankBackground
             }
             actionButtonTheme={actionButtonTheme}
             watchAdButtonTheme={watchAdButtonTheme}
@@ -805,13 +809,15 @@ export default function QuizLevelScreen() {
   }, [router]);
 
   useEffect(() => {
-    if (!level1Ready) return;
-    if (pack === "main" && introImage && !level1MainComplete && !forceMainRetry) {
-      setShowIntro(true);
-    } else {
-      setShowIntro(false);
-    }
-  }, [level1Ready, pack, introImage, level1MainComplete, forceMainRetry]);
+    // 1966 intro waits on Level 1 progress; other years show intro each visit.
+    if (year === 1966 && !level1Ready) return;
+    const shouldIntro =
+      pack === "main" &&
+      Boolean(introImage) &&
+      !forceMainRetry &&
+      (year !== 1966 || !level1MainComplete);
+    setShowIntro(shouldIntro);
+  }, [year, level1Ready, pack, introImage, level1MainComplete, forceMainRetry]);
 
   const handleRetryMainQuiz = useCallback(() => {
     router.replace("/quiz/1966?retry=1" as never);
