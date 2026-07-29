@@ -275,6 +275,6 @@ export const QUIZ_1966_WINS: QuizQuestion[] = [
     pictureLabel: "Medal of honour",
     hint: "RECOGNITION",
     answer: "INDIVIDUAL HONOURS",
-    fact: "Some of the team received state honours.",
+    fact: "All of the team received state honours.",
   },
 ];
