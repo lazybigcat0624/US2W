@@ -2,7 +2,7 @@
   "expo": {
     "name": "3L2W",
     "slug": "3l2w",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "3l2w",
@@ -25,7 +25,7 @@
         "backgroundColor": "#000000"
       },
       "permissions": [],
-      "versionCode": 8
+      "versionCode": 11
     },
     "web": {
       "output": "static",
