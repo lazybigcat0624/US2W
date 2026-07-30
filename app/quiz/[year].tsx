@@ -970,6 +970,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     padding: 16,
     gap: 16,
+    overflow: "hidden",
   },
   smallPlayCard: {
     padding: 12,
@@ -979,6 +980,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     paddingVertical: 4,
     gap: 16,
+    overflow: "hidden",
   },
   compactPlayArea: {
     gap: 12,
@@ -1015,6 +1017,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     paddingVertical: 8,
+    overflow: "hidden",
   },
   clueSectionCompact: {
     gap: 8,
@@ -1025,17 +1028,17 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   clueStage: {
-    height: 148,
+    height: 136,
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   clueStageCompact: {
-    height: 148,
+    height: 136,
   },
   clueStageSmall: {
-    height: 120,
+    height: 112,
   },
   picture: {
     fontSize: 64,
@@ -1051,29 +1054,23 @@ const styles = StyleSheet.create({
   },
   clueImageWrap: {
     width: "100%",
-    maxWidth: 280,
-    height: 140,
-    alignItems: "center",
-    justifyContent: "center",
+    maxWidth: 240,
+    height: 128,
     alignSelf: "center",
     backgroundColor: "transparent",
     borderRadius: 8,
     overflow: "hidden",
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    position: "relative",
   },
   clueImageWrapCompact: {
-    height: 140,
+    height: 128,
   },
   clueImageWrapSmall: {
-    height: 112,
-    maxWidth: 240,
-    paddingVertical: 4,
+    height: 104,
+    maxWidth: 200,
   },
   clueImage: {
-    width: "100%",
-    height: "100%",
-    alignSelf: "center",
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: "transparent",
   },
   hint: {
