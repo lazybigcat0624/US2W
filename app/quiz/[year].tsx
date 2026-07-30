@@ -537,6 +537,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                       !isMainPack && { backgroundColor: theme.cardBg },
                     ]}
                     contentFit="contain"
+                    contentPosition="center"
                     recyclingKey={`clue-${quiz.currentQuestion.id}`}
                     accessibilityLabel={quiz.currentQuestion.pictureLabel}
                   />
@@ -1028,6 +1029,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
   clueStageCompact: {
     height: 148,
@@ -1049,22 +1051,29 @@ const styles = StyleSheet.create({
   },
   clueImageWrap: {
     width: "100%",
+    maxWidth: 280,
     height: 140,
     alignItems: "center",
     justifyContent: "center",
+    alignSelf: "center",
     backgroundColor: "transparent",
     borderRadius: 8,
     overflow: "hidden",
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   clueImageWrapCompact: {
     height: 140,
   },
   clueImageWrapSmall: {
     height: 112,
+    maxWidth: 240,
+    paddingVertical: 4,
   },
   clueImage: {
     width: "100%",
     height: "100%",
+    alignSelf: "center",
     backgroundColor: "transparent",
   },
   hint: {
