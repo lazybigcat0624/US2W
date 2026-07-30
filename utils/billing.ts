@@ -110,24 +110,56 @@ export async function syncRemoveAdsPurchase(): Promise<boolean> {
 }
 
 function productNotConfiguredError(): Error {
-  return new Error(
-    "Remove Ads is not live yet. Create the remove_ads in-app product in Google Play Console, activate it, and test with a signed build."
+  return new Error(BILLING_NOT_LIVE_MESSAGE);
+}
+
+/** User-facing copy when Play Console billing is not linked to this build. */
+export const BILLING_NOT_LIVE_MESSAGE =
+  "Remove Ads is not available yet. In Google Play Console, create and activate the one-time product remove_ads, complete your payments profile, and install the app from the Play Store listing for this package (com.imur.l2w3).";
+
+function isUserCancelledPurchase(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { code?: string; message?: string };
+  const code = (e.code ?? "").toLowerCase();
+  const message = (e.message ?? "").toLowerCase();
+  return (
+    code.includes("user-cancel") ||
+    code.includes("user_cancel") ||
+    message.includes("user cancelled") ||
+    message.includes("user canceled")
   );
 }
 
-export async function purchaseRemoveAds(): Promise<boolean> {
-  const iap = await getIap();
-  if (!iap) {
-    throw new Error("In-app purchases are not available on this device.");
+export function formatBillingError(error: unknown): string {
+  if (isUserCancelledPurchase(error)) {
+    return "";
   }
 
-  await initializeBilling();
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "Purchase failed. Please try again.";
 
-  if (removeAdsProductAvailable === false) {
-    const available = await prefetchRemoveAdsProduct();
-    if (!available) {
-      throw productNotConfiguredError();
-    }
+  const normalized = message.toLowerCase();
+  if (
+    normalized.includes("not configured for billing") ||
+    normalized.includes("billing unavailable") ||
+    normalized.includes("iap not available") ||
+    normalized.includes("developer error")
+  ) {
+    return BILLING_NOT_LIVE_MESSAGE;
+  }
+
+  return message;
+}
+
+async function ensureRemoveAdsProductAvailable(iap: NonNullable<Awaited<ReturnType<typeof getIap>>>): Promise<void> {
+  const available = await prefetchRemoveAdsProduct();
+  if (!available) {
+    removeAdsProductAvailable = false;
+    throw productNotConfiguredError();
   }
 
   const products = await iap.fetchProducts({
@@ -139,6 +171,16 @@ export async function purchaseRemoveAds(): Promise<boolean> {
     throw productNotConfiguredError();
   }
   removeAdsProductAvailable = true;
+}
+
+export async function purchaseRemoveAds(): Promise<boolean> {
+  const iap = await getIap();
+  if (!iap) {
+    throw new Error("In-app purchases are not available on this device.");
+  }
+
+  await initializeBilling();
+  await ensureRemoveAdsProductAvailable(iap);
 
   return new Promise<boolean>((resolve, reject) => {
     const subUpdate = iap.purchaseUpdatedListener(async (purchase) => {
@@ -157,7 +199,11 @@ export async function purchaseRemoveAds(): Promise<boolean> {
     const subError = iap.purchaseErrorListener((error) => {
       subUpdate.remove();
       subError.remove();
-      reject(error);
+      if (isUserCancelledPurchase(error)) {
+        resolve(false);
+        return;
+      }
+      reject(new Error(formatBillingError(error)));
     });
 
     iap
@@ -171,7 +217,11 @@ export async function purchaseRemoveAds(): Promise<boolean> {
       .catch((error) => {
         subUpdate.remove();
         subError.remove();
-        reject(error);
+        if (isUserCancelledPurchase(error)) {
+          resolve(false);
+          return;
+        }
+        reject(new Error(formatBillingError(error)));
       });
   });
 }

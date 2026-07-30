@@ -1,4 +1,5 @@
 import { useMonetization } from "@/hooks/useMonetization";
+import { BILLING_NOT_LIVE_MESSAGE, formatBillingError } from "@/utils/billing";
 import {
   computePortraitHeroSize,
   useMeasuredLayout,
@@ -18,7 +19,7 @@ export default function PlansPage() {
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
   const { width: contentWidth, height: contentHeight, onLayout, isReady } =
     useMeasuredLayout();
-  const { hasRemovedAds, isLoading, removeAdsPrice, purchaseRemoveAds, restorePurchases } =
+  const { hasRemovedAds, isLoading, isBillingProductAvailable, removeAdsPrice, purchaseRemoveAds, restorePurchases } =
     useMonetization();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
@@ -41,14 +42,23 @@ export default function PlansPage() {
   }, [contentWidth, contentHeight, isReady, isSmallPhone, isVeryShortPhone]);
 
   const handlePurchase = async () => {
+    if (isBillingProductAvailable !== true) {
+      setError(BILLING_NOT_LIVE_MESSAGE);
+      return;
+    }
+
     setIsProcessing(true);
     setError("");
     try {
-      await purchaseRemoveAds();
+      const purchased = await purchaseRemoveAds();
+      if (!purchased) {
+        return;
+      }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Purchase failed. Please try again.";
-      setError(message);
+      const message = formatBillingError(err);
+      if (message) {
+        setError(message);
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -60,13 +70,22 @@ export default function PlansPage() {
     try {
       await restorePurchases();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Restore failed. Please try again.";
-      setError(message);
+      const message = formatBillingError(err);
+      if (message) {
+        setError(message);
+      }
     } finally {
       setIsProcessing(false);
     }
   };
+
+  const purchaseDisabled = isProcessing || isLoading || isBillingProductAvailable !== true;
+  const purchaseLabel =
+    isProcessing
+      ? "Processing..."
+      : removeAdsPrice
+        ? `Remove ads forever · ${removeAdsPrice}`
+        : "Remove ads forever";
 
   return (
     <View style={styles.container}>
@@ -114,21 +133,20 @@ export default function PlansPage() {
                 <Text style={[styles.benefitText, isSmallPhone && styles.benefitTextSmall]}>
                   Enjoy uninterrupted gameplay — one-time purchase, no subscriptions.
                 </Text>
+                {isBillingProductAvailable === false ? (
+                  <Text style={styles.billingUnavailableText}>{BILLING_NOT_LIVE_MESSAGE}</Text>
+                ) : null}
                 <Pressable
                   onPress={handlePurchase}
-                  disabled={isProcessing || isLoading}
+                  disabled={purchaseDisabled}
                   style={[
                     styles.primaryButton,
                     isSmallPhone && styles.primaryButtonSmall,
-                    (isProcessing || isLoading) && styles.buttonDisabled,
+                    purchaseDisabled && styles.buttonDisabled,
                   ]}
                 >
                   <Text style={[styles.primaryButtonText, isSmallPhone && styles.primaryButtonTextSmall]}>
-                    {isProcessing
-                      ? "Processing..."
-                      : removeAdsPrice
-                        ? `Remove ads forever · $4.99`
-                        : "Remove ads forever"}
+                    {purchaseLabel}
                   </Text>
                 </Pressable>
               </>
@@ -224,6 +242,13 @@ const styles = StyleSheet.create({
   },
   benefitTextSmall: {
     fontSize: 13,
+    lineHeight: 18,
+  },
+  billingUnavailableText: {
+    color: "#FECACA",
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
     lineHeight: 18,
   },
   primaryButton: {

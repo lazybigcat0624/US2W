@@ -1,9 +1,9 @@
+import { submitFeedbackToGoogleForm } from "@/constants/feedbackForm";
+
 /**
  * Post-Level 1 micro-survey.
  *
- * Captured in-app right after a player finishes Level 1 (1966) so we rely far
- * less on the external Google Form. Responses are stored locally on the device
- * and can be surfaced/exported later without sending users out to a browser.
+ * Saved locally and submitted to the linked Google Form (Sheet) when configured.
  */
 const LEVEL1_SURVEY_KEY = "3l2w_level1_survey";
 
@@ -14,6 +14,7 @@ export type Level1SurveyResponse = {
   recommend: SurveyRecommend | null;
   comment: string;
   submittedAt: number;
+  syncedToGoogleForm?: boolean;
 };
 
 async function getStorage() {
@@ -39,19 +40,38 @@ export async function getLevel1Survey(): Promise<Level1SurveyResponse | null> {
   }
 }
 
+export type SaveLevel1SurveyResult = {
+  response: Level1SurveyResponse;
+  googleFormSynced: boolean;
+  googleFormError?: "not_configured" | "network" | "rejected";
+};
+
 export async function saveLevel1Survey(
-  input: Omit<Level1SurveyResponse, "submittedAt">,
-): Promise<Level1SurveyResponse> {
+  input: Omit<Level1SurveyResponse, "submittedAt" | "syncedToGoogleForm">,
+): Promise<SaveLevel1SurveyResult> {
+  const formResult = await submitFeedbackToGoogleForm({
+    rating: input.rating,
+    recommend: input.recommend,
+    comment: input.comment,
+  });
+
   const response: Level1SurveyResponse = {
     ...input,
     comment: input.comment.trim(),
     submittedAt: Date.now(),
+    syncedToGoogleForm: formResult.ok,
   };
+
   try {
     const AsyncStorage = await getStorage();
     await AsyncStorage.setItem(LEVEL1_SURVEY_KEY, JSON.stringify(response));
   } catch (error) {
     console.warn("Could not save Level 1 survey:", error);
   }
-  return response;
+
+  return {
+    response,
+    googleFormSynced: formResult.ok,
+    googleFormError: formResult.ok ? undefined : formResult.reason,
+  };
 }

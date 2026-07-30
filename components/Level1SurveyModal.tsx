@@ -32,21 +32,37 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
   const [recommend, setRecommend] = useState<SurveyRecommend | null>(null);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState("");
 
   const canSubmit = rating > 0 && !submitting;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setSubmitting(true);
+    setSubmitMessage("");
     try {
-      await saveLevel1Survey({ rating, recommend, comment });
+      const { googleFormSynced, googleFormError } = await saveLevel1Survey({
+        rating,
+        recommend,
+        comment,
+      });
+      if (!googleFormSynced) {
+        if (googleFormError === "rejected") {
+          setSubmitMessage(
+            "Saved on device, but Google Forms rejected the response. In Form Settings, turn off required email collection, then try again.",
+          );
+        } else {
+          setSubmitMessage("Saved on device, but couldn't reach Google Forms. Try again later.");
+        }
+        return;
+      }
       // Only invite a Play Store review after a genuinely positive rating.
       if (rating >= 4) {
         await requestPlayReview();
       }
+      onClose();
     } finally {
       setSubmitting(false);
-      onClose();
     }
   };
 
@@ -149,6 +165,10 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
                 {submitting ? "Sending…" : "Submit feedback"}
               </Text>
             </Pressable>
+
+            {submitMessage ? (
+              <Text style={styles.submitMessage}>{submitMessage}</Text>
+            ) : null}
 
             <Pressable onPress={onClose} hitSlop={8} style={styles.skipButton}>
               <Text style={styles.skipButtonText}>Maybe later</Text>
@@ -268,6 +288,13 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "900",
     letterSpacing: 0.3,
+  },
+  submitMessage: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#B45309",
+    textAlign: "center",
+    lineHeight: 18,
   },
   skipButton: {
     alignItems: "center",

@@ -17,7 +17,7 @@ import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
 import { useMonetization } from "@/hooks/useMonetization";
-import { showInterstitialAd, showRewardedAd } from "@/utils/ads";
+import { rewardedAdFailureMessage, showInterstitialAd, showRewardedAd } from "@/utils/ads";
 import { shouldShowLevel1CompletionInterstitial, shouldShowRewardedAds } from "@/utils/monetization";
 import { logQuizEvent } from "@/utils/quizEvents";
 import {
@@ -98,6 +98,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
   const checkEnabled = quiz.isComplete && !quiz.revealed;
   const [watchingClueAd, setWatchingClueAd] = useState(false);
+  const [clueAdMessage, setClueAdMessage] = useState("");
   const [level1Complete, setLevel1Complete] = useState(false);
   const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
   const [totalScoreValue, setTotalScoreValue] = useState(0);
@@ -167,6 +168,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     setFactExpanded(false);
+    setClueAdMessage("");
   }, [quiz.index]);
 
   const refreshLevel1Summary = useCallback(async () => {
@@ -257,10 +259,16 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     if (!shouldShowRewardedAds(hasRemovedAds)) return;
 
     setWatchingClueAd(true);
+    setClueAdMessage("");
     try {
-      const rewarded = await showRewardedAd();
-      if (rewarded) {
-        quiz.grantRewardedClue();
+      const result = await showRewardedAd();
+      if (result.success) {
+        const granted = quiz.grantRewardedClue();
+        if (!granted) {
+          setClueAdMessage("Couldn't unlock another clue. Please try again.");
+        }
+      } else {
+        setClueAdMessage(rewardedAdFailureMessage(result));
       }
     } finally {
       setWatchingClueAd(false);
@@ -278,8 +286,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
 
     setUnlockingTotal(true);
     try {
-      const rewarded = await showRewardedAd();
-      if (rewarded) {
+      const result = await showRewardedAd();
+      if (result.success) {
         await unlockTotalScore();
         setTotalUnlocked(true);
       }
@@ -600,6 +608,12 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             onRevealClue={quiz.revealClue}
             onWatchAdForClue={() => void handleWatchAdForClue()}
           />
+
+          {clueAdMessage ? (
+            <Text style={[styles.clueAdMessage, { color: theme.bodyTextColor ?? "#FECACA" }]}>
+              {clueAdMessage}
+            </Text>
+          ) : null}
 
           {quiz.checkFeedback ? (
             <Text
@@ -925,6 +939,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "center",
     lineHeight: 22,
+  },
+  clueAdMessage: {
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 20,
+    marginTop: 6,
+    paddingHorizontal: 8,
   },
   container: {
     flex: 1,
