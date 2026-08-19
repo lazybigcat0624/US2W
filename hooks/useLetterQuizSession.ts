@@ -12,8 +12,13 @@ import {
   UNLIMITED_CLUES_PER_QUESTION,
 } from "@/utils/letterQuiz";
 import { scoreQuestion } from "@/utils/quizScore";
+import {
+  clearQuizSessionProgress,
+  getQuizSessionProgress,
+  saveQuizSessionProgress,
+} from "@/utils/quizProgress";
 import { scoreAnswer } from "@/utils/scrabbleScore";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dimensions } from "react-native";
 
 type PreparedQuestion = QuizQuestion & {
@@ -24,6 +29,7 @@ type PreparedQuestion = QuizQuestion & {
 
 type QuizSessionOptions = {
   unlimitedClues?: boolean;
+  persistenceKey?: string;
 };
 
 function prepareQuestion(question: QuizQuestion): PreparedQuestion {
@@ -49,6 +55,7 @@ export function useLetterQuizSession(
   options: QuizSessionOptions = {},
 ) {
   const unlimitedClues = options.unlimitedClues ?? false;
+  const persistenceKey = options.persistenceKey;
   const [sessionQuestions, setSessionQuestions] = useState(() => prepareQuestions(questions));
   const [index, setIndex] = useState(0);
   const [slots, setSlots] = useState<LetterSlot[]>(() => cloneSlots(sessionQuestions[0]?.slots ?? []));
@@ -61,6 +68,7 @@ export function useLetterQuizSession(
   const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
   const [cluesUsed, setCluesUsed] = useState(0);
   const [rewardedCluesGranted, setRewardedCluesGranted] = useState(0);
+  const [hasHydratedProgress, setHasHydratedProgress] = useState(!persistenceKey);
 
   const questionStartedAt = useRef(Date.now());
 
@@ -304,6 +312,9 @@ export function useLetterQuizSession(
     const nextIndex = index + 1;
     if (nextIndex >= totalQuestions) {
       setCompleted(true);
+      if (persistenceKey) {
+        void clearQuizSessionProgress(persistenceKey);
+      }
       return;
     }
     const nextQuestionData = sessionQuestions[nextIndex];
@@ -315,7 +326,7 @@ export function useLetterQuizSession(
     setCluesUsed(0);
     setRewardedCluesGranted(0);
     questionStartedAt.current = Date.now();
-  }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions]);
+  }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions, persistenceKey]);
 
   const restart = useCallback(() => {
     const fresh = prepareQuestions(questions);
@@ -332,7 +343,10 @@ export function useLetterQuizSession(
     setCluesUsed(0);
     setRewardedCluesGranted(0);
     questionStartedAt.current = Date.now();
-  }, [questions]);
+    if (persistenceKey) {
+      void clearQuizSessionProgress(persistenceKey);
+    }
+  }, [questions, persistenceKey]);
 
   const maxLetterScore = useMemo(
     () => sessionQuestions.reduce((sum, question) => sum + question.letterPoints, 0),
@@ -340,6 +354,61 @@ export function useLetterQuizSession(
   );
 
   const cluesRemaining = Math.max(0, maxCluesThisQuestion - cluesUsed);
+
+  useEffect(() => {
+    if (!persistenceKey) return;
+    let cancelled = false;
+
+    void (async () => {
+      const saved = await getQuizSessionProgress(persistenceKey);
+      if (cancelled) return;
+
+      if (!saved) {
+        setHasHydratedProgress(true);
+        return;
+      }
+
+      const safeIndex = Math.max(0, Math.min(saved.questionIndex, sessionQuestions.length - 1));
+      const resumedQuestion = sessionQuestions[safeIndex];
+      setIndex(safeIndex);
+      setSlots(cloneSlots(resumedQuestion?.slots ?? []));
+      setRevealed(false);
+      setCompleted(false);
+      setCheckFeedback(null);
+      setTotalScore(saved.totalScore);
+      setCorrectCount(saved.correctCount);
+      setStreak(saved.streak);
+      setAttemptsOnQuestion(0);
+      setCluesUsed(0);
+      setRewardedCluesGranted(0);
+      questionStartedAt.current = Date.now();
+      setHasHydratedProgress(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [persistenceKey, sessionQuestions]);
+
+  useEffect(() => {
+    if (!persistenceKey || !hasHydratedProgress || completed) return;
+
+    void saveQuizSessionProgress(persistenceKey, {
+      questionIndex: index,
+      totalScore,
+      correctCount,
+      streak,
+      savedAt: Date.now(),
+    });
+  }, [
+    persistenceKey,
+    hasHydratedProgress,
+    completed,
+    index,
+    totalScore,
+    correctCount,
+    streak,
+  ]);
 
   return {
     currentQuestion,
@@ -370,6 +439,7 @@ export function useLetterQuizSession(
     cluesUsed,
     cluesRemaining,
     maxClues: maxCluesThisQuestion,
+    hasHydratedProgress,
     checkAnswer,
     nextQuestion,
     restart,

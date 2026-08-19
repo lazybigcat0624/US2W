@@ -14,6 +14,14 @@ export type Level1PackScore = {
 
 export type Level1PackScores = Record<QuizPackId, Level1PackScore | null>;
 
+export type SavedQuizSession = {
+  questionIndex: number;
+  totalScore: number;
+  correctCount: number;
+  streak: number;
+  savedAt: number;
+};
+
 const LEVEL1_PACKS: QuizPackId[] = ["main", "setbacks", "pivots", "wins"];
 
 const EMPTY_LEVEL1_SCORES: Level1PackScores = {
@@ -25,6 +33,10 @@ const EMPTY_LEVEL1_SCORES: Level1PackScores = {
 
 async function getStorage() {
   return require("@react-native-async-storage/async-storage").default;
+}
+
+function quizSessionKey(sessionId: string): string {
+  return `3l2w_quiz_session_${sessionId}`;
 }
 
 export async function markLevel1MainQuizComplete(): Promise<void> {
@@ -128,5 +140,54 @@ export async function unlockTotalScore(): Promise<void> {
     await AsyncStorage.setItem(LEVEL1_TOTAL_SCORE_UNLOCKED_KEY, "1");
   } catch (error) {
     console.warn("Could not unlock total score:", error);
+  }
+}
+
+export async function saveQuizSessionProgress(
+  sessionId: string,
+  session: SavedQuizSession,
+): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(quizSessionKey(sessionId), JSON.stringify(session));
+  } catch (error) {
+    console.warn("Could not save quiz session progress:", error);
+  }
+}
+
+export async function getQuizSessionProgress(
+  sessionId: string,
+): Promise<SavedQuizSession | null> {
+  try {
+    const AsyncStorage = await getStorage();
+    const raw = await AsyncStorage.getItem(quizSessionKey(sessionId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedQuizSession>;
+    if (
+      typeof parsed.questionIndex !== "number" ||
+      typeof parsed.totalScore !== "number" ||
+      typeof parsed.correctCount !== "number" ||
+      typeof parsed.streak !== "number"
+    ) {
+      return null;
+    }
+    return {
+      questionIndex: parsed.questionIndex,
+      totalScore: parsed.totalScore,
+      correctCount: parsed.correctCount,
+      streak: parsed.streak,
+      savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearQuizSessionProgress(sessionId: string): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.removeItem(quizSessionKey(sessionId));
+  } catch (error) {
+    console.warn("Could not clear quiz session progress:", error);
   }
 }

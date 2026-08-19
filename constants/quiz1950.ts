@@ -135,7 +135,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Star Player",
     hint: "STAR PLAYER",
     answer: "STANLEY MATTHEWS",
-    fact: "He plays once. In the game against Spain.",
+    fact: "He played once. In the game against Spain.",
   },
   {
     id: 13,
@@ -223,7 +223,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Public Reaction",
     hint: "PUBLIC REACTION",
     answer: "DISBELIEF AND SHAME",
-    answerRows: ["DISBELIEF AND", "SHAME"],
+    answerRows: ["DISBELIEF", "AND SHAME"],
     fact: "The campaign was seen as a dismal failure.",
   },
 ];

@@ -21,6 +21,7 @@ import { rewardedAdFailureMessage, showInterstitialAd, showRewardedAd } from "@/
 import { shouldShowLevel1CompletionInterstitial, shouldShowRewardedAds } from "@/utils/monetization";
 import { logQuizEvent } from "@/utils/quizEvents";
 import {
+  clearQuizSessionProgress,
   getLevel1PackScores,
   getLevel1TotalScore,
   hasShownLevel1Interstitial,
@@ -49,7 +50,7 @@ import {
   UIManager,
   View,
 } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
+import { Gesture, GestureDetector, ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 const QUIZ_FOOTER_HEIGHT = 76;
@@ -86,7 +87,11 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { hasRemovedAds } = useMonetization();
-  const quiz = useLetterQuizSession(questions, { unlimitedClues: hasRemovedAds });
+  const sessionKey = `${year}-${pack}`;
+  const quiz = useLetterQuizSession(questions, {
+    unlimitedClues: hasRemovedAds,
+    persistenceKey: sessionKey,
+  });
   const is1966 = year === 1966;
   const isMainPack = pack === "main";
   const is1966Main = is1966 && isMainPack;
@@ -100,6 +105,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const [watchingClueAd, setWatchingClueAd] = useState(false);
   const [clueAdMessage, setClueAdMessage] = useState("");
   const [tileDragActive, setTileDragActive] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
   const [level1Complete, setLevel1Complete] = useState(false);
   const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
   const [totalScoreValue, setTotalScoreValue] = useState(0);
@@ -111,6 +118,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const [factExpanded, setFactExpanded] = useState(false);
   const surveyChecked = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
+  const nativeScrollGesture = useMemo(() => Gesture.Native(), []);
   const { width: screenWidth, isSmallPhone } = useScreenLayout();
   // Size the layout for the tallest answer grid in the whole pack rather than
   // the current question. If compactness were derived per-question, the clue
@@ -134,6 +142,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     Math.max(insets.bottom, 12) +
     (isSmallPhone ? 40 : 36) +
     (isCompactLayout ? 20 : 12);
+  const contentOverflows = viewportHeight > 0 && contentHeight > viewportHeight + 8;
+  const allowScroll = !tileDragActive && (contentOverflows || factExpanded);
   const activeFooterButtonStyle = {
     backgroundColor: footerButtonTheme.backgroundColor,
     borderColor: footerButtonTheme.borderColor,
@@ -303,6 +313,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       letterScore: quiz.totalScore,
       correctCount: quiz.correctCount,
     });
+    void clearQuizSessionProgress(sessionKey);
     quiz.restart();
   };
 
@@ -462,16 +473,22 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       <StatusBar style="light" />
       <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
 
+      <GestureDetector gesture={nativeScrollGesture}>
       <ScrollView
         ref={scrollRef}
         style={styles.scrollArea}
-        scrollEnabled={!tileDragActive}
+        scrollEnabled={allowScroll}
+        bounces={false}
+        overScrollMode="never"
+        nestedScrollEnabled={false}
+        onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+        onContentSizeChange={(_w, height) => setContentHeight(height)}
         contentContainerStyle={[
           styles.scrollContent,
           isSmallPhone && styles.scrollContentSmall,
           { paddingBottom: scrollBottomPadding },
         ]}
-        showsVerticalScrollIndicator={isCompactLayout || quiz.revealed}
+        showsVerticalScrollIndicator={allowScroll}
         keyboardShouldPersistTaps="handled"
       >
         <View
@@ -578,7 +595,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             availableTiles={quiz.availableTiles}
             disabled={quiz.revealed}
             collapseInput={quiz.revealed && quiz.isCorrect}
-            showClearButton={quiz.index === 0}
+            showClearButton={isMainPack && quiz.index === 0}
             showClueButton
             clueDisabled={!quiz.canRevealClue}
             clueLabel={
@@ -600,6 +617,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             showDragHint={isMainPack && quiz.index === 0}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
             onDragActiveChange={setTileDragActive}
+            scrollNativeGesture={nativeScrollGesture}
             tileBankBackground={
               isMainPack ? "transparent" : theme.tileBankBackground
             }
@@ -693,6 +711,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           ) : null}
         </View>
       </ScrollView>
+      </GestureDetector>
 
       <View
         style={[
@@ -973,7 +992,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     padding: 16,
     gap: 16,
-    overflow: "hidden",
+    overflow: "visible",
   },
   smallPlayCard: {
     padding: 12,
@@ -983,7 +1002,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     paddingVertical: 4,
     gap: 16,
-    overflow: "hidden",
+    overflow: "visible",
   },
   compactPlayArea: {
     gap: 12,

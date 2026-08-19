@@ -5,7 +5,7 @@ import { answerToRowWordGroups } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
 import { useCallback, useMemo, useRef } from "react";
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Gesture, GestureDetector, type NativeGesture } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -48,6 +48,8 @@ type LetterGridQuizProps = {
   onWatchAdForClue?: () => void;
   /** Fired when a tile drag starts/ends so parent ScrollViews can lock scrolling. */
   onDragActiveChange?: (active: boolean) => void;
+  /** Parent ScrollView native gesture — tiles block it so dragging does not pan the screen. */
+  scrollNativeGesture?: NativeGesture;
 };
 
 type ScrabbleTileFaceProps = {
@@ -130,6 +132,7 @@ type DraggableTileProps = {
   onDrop: (tileId: string, x: number, y: number) => void;
   onTap: (tileId: string) => void;
   onDragActiveChange?: (active: boolean) => void;
+  scrollNativeGesture?: NativeGesture;
 };
 
 function DraggableTile({
@@ -139,6 +142,7 @@ function DraggableTile({
   onDrop,
   onTap,
   onDragActiveChange,
+  scrollNativeGesture,
 }: DraggableTileProps) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -167,12 +171,13 @@ function DraggableTile({
     .enabled(!disabled)
     .averageTouches(true)
     .maxPointers(1)
-    .activeOffsetX([-6, 6])
-    .activeOffsetY([-6, 6])
+    .minDistance(2)
+    .onTouchesDown(() => {
+      runOnJS(setDragActive)(true);
+    })
     .onBegin(() => {
       scale.value = 1.08;
       zIndex.value = 20;
-      runOnJS(setDragActive)(true);
     })
     .onUpdate((event) => {
       translateX.value = event.translationX;
@@ -189,6 +194,10 @@ function DraggableTile({
       runOnJS(setDragActive)(false);
     });
 
+  const panGesture = scrollNativeGesture
+    ? pan.blocksExternalGesture(scrollNativeGesture)
+    : pan;
+
   const tap = Gesture.Tap()
     .enabled(!disabled)
     .onEnd(() => {
@@ -196,7 +205,7 @@ function DraggableTile({
     });
 
   // Prefer pan when the finger moves so the parent ScrollView does not steal the gesture.
-  const composed = Gesture.Exclusive(pan, tap);
+  const composed = Gesture.Exclusive(panGesture, tap);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -205,6 +214,8 @@ function DraggableTile({
       { scale: scale.value },
     ],
     zIndex: zIndex.value,
+    elevation: zIndex.value,
+    overflow: "visible" as const,
   }));
 
   return (
@@ -243,6 +254,7 @@ export default function LetterGridQuiz({
   onRevealClue,
   onWatchAdForClue,
   onDragActiveChange,
+  scrollNativeGesture,
 }: LetterGridQuizProps) {
   const { width: screenWidth, height: screenHeight, isSmallPhone } = useScreenLayout();
   const rowWordGroups = useMemo(
@@ -261,13 +273,15 @@ export default function LetterGridQuiz({
       .map(([, rowTiles]) => rowTiles.sort((a, b) => a.bankCol - b.bankCol));
   }, [allTiles]);
   // Scroll + play-card padding on both sides (bonus packs use playCard).
-  const cardHorizontalInset = isSmallPhone ? 44 : 60;
+  // Small phones are prone to left/right clipping (letters cut off on the first
+  // grid row). Be a bit more conservative so the grid always fits.
+  const cardHorizontalInset = isSmallPhone ? 52 : 60;
   const horizontalPadding = isSmallPhone ? 8 : 12;
   const tileBankPadding = isSmallPhone ? 2 : 4;
   const tileGap = isSmallPhone ? 4 : 6;
   const slotGap = isSmallPhone ? 4 : 5;
   const wordGap = isSmallPhone ? 12 : 16;
-  const maxTileSize = isSmallPhone ? 36 : 44;
+  const maxTileSize = isSmallPhone ? 34 : 44;
   const minTileSize = isSmallPhone ? 24 : 28;
   const availableWidth =
     screenWidth - cardHorizontalInset - horizontalPadding - tileBankPadding;
@@ -404,7 +418,11 @@ export default function LetterGridQuiz({
             {tileBankRows.map((row, rowIndex) => (
               <View key={`tile-row-${rowIndex}`} style={[styles.tileRow, { gap: tileGap }]}>
                 {row.map((tile) => (
-                  <View key={tile.id} style={{ width: tileSize, height: tileSize }}>
+                  <View
+                    key={tile.id}
+                    collapsable={false}
+                    style={{ width: tileSize, height: tileSize, overflow: "visible", zIndex: 2 }}
+                  >
                     {availableTileIds.has(tile.id) ? (
                       <DraggableTile
                         tile={tile}
@@ -413,6 +431,7 @@ export default function LetterGridQuiz({
                         onDrop={handleDrop}
                         onTap={onPlaceTileFirstEmpty}
                         onDragActiveChange={onDragActiveChange}
+                        scrollNativeGesture={scrollNativeGesture}
                       />
                     ) : null}
                   </View>
@@ -495,6 +514,8 @@ export default function LetterGridQuiz({
 const styles = StyleSheet.create({
   wrap: {
     gap: 20,
+    overflow: "visible",
+    zIndex: 1,
   },
   wrapCompact: {
     gap: 14,
@@ -552,6 +573,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 4,
     borderRadius: 14,
+    overflow: "visible",
+    zIndex: 2,
   },
   tileBankSmall: {
     gap: 8,
@@ -564,6 +587,8 @@ const styles = StyleSheet.create({
     flexWrap: "nowrap",
     justifyContent: "center",
     maxWidth: "100%",
+    overflow: "visible",
+    zIndex: 2,
   },
   tile: {
     borderRadius: 6,
