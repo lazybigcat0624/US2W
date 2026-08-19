@@ -2,7 +2,7 @@
   "expo": {
     "name": "3L2W",
     "slug": "3l2w",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "l3l2w",
@@ -21,7 +21,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 11
+      "versionCode": 13
     },
     "web": {
       "output": "static",
@@ -33,7 +33,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 250,
+          "imageWidth": 240,
           "backgroundColor": "#DC143C",
           "dark": {
             "backgroundColor": "#DC143C"

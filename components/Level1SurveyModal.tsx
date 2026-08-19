@@ -31,13 +31,26 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
   const [rating, setRating] = useState(0);
   const [recommend, setRecommend] = useState<SurveyRecommend | null>(null);
   const [comment, setComment] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState("");
 
   const canSubmit = rating > 0 && !submitting;
 
+  const isValidEmail = (value: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
+
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+      setEmailError("Enter a valid email, or leave it blank.");
+      return;
+    }
+
+    setEmailError("");
     setSubmitting(true);
     setSubmitMessage("");
     try {
@@ -45,11 +58,16 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
         rating,
         recommend,
         comment,
+        email: trimmedEmail,
       });
       if (!googleFormSynced) {
         if (googleFormError === "rejected") {
           setSubmitMessage(
-            "Saved on device, but Google Forms rejected the response. In Form Settings, turn off required email collection, then try again.",
+            "Saved on device, but Google Forms rejected the response. In Form Settings, turn off Collect email addresses (use a Short answer Email question instead).",
+          );
+        } else if (googleFormError === "not_configured") {
+          setSubmitMessage(
+            "Saved on device, but Google Forms is not configured yet.",
           );
         } else {
           setSubmitMessage("Saved on device, but couldn't reach Google Forms. Try again later.");
@@ -155,6 +173,25 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
               maxLength={500}
               textAlignVertical="top"
             />
+
+            <Text style={styles.question}>Email (optional)</Text>
+            <TextInput
+              style={[styles.emailInput, emailError ? styles.emailInputError : null]}
+              value={email}
+              onChangeText={(value) => {
+                setEmail(value);
+                if (emailError) setEmailError("");
+              }}
+              placeholder="you@example.com"
+              placeholderTextColor="#94A3B8"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={120}
+            />
+            {emailError ? <Text style={styles.emailErrorText}>{emailError}</Text> : null}
 
             <Pressable
               onPress={() => void handleSubmit()}
@@ -272,6 +309,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#0F172A",
     backgroundColor: "#F8FAFC",
+  },
+  emailInput: {
+    borderWidth: 2,
+    borderColor: "#E2E8F0",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: "#0F172A",
+    backgroundColor: "#F8FAFC",
+  },
+  emailInputError: {
+    borderColor: "#F87171",
+  },
+  emailErrorText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#B91C1C",
+    marginTop: -4,
   },
   submitButton: {
     marginTop: 12,

@@ -13,6 +13,7 @@ const MICRO_SURVEY_PREVIEW = [
   "Rate Level 1 (1–5 stars)",
   "Would you recommend 3L2W to other England fans?",
   "Anything else? (optional comment)",
+  "Email (optional)",
 ];
 
 export default function FeedbackPage() {

@@ -22,8 +22,8 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     level: L,
     picture: "👑",
     pictureSource: require("@/assets/images/quiz/1950/2.png"),
-    pictureLabel: "National Perception",
-    hint: "NATIONAL PERCEPTION",
+    pictureLabel: "PUBLIC Perception",
+    hint: "PUBLIC PERCEPTION",
     answer: "KINGS OF FOOTBALL",
     fact: "How England saw themselves.",
   },
@@ -47,7 +47,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Team Standing",
     hint: "TEAM STANDING",
     answer: "AMONG THE FAVOURITES",
-    fact: "England were one of the strongest teams.",
+    fact: "England was one of the strongest teams.",
   },
   {
     id: 5,
@@ -91,7 +91,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "First Goal Scorer",
     hint: "FIRST GOAL SCORER",
     answer: "STAN MORTENSEN",
-    fact: "England's first ever WC goal.",
+    fact: "England's first ever World Cup goal.",
   },
   {
     id: 9,
@@ -102,7 +102,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Next opponents",
     hint: "NEXT OPPONENTS",
     answer: "THE UNITED STATES",
-    fact: 'The match known as the "Miracle on Grass".',
+    fact: 'This match is known as the "Miracle on Grass".',
   },
   {
     id: 10,
@@ -124,7 +124,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Last Group Game",
     hint: "LAST GROUP GAME",
     answer: "SPAIN",
-    fact: "England lost 1-0 to Spain.",
+    fact: "Spain edged The Three Lions 1-0.",
   },
   {
     id: 12,
@@ -135,7 +135,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Star Player",
     hint: "STAR PLAYER",
     answer: "STANLEY MATTHEWS",
-    fact: "Played in one game versus Spain.",
+    fact: "He plays once. In the game against Spain.",
   },
   {
     id: 13,
@@ -179,7 +179,7 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Formation",
     hint: "FORMATION",
     answer: "NO MAJOR CHANGE",
-    fact: "Tactics remained the same.",
+    fact: "England kept their tactical shape.",
   },
   {
     id: 17,
@@ -222,8 +222,8 @@ export const QUIZ_1950_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1950/20.png"),
     pictureLabel: "Public Reaction",
     hint: "PUBLIC REACTION",
-    answer: "DISBELIEF AND EMBARRASSMENT",
-    answerRows: ["DISBELIEF AND", "EMBARRASSMENT"],
-    fact: "The campaign was seen as a failure.",
+    answer: "DISBELIEF AND SHAME",
+    answerRows: ["DISBELIEF AND", "SHAME"],
+    fact: "The campaign was seen as a dismal failure.",
   },
 ];

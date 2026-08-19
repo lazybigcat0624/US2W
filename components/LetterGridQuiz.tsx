@@ -46,6 +46,8 @@ type LetterGridQuizProps = {
   onClearAll: () => void;
   onRevealClue?: () => void;
   onWatchAdForClue?: () => void;
+  /** Fired when a tile drag starts/ends so parent ScrollViews can lock scrolling. */
+  onDragActiveChange?: (active: boolean) => void;
 };
 
 type ScrabbleTileFaceProps = {
@@ -127,13 +129,28 @@ type DraggableTileProps = {
   disabled?: boolean;
   onDrop: (tileId: string, x: number, y: number) => void;
   onTap: (tileId: string) => void;
+  onDragActiveChange?: (active: boolean) => void;
 };
 
-function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTileProps) {
+function DraggableTile({
+  tile,
+  tileSize,
+  disabled,
+  onDrop,
+  onTap,
+  onDragActiveChange,
+}: DraggableTileProps) {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
   const zIndex = useSharedValue(1);
+
+  const setDragActive = useCallback(
+    (active: boolean) => {
+      onDragActiveChange?.(active);
+    },
+    [onDragActiveChange],
+  );
 
   const handleDrop = useCallback(
     (absoluteX: number, absoluteY: number) => {
@@ -148,9 +165,14 @@ function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTil
 
   const pan = Gesture.Pan()
     .enabled(!disabled)
+    .averageTouches(true)
+    .maxPointers(1)
+    .activeOffsetX([-6, 6])
+    .activeOffsetY([-6, 6])
     .onBegin(() => {
       scale.value = 1.08;
       zIndex.value = 20;
+      runOnJS(setDragActive)(true);
     })
     .onUpdate((event) => {
       translateX.value = event.translationX;
@@ -164,6 +186,7 @@ function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTil
       zIndex.value = 1;
       translateX.value = withSpring(0);
       translateY.value = withSpring(0);
+      runOnJS(setDragActive)(false);
     });
 
   const tap = Gesture.Tap()
@@ -172,7 +195,8 @@ function DraggableTile({ tile, tileSize, disabled, onDrop, onTap }: DraggableTil
       runOnJS(onTap)(tile.id);
     });
 
-  const composed = Gesture.Simultaneous(pan, tap);
+  // Prefer pan when the finger moves so the parent ScrollView does not steal the gesture.
+  const composed = Gesture.Exclusive(pan, tap);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -218,6 +242,7 @@ export default function LetterGridQuiz({
   onClearAll,
   onRevealClue,
   onWatchAdForClue,
+  onDragActiveChange,
 }: LetterGridQuizProps) {
   const { width: screenWidth, height: screenHeight, isSmallPhone } = useScreenLayout();
   const rowWordGroups = useMemo(
@@ -387,6 +412,7 @@ export default function LetterGridQuiz({
                         tileSize={tileSize}
                         onDrop={handleDrop}
                         onTap={onPlaceTileFirstEmpty}
+                        onDragActiveChange={onDragActiveChange}
                       />
                     ) : null}
                   </View>

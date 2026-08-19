@@ -99,6 +99,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const checkEnabled = quiz.isComplete && !quiz.revealed;
   const [watchingClueAd, setWatchingClueAd] = useState(false);
   const [clueAdMessage, setClueAdMessage] = useState("");
+  const [tileDragActive, setTileDragActive] = useState(false);
   const [level1Complete, setLevel1Complete] = useState(false);
   const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
   const [totalScoreValue, setTotalScoreValue] = useState(0);
@@ -464,6 +465,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       <ScrollView
         ref={scrollRef}
         style={styles.scrollArea}
+        scrollEnabled={!tileDragActive}
         contentContainerStyle={[
           styles.scrollContent,
           isSmallPhone && styles.scrollContentSmall,
@@ -597,6 +599,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             }
             showDragHint={isMainPack && quiz.index === 0}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
+            onDragActiveChange={setTileDragActive}
             tileBankBackground={
               isMainPack ? "transparent" : theme.tileBankBackground
             }

@@ -3,20 +3,23 @@ import type { SurveyRecommend } from "@/utils/survey";
 /**
  * Internal testing feedback — Google Form linked to a Sheet.
  *
- * The live form currently has 3 questions (+ email if enabled in Settings).
- * Programmatic POST fails (HTTP 400) when the form requires a signed-in
- * Google account to collect email — disable email collection in Form Settings.
+ * Collect email via a normal Short answer question (entry ID below).
+ * Do NOT enable Form Settings → "Collect email addresses" — that requires
+ * Google sign-in and makes programmatic POST fail (HTTP 400).
  */
 export const FEEDBACK_FORM_QUESTIONS = [
   "Overall experience (1–5 stars)",
   "What worked well?",
   "What needs improvement?",
+  "Email (optional)",
 ] as const;
 
 export type FeedbackFormEntryIds = {
   rating: string;
   workedWell: string;
   needsImprovement: string;
+  /** Present when Form has a Short answer Email question wired via env. */
+  email?: string;
 };
 
 export function getFeedbackFormUrl(): string | null {
@@ -37,12 +40,18 @@ export function getFeedbackFormEntryIds(): FeedbackFormEntryIds | null {
   const rating = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING?.trim();
   const workedWell = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_WORKED_WELL?.trim();
   const needsImprovement = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_NEEDS_IMPROVEMENT?.trim();
+  const email = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_EMAIL?.trim();
 
   if (!rating || !workedWell || !needsImprovement) {
     return null;
   }
 
-  return { rating, workedWell, needsImprovement };
+  return {
+    rating,
+    workedWell,
+    needsImprovement,
+    ...(email ? { email } : {}),
+  };
 }
 
 function entryIdNumber(entryKey: string): string {
@@ -58,22 +67,34 @@ function recommendLabel(value: SurveyRecommend | null): string {
 
 function buildPartialResponse(
   entries: FeedbackFormEntryIds,
-  input: { rating: number; recommend: SurveyRecommend | null; comment: string },
+  input: {
+    rating: number;
+    recommend: SurveyRecommend | null;
+    comment: string;
+    email: string;
+  },
   fbzx: string,
 ): string {
   const ratingId = entryIdNumber(entries.rating);
   const workedWellId = entryIdNumber(entries.workedWell);
   const needsImprovementId = entryIdNumber(entries.needsImprovement);
 
-  const payload = [
-    [
-      [null, Number(ratingId), [String(input.rating)], 0],
-      [null, Number(workedWellId), [recommendLabel(input.recommend)], 0],
-      [null, Number(needsImprovementId), [input.comment.trim() || "—"], 0],
-    ],
-    null,
-    fbzx,
+  const answers: Array<[null, number, [string], number]> = [
+    [null, Number(ratingId), [String(input.rating)], 0],
+    [null, Number(workedWellId), [recommendLabel(input.recommend)], 0],
+    [null, Number(needsImprovementId), [input.comment.trim() || "—"], 0],
   ];
+
+  if (entries.email) {
+    answers.push([
+      null,
+      Number(entryIdNumber(entries.email)),
+      [input.email.trim() || "—"],
+      0,
+    ]);
+  }
+
+  const payload = [answers, null, fbzx];
 
   return JSON.stringify(payload);
 }
@@ -101,15 +122,17 @@ export type SubmitFeedbackResult =
 /**
  * POST in-app survey answers to Google Forms.
  *
- * App mapping (3-question form):
- * - rating → Q1 Overall experience
- * - recommend → Q2 What worked well?
- * - comment → Q3 What needs improvement?
+ * App mapping:
+ * - rating → Overall experience
+ * - recommend → What worked well?
+ * - comment → What needs improvement?
+ * - email → Email (short answer; not Form "Collect email addresses")
  */
 export async function submitFeedbackToGoogleForm(input: {
   rating: number;
   recommend: SurveyRecommend | null;
   comment: string;
+  email: string;
 }): Promise<SubmitFeedbackResult> {
   const submitUrl = getFeedbackFormSubmitUrl();
   const viewUrl = getFeedbackFormUrl();
@@ -124,6 +147,8 @@ export async function submitFeedbackToGoogleForm(input: {
     return { ok: false, reason: "network" };
   }
 
+  const emailValue = input.email.trim() || "—";
+
   const fields: Record<string, string> = {
     [entries.rating]: String(input.rating),
     [`${entries.rating}_sentinel`]: "",
@@ -135,6 +160,10 @@ export async function submitFeedbackToGoogleForm(input: {
     submissionTimestamp: "-1",
     partialResponse: buildPartialResponse(entries, input, fbzx),
   };
+
+  if (entries.email) {
+    fields[entries.email] = emailValue;
+  }
 
   try {
     const response = await fetch(submitUrl, {

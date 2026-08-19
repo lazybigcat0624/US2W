@@ -13,6 +13,7 @@ export type Level1SurveyResponse = {
   rating: number;
   recommend: SurveyRecommend | null;
   comment: string;
+  email: string;
   submittedAt: number;
   syncedToGoogleForm?: boolean;
 };
@@ -53,11 +54,13 @@ export async function saveLevel1Survey(
     rating: input.rating,
     recommend: input.recommend,
     comment: input.comment,
+    email: input.email,
   });
 
   const response: Level1SurveyResponse = {
     ...input,
     comment: input.comment.trim(),
+    email: input.email.trim(),
     submittedAt: Date.now(),
     syncedToGoogleForm: formResult.ok,
   };
