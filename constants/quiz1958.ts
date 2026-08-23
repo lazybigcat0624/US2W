@@ -17,6 +17,7 @@ export const QUIZ_1958_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Qualification",
     hint: "QUALIFICATION",
     answer: "TOP OF THEIR GROUP",
+    answerRows: ["TOP OF", "THEIR GROUP"],
     fact: "England topped UEFA Group 1.",
   },
   {

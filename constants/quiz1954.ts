@@ -24,8 +24,9 @@ export const QUIZ_1954_QUESTIONS: QuizQuestion[] = [
     picture: "🏋️",
     pictureSource: require("@/assets/images/quiz/1954/2.png"),
     pictureLabel: "Tournament Preparation",
-    hint: "TRAINING CAMP",
-    answer: "TRAINING CAMPS",
+    hint: "Pre-Tournament",
+    answer: "TRAINING CAMP",
+    answerRows: ["TRAINING", "CAMP"],
     fact: "The 2-day event was basic and inadequate.",
   },
   {
@@ -48,6 +49,7 @@ export const QUIZ_1954_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "In Control",
     hint: "IN CONTROL",
     answer: "THE FOOTBALL ASSOCIATION",
+    answerRows: ["THE FOOTBALL", "ASSOCIATION"],
     fact: "The FA dictated tactics and selection.",
   },
   {
