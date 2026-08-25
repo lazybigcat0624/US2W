@@ -71,6 +71,8 @@ export function useLetterQuizSession(
   const [hasHydratedProgress, setHasHydratedProgress] = useState(!persistenceKey);
 
   const questionStartedAt = useRef(Date.now());
+  /** Prevents double-counting when Check is tapped twice before `revealed` commits. */
+  const scoredQuestionIndexRef = useRef<number | null>(null);
 
   const currentQuestion = sessionQuestions[index];
   const totalQuestions = sessionQuestions.length;
@@ -274,6 +276,7 @@ export function useLetterQuizSession(
 
   const checkAnswer = useCallback(() => {
     if (revealed || !isComplete || !currentQuestion) return;
+    if (scoredQuestionIndexRef.current === index) return;
 
     const attemptNumber = attemptsOnQuestion + 1;
     setAttemptsOnQuestion(attemptNumber);
@@ -285,6 +288,7 @@ export function useLetterQuizSession(
     const fullyCorrect = isAnswerFullyCorrect(checkedSlots, currentQuestion.answer);
 
     if (fullyCorrect) {
+      scoredQuestionIndexRef.current = index;
       const elapsedMs = Date.now() - questionStartedAt.current;
       const breakdown = scoreQuestion({
         answer: currentQuestion.answer,
@@ -293,7 +297,7 @@ export function useLetterQuizSession(
         streakBefore: streak,
       });
       setTotalScore((prev) => prev + breakdown.total);
-      setCorrectCount((prev) => prev + 1);
+      setCorrectCount((prev) => Math.min(prev + 1, totalQuestions));
       setStreak((prev) => prev + 1);
       setRevealed(true);
       setCheckFeedback(null);
@@ -305,7 +309,16 @@ export function useLetterQuizSession(
     setCheckFeedback(
       `${totalCorrect} of ${answerLength} correct!${emoji} Try again.`,
     );
-  }, [revealed, isComplete, currentQuestion, slots, attemptsOnQuestion, streak]);
+  }, [
+    revealed,
+    isComplete,
+    currentQuestion,
+    slots,
+    attemptsOnQuestion,
+    streak,
+    index,
+    totalQuestions,
+  ]);
 
   const nextQuestion = useCallback(() => {
     if (!revealed || !currentQuestion) return;
@@ -325,6 +338,7 @@ export function useLetterQuizSession(
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
     setRewardedCluesGranted(0);
+    scoredQuestionIndexRef.current = null;
     questionStartedAt.current = Date.now();
   }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions, persistenceKey]);
 
@@ -342,6 +356,7 @@ export function useLetterQuizSession(
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
     setRewardedCluesGranted(0);
+    scoredQuestionIndexRef.current = null;
     questionStartedAt.current = Date.now();
     if (persistenceKey) {
       void clearQuizSessionProgress(persistenceKey);
@@ -376,11 +391,12 @@ export function useLetterQuizSession(
       setCompleted(false);
       setCheckFeedback(null);
       setTotalScore(saved.totalScore);
-      setCorrectCount(saved.correctCount);
+      setCorrectCount(Math.min(saved.correctCount, sessionQuestions.length));
       setStreak(saved.streak);
       setAttemptsOnQuestion(0);
       setCluesUsed(0);
       setRewardedCluesGranted(0);
+      scoredQuestionIndexRef.current = null;
       questionStartedAt.current = Date.now();
       setHasHydratedProgress(true);
     })();

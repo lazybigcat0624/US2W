@@ -215,8 +215,8 @@ export const QUIZ_1962_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1962/19.png"),
     pictureLabel: "Post Match Reaction",
     hint: "POST MATCH REACTION",
-    answer: "PUBLIC DISSATISFACTION",
-    answerRows: ["PUBLIC", "DISSATISFACTION"],
+    answer: "PUBLIC FRUSTRATION",
+    answerRows: ["PUBLIC", "FRUSTRATION"],
     fact: "The FA were heavily pressured to step back.",
   },
   {

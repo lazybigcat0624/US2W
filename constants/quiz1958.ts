@@ -51,7 +51,7 @@ export const QUIZ_1958_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Third World Cup",
     hint: "THIRD WORLD CUP",
     answer: "ENGLAND BOSS",
-    fact: "Winterbottom's last tournament in charge.",
+    fact: "Winterbottom's third tournament in charge.",
   },
   {
     id: 5,
