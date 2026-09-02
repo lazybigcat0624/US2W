@@ -11,10 +11,11 @@ const SIDE_WIDTH = isNarrowScreen ? 72 : 84;
 
 type QuizScreenHeaderProps = {
   points: number;
+  tokens?: number;
   onBack: () => void;
 };
 
-export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderProps) {
+export default function QuizScreenHeader({ points, tokens, onBack }: QuizScreenHeaderProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,7 +26,7 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
         </View>
 
         <View style={styles.centerSlot}>
-          <QuizPointsBar points={points} />
+          <QuizPointsBar points={points} tokens={tokens} />
         </View>
 
         <View style={styles.sideSlot}>

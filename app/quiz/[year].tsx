@@ -2,7 +2,9 @@ import AppScreenHeader from "@/components/AppScreenHeader";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Level1CompleteScreen from "@/components/Level1CompleteScreen";
 import Level1SurveyModal from "@/components/Level1SurveyModal";
+import LevelEconomySummary from "@/components/LevelEconomySummary";
 import LevelIntro from "@/components/LevelIntro";
+import PowerUpsModal from "@/components/PowerUpsModal";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
 import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton, resolveWatchAdButton } from "@/constants/quizThemes";
@@ -17,9 +19,12 @@ import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useLevel1Progress } from "@/hooks/useLevel1Progress";
 import { useMonetization } from "@/hooks/useMonetization";
+import { usePaybackAd } from "@/hooks/usePaybackAd";
+import { usePlayerEconomy } from "@/hooks/usePlayerEconomy";
 import { rewardedAdFailureMessage, showInterstitialAd, showRewardedAd } from "@/utils/ads";
-import { shouldShowLevel1CompletionInterstitial, shouldShowRewardedAds } from "@/utils/monetization";
+import { shouldShowLevel1CompletionInterstitial, shouldShowPaybackAds, shouldShowRewardedAds } from "@/utils/monetization";
 import { logQuizEvent } from "@/utils/quizEvents";
+import { PowerUpDef, PowerUpId, POWER_UP_DEFS } from "@/utils/powerUps";
 import {
   clearQuizSessionProgress,
   getLevel1PackScores,
@@ -81,16 +86,49 @@ type QuizPlayProps = {
   packTitle: string;
   onBack: () => void;
   onLevel1Complete?: () => void;
+  /** False during level intro / overlays — no payback monitoring. */
+  allowPayback?: boolean;
 };
 
-function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }: QuizPlayProps) {
+function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, allowPayback = true }: QuizPlayProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { hasRemovedAds } = useMonetization();
+  const {
+    lifetimePoints,
+    tokensAvailable,
+    awardPoints,
+    spendToken,
+  } = usePlayerEconomy();
   const sessionKey = `${year}-${pack}`;
+  const levelNewUnlocksRef = useRef<PowerUpDef[]>([]);
+  const [levelNewUnlocks, setLevelNewUnlocks] = useState<PowerUpDef[]>([]);
+  const [powerModalVisible, setPowerModalVisible] = useState(false);
+  const [powerMessage, setPowerMessage] = useState("");
+
+  const handleScoreAwarded = useCallback(
+    async (points: number) => {
+      const { newlyUnlocked } = await awardPoints(points);
+      if (newlyUnlocked.length === 0) return;
+      setLevelNewUnlocks((prev) => {
+        const existing = new Set(prev.map((def) => def.id));
+        const merged = [...prev];
+        for (const def of newlyUnlocked) {
+          if (!existing.has(def.id)) merged.push(def);
+        }
+        levelNewUnlocksRef.current = merged;
+        return merged;
+      });
+    },
+    [awardPoints],
+  );
+
   const quiz = useLetterQuizSession(questions, {
     unlimitedClues: hasRemovedAds,
     persistenceKey: sessionKey,
+    onScoreAwarded: (points) => {
+      void handleScoreAwarded(points);
+    },
   });
   const is1966 = year === 1966;
   const isMainPack = pack === "main";
@@ -101,7 +139,19 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   const watchAdButtonTheme = resolveWatchAdButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
   const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
-  const checkEnabled = quiz.isComplete && !quiz.revealed;
+  const isLiveQuestion =
+    allowPayback &&
+    quiz.hasHydratedProgress &&
+    !quiz.completed &&
+    !quiz.revealed &&
+    Boolean(quiz.currentQuestion);
+  const { questionLocked } = usePaybackAd({
+    enabled: shouldShowPaybackAds(hasRemovedAds) && allowPayback,
+    isLiveQuestion,
+    questionKey: `${sessionKey}-${quiz.index}`,
+  });
+  const playBlocked = questionLocked;
+  const checkEnabled = quiz.isComplete && !quiz.revealed && !playBlocked;
   const [watchingClueAd, setWatchingClueAd] = useState(false);
   const [clueAdMessage, setClueAdMessage] = useState("");
   const [tileDragActive, setTileDragActive] = useState(false);
@@ -143,7 +193,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     (isSmallPhone ? 40 : 36) +
     (isCompactLayout ? 20 : 12);
   const contentOverflows = viewportHeight > 0 && contentHeight > viewportHeight + 8;
-  const allowScroll = !tileDragActive && (contentOverflows || factExpanded);
+  const allowScroll = !tileDragActive && !playBlocked && (contentOverflows || factExpanded);
   const activeFooterButtonStyle = {
     backgroundColor: footerButtonTheme.backgroundColor,
     borderColor: footerButtonTheme.borderColor,
@@ -180,6 +230,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     setFactExpanded(false);
     setClueAdMessage("");
+    setPowerMessage("");
   }, [quiz.index]);
 
   const refreshLevel1Summary = useCallback(async () => {
@@ -313,8 +364,38 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
       letterScore: quiz.totalScore,
       correctCount: quiz.correctCount,
     });
+    levelNewUnlocksRef.current = [];
+    setLevelNewUnlocks([]);
     void clearQuizSessionProgress(sessionKey);
     quiz.restart();
+  };
+
+  const handlePowerUpSelect = async (id: PowerUpId) => {
+    setPowerMessage("");
+    if (quiz.powerUpUsed) {
+      setPowerMessage("Already used a power-up on this question.");
+      return;
+    }
+    if (tokensAvailable < 1) {
+      setPowerMessage("Need 1 power token. Earn 1 every 250 lifetime points.");
+      return;
+    }
+    if (!quiz.canUsePowerUp(id, lifetimePoints)) {
+      setPowerMessage("Can't use that power-up right now.");
+      return;
+    }
+    const applied = quiz.applyPowerUp(id, lifetimePoints);
+    if (!applied) {
+      setPowerMessage("Couldn't apply that power-up. Try again.");
+      return;
+    }
+    const spent = await spendToken();
+    if (!spent) {
+      setPowerMessage("Not enough tokens.");
+      return;
+    }
+    const label = POWER_UP_DEFS.find((def) => def.id === id)?.label ?? "Power-up";
+    setPowerMessage(`${label} applied.`);
   };
 
   if (!quiz.currentQuestion) {
@@ -337,7 +418,11 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           edges={["top", "bottom"]}
         >
           <StatusBar style="light" />
-          <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
+          <QuizScreenHeader
+            points={quiz.totalScore}
+            tokens={tokensAvailable}
+            onBack={onBack}
+          />
           <Level1CompleteScreen
             totalScore={totalScoreValue}
             unlocked={totalUnlocked}
@@ -359,6 +444,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
         <StatusBar style="light" />
         <QuizScreenHeader
           points={quiz.totalScore}
+          tokens={tokensAvailable}
           onBack={
             isBonusPack
               ? () => router.replace("/quiz/1966" as never)
@@ -417,8 +503,26 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                   <Text style={[styles.summarySubscore, { color: summaryMuted }]}>
                     {quiz.correctCount} / {quiz.totalQuestions} correct
                   </Text>
+                  <LevelEconomySummary
+                    sessionPoints={quiz.totalScore}
+                    lifetimePoints={lifetimePoints}
+                    tokensAvailable={tokensAvailable}
+                    newlyUnlocked={levelNewUnlocks}
+                    accentColor={summaryAccent}
+                    mutedColor={summaryMuted}
+                  />
                 </>
               )}
+              {is1966Main ? (
+                <LevelEconomySummary
+                  sessionPoints={quiz.totalScore}
+                  lifetimePoints={lifetimePoints}
+                  tokensAvailable={tokensAvailable}
+                  newlyUnlocked={levelNewUnlocks}
+                  accentColor={summaryAccent}
+                  mutedColor={summaryMuted}
+                />
+              ) : null}
               {!is1966Main ? (
                 <View style={styles.summaryActions}>
                   {isBonusPack ? (
@@ -471,7 +575,11 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.screenBg }]} edges={["bottom"]}>
       <StatusBar style="light" />
-      <QuizScreenHeader points={quiz.totalScore} onBack={onBack} />
+      <QuizScreenHeader
+        points={quiz.totalScore}
+        tokens={tokensAvailable}
+        onBack={onBack}
+      />
 
       <GestureDetector gesture={nativeScrollGesture}>
       <ScrollView
@@ -593,11 +701,18 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
             slots={quiz.slots}
             allTiles={quiz.currentQuestion.tiles}
             availableTiles={quiz.availableTiles}
-            disabled={quiz.revealed}
+            disabled={quiz.revealed || playBlocked}
             collapseInput={quiz.revealed && quiz.isCorrect}
             showClearButton={isMainPack && quiz.index === 0}
+            showPowerButton={!quiz.revealed}
+            powerDisabled={quiz.revealed || playBlocked}
+            powerLabel="POWER"
+            onOpenPower={() => {
+              if (playBlocked) return;
+              setPowerModalVisible(true);
+            }}
             showClueButton
-            clueDisabled={!quiz.canRevealClue}
+            clueDisabled={!quiz.canRevealClue || playBlocked}
             clueLabel={
               hasRemovedAds
                 ? "CLUE"
@@ -606,7 +721,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
                   : "CLUE"
             }
             showWatchAdForClue={quiz.canWatchAdForClue}
-            watchAdForClueDisabled={watchingClueAd}
+            watchAdForClueDisabled={watchingClueAd || playBlocked}
             watchAdForClueLabel={
               watchingClueAd
                 ? "Loading ad…"
@@ -634,6 +749,12 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           {clueAdMessage ? (
             <Text style={[styles.clueAdMessage, { color: theme.bodyTextColor ?? "#FECACA" }]}>
               {clueAdMessage}
+            </Text>
+          ) : null}
+
+          {powerMessage ? (
+            <Text style={[styles.clueAdMessage, { color: theme.bodyTextColor ?? "#FECACA" }]}>
+              {powerMessage}
             </Text>
           ) : null}
 
@@ -761,6 +882,20 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete }
           </Pressable>
         )}
       </View>
+
+      <PowerUpsModal
+        visible={powerModalVisible}
+        onClose={() => setPowerModalVisible(false)}
+        lifetimePoints={lifetimePoints}
+        tokensAvailable={tokensAvailable}
+        powerUpUsed={quiz.powerUpUsed}
+        slots={quiz.slots}
+        answer={quiz.currentQuestion.answer}
+        answerRows={quiz.currentQuestion.answerRows}
+        disabled={quiz.revealed || playBlocked}
+        accentTheme={actionButtonTheme}
+        onSelect={(id) => void handlePowerUpSelect(id)}
+      />
     </SafeAreaView>
   );
 }
@@ -941,6 +1076,7 @@ export default function QuizLevelScreen() {
         packTitle={packTitle}
         onBack={handleBack}
         onLevel1Complete={refreshLevel1Progress}
+        allowPayback={!showIntro}
       />
       {showIntro && introImage ? (
         <LevelIntro

@@ -1,6 +1,7 @@
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import TabBar from "@/components/TabBar";
 import { MonetizationProvider } from "@/hooks/useMonetization";
+import { PlayerEconomyProvider } from "@/hooks/usePlayerEconomy";
 import { SubscriptionProvider } from "@/hooks/useSubscription";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -43,6 +44,7 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <MonetizationProvider>
+          <PlayerEconomyProvider>
           <SubscriptionProvider>
             <View style={{ flex: 1 }}>
               <Stack
@@ -61,6 +63,7 @@ export default function RootLayout() {
               <TabBar />
             </View>
           </SubscriptionProvider>
+          </PlayerEconomyProvider>
           </MonetizationProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

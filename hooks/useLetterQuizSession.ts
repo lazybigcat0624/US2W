@@ -11,6 +11,13 @@ import {
   MAX_REWARDED_CLUES_PER_QUESTION,
   UNLIMITED_CLUES_PER_QUESTION,
 } from "@/utils/letterQuiz";
+import {
+  applyLockedReveals,
+  canApplyPowerUp,
+  getPowerUpTargetIndices,
+  PowerUpContext,
+  PowerUpId,
+} from "@/utils/powerUps";
 import { scoreQuestion } from "@/utils/quizScore";
 import {
   clearQuizSessionProgress,
@@ -30,6 +37,8 @@ type PreparedQuestion = QuizQuestion & {
 type QuizSessionOptions = {
   unlimitedClues?: boolean;
   persistenceKey?: string;
+  /** Fired once per correct answer with the points just earned. */
+  onScoreAwarded?: (points: number) => void;
 };
 
 function prepareQuestion(question: QuizQuestion): PreparedQuestion {
@@ -56,6 +65,7 @@ export function useLetterQuizSession(
 ) {
   const unlimitedClues = options.unlimitedClues ?? false;
   const persistenceKey = options.persistenceKey;
+  const onScoreAwarded = options.onScoreAwarded;
   const [sessionQuestions, setSessionQuestions] = useState(() => prepareQuestions(questions));
   const [index, setIndex] = useState(0);
   const [slots, setSlots] = useState<LetterSlot[]>(() => cloneSlots(sessionQuestions[0]?.slots ?? []));
@@ -68,15 +78,27 @@ export function useLetterQuizSession(
   const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
   const [cluesUsed, setCluesUsed] = useState(0);
   const [rewardedCluesGranted, setRewardedCluesGranted] = useState(0);
+  /** Max 1 power-up per question (separate from free CLUE). */
+  const [powerUpUsed, setPowerUpUsed] = useState(false);
   const [hasHydratedProgress, setHasHydratedProgress] = useState(!persistenceKey);
 
   const questionStartedAt = useRef(Date.now());
   /** Prevents double-counting when Check is tapped twice before `revealed` commits. */
   const scoredQuestionIndexRef = useRef<number | null>(null);
+  const onScoreAwardedRef = useRef(onScoreAwarded);
+  onScoreAwardedRef.current = onScoreAwarded;
 
   const currentQuestion = sessionQuestions[index];
   const totalQuestions = sessionQuestions.length;
   const progress = totalQuestions > 0 ? (index + 1) / totalQuestions : 0;
+
+  const powerUpContext = useMemo<PowerUpContext>(
+    () => ({
+      answer: currentQuestion?.answer ?? "",
+      answerRows: currentQuestion?.answerRows,
+    }),
+    [currentQuestion?.answer, currentQuestion?.answerRows],
+  );
 
   const maxCluesThisQuestion = unlimitedClues
     ? UNLIMITED_CLUES_PER_QUESTION
@@ -217,51 +239,53 @@ export function useLetterQuizSession(
     setSlots((prev) => {
       const targetIndex = prev.findIndex((slot) => !slot.locked && slot.letter === null);
       if (targetIndex < 0) return prev;
-
-      const expected = prev[targetIndex].expectedLetter;
-      const next = cloneSlots(prev);
-
-      let matchingTile = currentQuestion.tiles.find(
-        (tile) =>
-          tile.letter === expected &&
-          !prev.some((slot) => slot.tileId === tile.id),
-      );
-
-      if (!matchingTile) {
-        const misplacedIndex = prev.findIndex(
-          (slot) =>
-            !slot.locked &&
-            slot.tileId &&
-            slot.index !== targetIndex &&
-            currentQuestion.tiles.find((tile) => tile.id === slot.tileId)?.letter ===
-              expected,
-        );
-        if (misplacedIndex >= 0) {
-          matchingTile = currentQuestion.tiles.find(
-            (tile) => tile.id === prev[misplacedIndex].tileId,
-          );
-          next[misplacedIndex] = {
-            ...next[misplacedIndex],
-            tileId: null,
-            letter: null,
-          };
-        }
-      }
-
-      const target = next[targetIndex];
-      if (!target || target.locked || target.letter !== null) return prev;
-
-      next[targetIndex] = {
-        ...target,
-        letter: expected,
-        tileId: matchingTile?.id ?? null,
-        locked: true,
-      };
-      return next;
+      return applyLockedReveals(prev, [targetIndex], currentQuestion.tiles);
     });
     setCluesUsed((prev) => prev + 1);
     setCheckFeedback(null);
   }, [canRevealClue, currentQuestion]);
+
+  const canUsePowerUp = useCallback(
+    (id: PowerUpId, lifetimePoints: number) => {
+      if (powerUpUsed || revealed || completed || !currentQuestion) return false;
+      return canApplyPowerUp(id, slots, powerUpContext, lifetimePoints);
+    },
+    [powerUpUsed, revealed, completed, currentQuestion, slots, powerUpContext],
+  );
+
+  /**
+   * Apply a power-up reveal. Caller must spend 1 token first.
+   * Returns false if blocked (already used, locked, or no valid targets).
+   */
+  const applyPowerUp = useCallback(
+    (id: PowerUpId, lifetimePoints: number) => {
+      if (powerUpUsed || revealed || completed || !currentQuestion) return false;
+      if (!canApplyPowerUp(id, slots, powerUpContext, lifetimePoints)) {
+        return false;
+      }
+
+      let applied = false;
+      setSlots((prev) => {
+        if (!canApplyPowerUp(id, prev, powerUpContext, lifetimePoints)) {
+          return prev;
+        }
+        const indices = getPowerUpTargetIndices(id, prev, powerUpContext);
+        if (id === "plus_2" && indices.length !== 2) return prev;
+        if (id === "plus_3" && indices.length !== 3) return prev;
+        if (id === "plus_4" && indices.length !== 4) return prev;
+        if (id === "paired" && indices.length !== 2) return prev;
+        if (indices.length === 0) return prev;
+        applied = true;
+        return applyLockedReveals(prev, indices, currentQuestion.tiles);
+      });
+
+      if (!applied) return false;
+      setPowerUpUsed(true);
+      setCheckFeedback(null);
+      return true;
+    },
+    [powerUpUsed, revealed, completed, currentQuestion, slots, powerUpContext],
+  );
 
   const grantRewardedClue = useCallback(() => {
     if (unlimitedClues) return false;
@@ -301,6 +325,7 @@ export function useLetterQuizSession(
       setStreak((prev) => prev + 1);
       setRevealed(true);
       setCheckFeedback(null);
+      onScoreAwardedRef.current?.(breakdown.total);
       return;
     }
 
@@ -338,6 +363,7 @@ export function useLetterQuizSession(
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
     setRewardedCluesGranted(0);
+    setPowerUpUsed(false);
     scoredQuestionIndexRef.current = null;
     questionStartedAt.current = Date.now();
   }, [revealed, currentQuestion, index, totalQuestions, sessionQuestions, persistenceKey]);
@@ -356,6 +382,7 @@ export function useLetterQuizSession(
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
     setRewardedCluesGranted(0);
+    setPowerUpUsed(false);
     scoredQuestionIndexRef.current = null;
     questionStartedAt.current = Date.now();
     if (persistenceKey) {
@@ -396,6 +423,7 @@ export function useLetterQuizSession(
       setAttemptsOnQuestion(0);
       setCluesUsed(0);
       setRewardedCluesGranted(0);
+      setPowerUpUsed(false);
       scoredQuestionIndexRef.current = null;
       questionStartedAt.current = Date.now();
       setHasHydratedProgress(true);
@@ -455,6 +483,9 @@ export function useLetterQuizSession(
     cluesUsed,
     cluesRemaining,
     maxClues: maxCluesThisQuestion,
+    powerUpUsed,
+    canUsePowerUp,
+    applyPowerUp,
     hasHydratedProgress,
     checkAnswer,
     nextQuestion,

@@ -35,6 +35,11 @@ export function shouldShowRewardedAds(hasRemovedAds: boolean): boolean {
   return !hasRemovedAds;
 }
 
+/** Payback interstitials when returning from background mid-question. */
+export function shouldShowPaybackAds(hasRemovedAds: boolean): boolean {
+  return !hasRemovedAds;
+}
+
 export async function getHasRemovedAds(): Promise<boolean> {
   try {
     const value = await AsyncStorage.getItem(REMOVE_ADS_KEY);

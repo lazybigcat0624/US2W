@@ -32,6 +32,10 @@ type LetterGridQuizProps = {
   showClueButton?: boolean;
   clueDisabled?: boolean;
   clueLabel?: string;
+  showPowerButton?: boolean;
+  powerDisabled?: boolean;
+  powerLabel?: string;
+  onOpenPower?: () => void;
   showWatchAdForClue?: boolean;
   watchAdForClueDisabled?: boolean;
   watchAdForClueLabel?: string;
@@ -239,6 +243,10 @@ export default function LetterGridQuiz({
   showClueButton = false,
   clueDisabled = false,
   clueLabel = "CLUE",
+  showPowerButton = false,
+  powerDisabled = false,
+  powerLabel = "POWER",
+  onOpenPower,
   showWatchAdForClue = false,
   watchAdForClueDisabled = false,
   watchAdForClueLabel = "Watch ad for clue",
@@ -459,6 +467,18 @@ export default function LetterGridQuiz({
               >
                 <Text style={[styles.actionButtonText, actionButtonTextStyle]}>CLEAR</Text>
               </Pressable>
+            ) : showPowerButton ? (
+              <Pressable
+                style={[
+                  styles.actionButton,
+                  actionButtonStyle,
+                  (disabled || powerDisabled) && styles.actionButtonDisabled,
+                ]}
+                disabled={disabled || powerDisabled}
+                onPress={onOpenPower}
+              >
+                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{powerLabel}</Text>
+              </Pressable>
             ) : (
               <View style={styles.actionSideSlot} />
             )}
@@ -484,6 +504,18 @@ export default function LetterGridQuiz({
                   >
                     {watchAdForClueLabel}
                   </Text>
+                </Pressable>
+              ) : showPowerButton && showClearButton ? (
+                <Pressable
+                  style={[
+                    styles.actionButton,
+                    actionButtonStyle,
+                    (disabled || powerDisabled) && styles.actionButtonDisabled,
+                  ]}
+                  disabled={disabled || powerDisabled}
+                  onPress={onOpenPower}
+                >
+                  <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{powerLabel}</Text>
                 </Pressable>
               ) : null}
             </View>
