@@ -31,10 +31,14 @@ type LetterGridQuizProps = {
   showClearButton?: boolean;
   showClueButton?: boolean;
   clueDisabled?: boolean;
+  /** @deprecated circular CLUE no longer shows text labels */
   clueLabel?: string;
   showPowerButton?: boolean;
   powerDisabled?: boolean;
+  /** @deprecated circular POWER no longer shows text labels */
   powerLabel?: string;
+  /** Tokens shown on the POWER circle badge. */
+  powerTokens?: number;
   onOpenPower?: () => void;
   showWatchAdForClue?: boolean;
   watchAdForClueDisabled?: boolean;
@@ -48,7 +52,7 @@ type LetterGridQuizProps = {
   onPlaceTileFirstEmpty: (tileId: string) => void;
   onRemoveFromSlot: (slotIndex: number) => void;
   onClearAll: () => void;
-  onRevealClue?: () => void;
+  onRevealClue: () => void;
   onWatchAdForClue?: () => void;
   /** Fired when a tile drag starts/ends so parent ScrollViews can lock scrolling. */
   onDragActiveChange?: (active: boolean) => void;
@@ -246,6 +250,7 @@ export default function LetterGridQuiz({
   showPowerButton = false,
   powerDisabled = false,
   powerLabel = "POWER",
+  powerTokens = 0,
   onOpenPower,
   showWatchAdForClue = false,
   watchAdForClueDisabled = false,
@@ -365,18 +370,6 @@ export default function LetterGridQuiz({
 
   const isCompact = isSmallPhone || rowWordGroups.length >= 2 || tileBankRows.length >= 2;
   const actionButton = actionButtonTheme ?? QUIZ_ACTION_BUTTON;
-  const watchAdButton = watchAdButtonTheme ?? {
-    backgroundColor: "rgba(245, 158, 11, 0.15)",
-    borderColor: "#F59E0B",
-    textColor: "#FCD34D",
-  };
-  const actionButtonStyle = {
-    backgroundColor: actionButton.backgroundColor,
-    borderColor: actionButton.borderColor,
-  };
-  const actionButtonTextStyle = {
-    color: actionButton.textColor,
-  };
 
   return (
     <View style={[styles.wrap, isCompact && styles.wrapCompact, isSmallPhone && styles.wrapSmall]}>
@@ -454,87 +447,28 @@ export default function LetterGridQuiz({
             </Text>
           ) : null}
 
-          <View style={styles.actionsRow}>
-            {showClearButton ? (
+          {showClearButton ? (
+            <View style={styles.actionsRow}>
               <Pressable
                 style={[
-                  styles.actionButton,
-                  actionButtonStyle,
-                  disabled && styles.actionButtonDisabled,
+                  styles.clearButton,
+                  {
+                    backgroundColor: actionButton.backgroundColor,
+                    borderColor: actionButton.borderColor,
+                  },
+                  disabled && styles.circleButtonDisabled,
                 ]}
                 disabled={disabled}
                 onPress={onClearAll}
+                accessibilityRole="button"
+                accessibilityLabel="Clear"
               >
-                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>CLEAR</Text>
+                <Text style={[styles.clearButtonText, { color: actionButton.textColor }]}>
+                  CLEAR
+                </Text>
               </Pressable>
-            ) : showPowerButton ? (
-              <Pressable
-                style={[
-                  styles.actionButton,
-                  actionButtonStyle,
-                  (disabled || powerDisabled) && styles.actionButtonDisabled,
-                ]}
-                disabled={disabled || powerDisabled}
-                onPress={onOpenPower}
-              >
-                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{powerLabel}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.actionSideSlot} />
-            )}
-            <View style={styles.actionCenterSlot}>
-              {showWatchAdForClue ? (
-                <Pressable
-                  style={[
-                    styles.watchAdButton,
-                    {
-                      backgroundColor: watchAdButton.backgroundColor,
-                      borderColor: watchAdButton.borderColor,
-                    },
-                    (disabled || watchAdForClueDisabled) && styles.actionButtonDisabled,
-                  ]}
-                  disabled={disabled || watchAdForClueDisabled}
-                  onPress={onWatchAdForClue}
-                >
-                  <Text
-                    style={[
-                      styles.watchAdButtonText,
-                      { color: watchAdButton.textColor },
-                    ]}
-                  >
-                    {watchAdForClueLabel}
-                  </Text>
-                </Pressable>
-              ) : showPowerButton && showClearButton ? (
-                <Pressable
-                  style={[
-                    styles.actionButton,
-                    actionButtonStyle,
-                    (disabled || powerDisabled) && styles.actionButtonDisabled,
-                  ]}
-                  disabled={disabled || powerDisabled}
-                  onPress={onOpenPower}
-                >
-                  <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{powerLabel}</Text>
-                </Pressable>
-              ) : null}
             </View>
-            {showClueButton ? (
-              <Pressable
-                style={[
-                  styles.actionButton,
-                  actionButtonStyle,
-                  (disabled || clueDisabled) && styles.actionButtonDisabled,
-                ]}
-                disabled={disabled || clueDisabled}
-                onPress={onRevealClue}
-              >
-                <Text style={[styles.actionButtonText, actionButtonTextStyle]}>{clueLabel}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.actionSideSlot} />
-            )}
-          </View>
+          ) : null}
 
 
         </>
@@ -643,33 +577,24 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     gap: 8,
+    minHeight: 40,
   },
-  actionSideSlot: {
-    width: 64,
+  circleButtonDisabled: {
+    opacity: 0.72,
   },
-  actionCenterSlot: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  actionButton: {
+  clearButton: {
     borderRadius: 8,
     borderWidth: 2,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     minWidth: 64,
     alignItems: "center",
   },
-  actionButtonDisabled: {
-    opacity: 0.5,
-  },
-  actionButtonText: {
+  clearButtonText: {
     fontWeight: "900",
-    fontSize: 14,
+    fontSize: 13,
     letterSpacing: 0.4,
   },
   dragHintRow: {
@@ -678,18 +603,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 15,
     paddingHorizontal: 4,
-  },
-  watchAdButton: {
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    maxWidth: "100%",
-    alignItems: "center",
-  },
-  watchAdButtonText: {
-    fontWeight: "800",
-    fontSize: 12,
-    textAlign: "center",
   },
 });

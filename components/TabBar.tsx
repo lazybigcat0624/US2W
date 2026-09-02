@@ -67,6 +67,20 @@ export default function TabBar() {
         </Pressable>
 
         <Pressable
+          onPress={() => handleTabClick("/help")}
+          style={[styles.tabButton, isActive("/help") && styles.tabButtonActive]}
+        >
+          <Ionicons
+            name={isActive("/help") ? "help-circle" : "help-circle-outline"}
+            size={24}
+            color={isActive("/help") ? "#FFD700" : "#FFFFFF"}
+          />
+          <Text style={[styles.tabLabel, isActive("/help") && styles.tabLabelActive]}>
+            Help
+          </Text>
+        </Pressable>
+
+        <Pressable
           onPress={() => handleTabClick("/feedback")}
           style={[styles.tabButton, isActive("/feedback") && styles.tabButtonActive]}
         >

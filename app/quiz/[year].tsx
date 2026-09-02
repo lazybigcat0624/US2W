@@ -1,4 +1,5 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
+import HelpModal from "@/components/HelpModal";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Level1CompleteScreen from "@/components/Level1CompleteScreen";
 import Level1SurveyModal from "@/components/Level1SurveyModal";
@@ -7,7 +8,7 @@ import LevelIntro from "@/components/LevelIntro";
 import PowerUpsModal from "@/components/PowerUpsModal";
 import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
-import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton, resolveWatchAdButton } from "@/constants/quizThemes";
+import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
 import {
     getQuizPackMeta,
     getQuizQuestions,
@@ -29,23 +30,27 @@ import {
   clearQuizSessionProgress,
   getLevel1PackScores,
   getLevel1TotalScore,
+  hasSeenExtraClueAdIntro,
   hasShownLevel1Interstitial,
   isLevel1FullyComplete,
   isTotalScoreUnlocked,
   Level1PackScores,
+  markExtraClueAdIntroSeen,
   markLevel1InterstitialShown,
   saveLevel1PackScore,
   unlockTotalScore,
 } from "@/utils/quizProgress";
+import { answerToRows, MAX_CLUES_PER_QUESTION } from "@/utils/letterQuiz";
 import { hasSubmittedLevel1Survey } from "@/utils/survey";
 import { getDisplayLevel } from "@/utils/wcLevels";
-import { answerToRows } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
 import { Image, type ImageSource } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   BackHandler,
   LayoutAnimation,
   Platform,
@@ -58,8 +63,10 @@ import {
 import { Gesture, GestureDetector, ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-const QUIZ_FOOTER_HEIGHT = 76;
-const QUIZ_FOOTER_HEIGHT_SMALL = 64;
+const FAB_HELP_ICON = require("@/assets/images/fab/help.png");
+const FAB_CLUE_ICON = require("@/assets/images/fab/clue.png");
+const FAB_POWER_ICON = require("@/assets/images/fab/power-bolt.png");
+const FAB_CLEAR_ICON = require("@/assets/images/fab/clear.png");
 
 // Enable smooth expand/collapse animation for the "See explanation" toggle on Android.
 if (
@@ -104,6 +111,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   const levelNewUnlocksRef = useRef<PowerUpDef[]>([]);
   const [levelNewUnlocks, setLevelNewUnlocks] = useState<PowerUpDef[]>([]);
   const [powerModalVisible, setPowerModalVisible] = useState(false);
+  const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [powerMessage, setPowerMessage] = useState("");
 
   const handleScoreAwarded = useCallback(
@@ -136,7 +144,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   const isBonusPack = is1966 && !isMainPack;
   const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
   const actionButtonTheme = resolveActionButton(theme);
-  const watchAdButtonTheme = resolveWatchAdButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
   const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
   const isLiveQuestion =
@@ -154,6 +161,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   const checkEnabled = quiz.isComplete && !quiz.revealed && !playBlocked;
   const [watchingClueAd, setWatchingClueAd] = useState(false);
   const [clueAdMessage, setClueAdMessage] = useState("");
+  const [seenExtraClueAdIntro, setSeenExtraClueAdIntro] = useState(true);
   const [tileDragActive, setTileDragActive] = useState(false);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -166,6 +174,45 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   // Explanation is collapsed by default so the "Correct!" line + footer button
   // always fit on small screens; the player taps "See explanation" to expand.
   const [factExpanded, setFactExpanded] = useState(false);
+  const freeClueReady = !quiz.revealed && quiz.canRevealClue && !playBlocked;
+  const adClueReady =
+    !quiz.revealed &&
+    quiz.canWatchAdForClue &&
+    !watchingClueAd &&
+    !playBlocked &&
+    !quiz.canRevealClue;
+  /** First question of this level, first time — show explicit Watch Ad CTA after free clue. */
+  const showWatchAdClueButton =
+    adClueReady && quiz.index === 0 && !seenExtraClueAdIntro && !hasRemovedAds;
+  /** After intro is known, tapping the clue FAB runs the ad flow directly. */
+  const clueAdViaFab = adClueReady && (seenExtraClueAdIntro || quiz.index > 0 || hasRemovedAds);
+  const clueFabReady = freeClueReady || clueAdViaFab;
+  const atClueLimit =
+    !hasRemovedAds &&
+    !quiz.revealed &&
+    !playBlocked &&
+    !quiz.canRevealClue &&
+    !quiz.canWatchAdForClue &&
+    quiz.cluesUsed >= MAX_CLUES_PER_QUESTION;
+  const powerFabDisabled = quiz.revealed || playBlocked || tokensAvailable < 1;
+  const clueFabDimmed = quiz.revealed || playBlocked || !clueFabReady;
+  const clueFabDisabled = quiz.revealed || playBlocked || (!clueFabReady && !atClueLimit);
+  const clearFabDisabled = quiz.revealed || playBlocked;
+
+  useEffect(() => {
+    let cancelled = false;
+    void hasSeenExtraClueAdIntro(year, pack).then((seen) => {
+      if (!cancelled) setSeenExtraClueAdIntro(seen);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [year, pack]);
+
+  useEffect(() => {
+    setClueAdMessage("");
+  }, [quiz.index]);
+
   const surveyChecked = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   const nativeScrollGesture = useMemo(() => Gesture.Native(), []);
@@ -186,12 +233,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   );
   const isTallGrid = maxAnswerRows >= 2;
   const isCompactLayout = isSmallPhone || isTallGrid;
-  const footerHeight = isSmallPhone ? QUIZ_FOOTER_HEIGHT_SMALL : QUIZ_FOOTER_HEIGHT;
   const scrollBottomPadding =
-    footerHeight +
     Math.max(insets.bottom, 12) +
-    (isSmallPhone ? 40 : 36) +
-    (isCompactLayout ? 20 : 12);
+    (isSmallPhone ? 24 : 20) +
+    (isCompactLayout ? 12 : 8);
   const contentOverflows = viewportHeight > 0 && contentHeight > viewportHeight + 8;
   const allowScroll = !tileDragActive && !playBlocked && (contentOverflows || factExpanded);
   const activeFooterButtonStyle = {
@@ -222,10 +267,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
     return () => subscription.remove();
   }, [onBack]);
 
-  // Always start a new question at the top. The NEXT/Check button lives in the
-  // fixed footer (outside the scroll view), so it stays visible without any
-  // auto-scrolling; this just guarantees the clue/grid aren't left scrolled up
-  // if the player manually scrolled to read the previous answer's fact.
+  // Always start a new question at the top so the clue/grid aren't left scrolled
+  // up if the player manually scrolled to read the previous answer's fact.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     setFactExpanded(false);
@@ -314,8 +357,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
 
   const handleWatchAdForClue = async () => {
     if (!quiz.canWatchAdForClue || watchingClueAd) return;
+
+    // Remove Ads: free CLUE is already unlimited via unlimitedClues — just reveal.
     if (hasRemovedAds) {
-      quiz.grantRewardedClue();
+      quiz.revealClue();
       return;
     }
     if (!shouldShowRewardedAds(hasRemovedAds)) return;
@@ -323,17 +368,59 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
     setWatchingClueAd(true);
     setClueAdMessage("");
     try {
+      // Web has no AdMob — confirm before granting an extra clue so it is not free.
+      if (Platform.OS === "web") {
+        const confirmed = await new Promise<boolean>((resolve) => {
+          Alert.alert(
+            "Extra clue",
+            "Ads are not available on web. Unlock one extra clue for testing?",
+            [
+              { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+              { text: "Unlock", onPress: () => resolve(true) },
+            ],
+          );
+        });
+        if (!confirmed) return;
+        const redeemed = quiz.redeemRewardedClue();
+        if (!redeemed) {
+          setClueAdMessage("Couldn't unlock another clue. Please try again.");
+        } else {
+          setSeenExtraClueAdIntro(true);
+          void markExtraClueAdIntroSeen(year, pack);
+        }
+        return;
+      }
+
       const result = await showRewardedAd();
       if (result.success) {
-        const granted = quiz.grantRewardedClue();
-        if (!granted) {
+        const redeemed = quiz.redeemRewardedClue();
+        if (!redeemed) {
           setClueAdMessage("Couldn't unlock another clue. Please try again.");
+        } else {
+          setSeenExtraClueAdIntro(true);
+          void markExtraClueAdIntroSeen(year, pack);
         }
       } else {
         setClueAdMessage(rewardedAdFailureMessage(result));
       }
     } finally {
       setWatchingClueAd(false);
+    }
+  };
+
+  const handleClueFabPress = () => {
+    if (quiz.revealed || playBlocked) return;
+    if (freeClueReady) {
+      setClueAdMessage("");
+      quiz.revealClue();
+      return;
+    }
+    if (clueAdViaFab) {
+      void handleWatchAdForClue();
+      return;
+    }
+    if (atClueLimit) {
+      setClueAdMessage(`Clue limit reached (${MAX_CLUES_PER_QUESTION}/${MAX_CLUES_PER_QUESTION}).`);
     }
   };
 
@@ -394,8 +481,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
       setPowerMessage("Not enough tokens.");
       return;
     }
-    const label = POWER_UP_DEFS.find((def) => def.id === id)?.label ?? "Power-up";
-    setPowerMessage(`${label} applied.`);
+    setPowerModalVisible(false);
   };
 
   if (!quiz.currentQuestion) {
@@ -420,7 +506,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           <StatusBar style="light" />
           <QuizScreenHeader
             points={quiz.totalScore}
-            tokens={tokensAvailable}
             onBack={onBack}
           />
           <Level1CompleteScreen
@@ -444,7 +529,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
         <StatusBar style="light" />
         <QuizScreenHeader
           points={quiz.totalScore}
-          tokens={tokensAvailable}
           onBack={
             isBonusPack
               ? () => router.replace("/quiz/1966" as never)
@@ -577,7 +661,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
       <StatusBar style="light" />
       <QuizScreenHeader
         points={quiz.totalScore}
-        tokens={tokensAvailable}
         onBack={onBack}
       />
 
@@ -681,6 +764,130 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                   {quiz.currentQuestion.picture}
                 </Text>
               )}
+
+              <View
+                style={[styles.fabColumn, isSmallPhone && styles.fabColumnSmall]}
+                pointerEvents="box-none"
+              >
+                <Pressable
+                  onPress={() => setHelpModalVisible(true)}
+                  style={[
+                    styles.fabButton,
+                    styles.fabButtonFramed,
+                    isSmallPhone && styles.fabButtonSmall,
+                    {
+                      backgroundColor: actionButtonTheme.backgroundColor,
+                      borderColor: actionButtonTheme.borderColor,
+                    },
+                  ]}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open help"
+                >
+                  <Image
+                    source={FAB_HELP_ICON}
+                    style={[
+                      styles.fabIcon,
+                      isSmallPhone && styles.fabIconSmall,
+                      { tintColor: actionButtonTheme.textColor },
+                    ]}
+                    contentFit="contain"
+                  />
+                </Pressable>
+
+                <Pressable
+                  onPress={handleClueFabPress}
+                  disabled={clueFabDisabled}
+                  style={[
+                    styles.fabButton,
+                    isSmallPhone && styles.fabButtonSmall,
+                    clueFabDimmed && styles.fabButtonDimmed,
+                  ]}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: clueFabDisabled }}
+                  accessibilityLabel={
+                    freeClueReady
+                      ? "Clue"
+                      : clueAdViaFab
+                        ? watchingClueAd
+                          ? "Loading ad"
+                          : "Watch ad for clue"
+                        : atClueLimit
+                          ? "Clue limit reached"
+                          : "Clue unavailable"
+                  }
+                >
+                  <Image
+                    source={FAB_CLUE_ICON}
+                    style={[
+                      styles.fabArtIcon,
+                      isSmallPhone && styles.fabArtIconSmall,
+                    ]}
+                    contentFit="contain"
+                  />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    if (powerFabDisabled) return;
+                    setPowerModalVisible(true);
+                  }}
+                  disabled={powerFabDisabled}
+                  style={[
+                    styles.fabButton,
+                    isSmallPhone && styles.fabButtonSmall,
+                    powerFabDisabled && styles.fabButtonDimmed,
+                  ]}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Power, ${tokensAvailable} tokens`}
+                  accessibilityState={{ disabled: powerFabDisabled }}
+                >
+                  <Image
+                    source={FAB_POWER_ICON}
+                    style={[
+                      styles.fabArtIcon,
+                      isSmallPhone && styles.fabArtIconSmall,
+                    ]}
+                    contentFit="contain"
+                  />
+                  <View
+                    style={[
+                      styles.fabTokenBadge,
+                      powerFabDisabled && styles.fabTokenBadgeDisabled,
+                    ]}
+                  >
+                    <Text style={styles.fabTokenBadgeText}>{tokensAvailable}</Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    if (clearFabDisabled) return;
+                    quiz.clearAllSlots();
+                  }}
+                  disabled={clearFabDisabled}
+                  style={[
+                    styles.fabButton,
+                    isSmallPhone && styles.fabButtonSmall,
+                    clearFabDisabled && styles.fabButtonDimmed,
+                  ]}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear"
+                  accessibilityState={{ disabled: clearFabDisabled }}
+                >
+                  <Image
+                    source={FAB_CLEAR_ICON}
+                    style={[
+                      styles.fabArtIcon,
+                      isSmallPhone && styles.fabArtIconSmall,
+                    ]}
+                    contentFit="contain"
+                  />
+                </Pressable>
+              </View>
             </View>
             <Text
               style={[
@@ -703,32 +910,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
             availableTiles={quiz.availableTiles}
             disabled={quiz.revealed || playBlocked}
             collapseInput={quiz.revealed && quiz.isCorrect}
-            showClearButton={isMainPack && quiz.index === 0}
-            showPowerButton={!quiz.revealed}
-            powerDisabled={quiz.revealed || playBlocked}
-            powerLabel="POWER"
-            onOpenPower={() => {
-              if (playBlocked) return;
-              setPowerModalVisible(true);
-            }}
-            showClueButton
-            clueDisabled={!quiz.canRevealClue || playBlocked}
-            clueLabel={
-              hasRemovedAds
-                ? "CLUE"
-                : quiz.cluesRemaining > 0
-                  ? `CLUE (${quiz.cluesRemaining})`
-                  : "CLUE"
-            }
-            showWatchAdForClue={quiz.canWatchAdForClue}
-            watchAdForClueDisabled={watchingClueAd || playBlocked}
-            watchAdForClueLabel={
-              watchingClueAd
-                ? "Loading ad…"
-                : isSmallPhone
-                  ? "Watch ad for clue"
-                  : "Watch ad for extra clue"
-            }
+            showClearButton={false}
             showDragHint={isMainPack && quiz.index === 0}
             dragHintColor={theme.bodyTextColor ?? theme.hintColor ?? theme.titleColor}
             onDragActiveChange={setTileDragActive}
@@ -737,14 +919,58 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
               isMainPack ? "transparent" : theme.tileBankBackground
             }
             actionButtonTheme={actionButtonTheme}
-            watchAdButtonTheme={watchAdButtonTheme}
             onPlaceTile={quiz.placeTileInSlot}
             onPlaceTileFirstEmpty={quiz.placeTileInFirstEmpty}
             onRemoveFromSlot={quiz.removeFromSlot}
             onClearAll={quiz.clearAllSlots}
             onRevealClue={quiz.revealClue}
-            onWatchAdForClue={() => void handleWatchAdForClue()}
           />
+
+          {!quiz.revealed ? (
+            <Pressable
+              style={[
+                styles.inlineActionButton,
+                isSmallPhone && styles.inlineActionButtonSmall,
+                checkEnabled ? activeFooterButtonStyle : disabledFooterButtonStyle,
+              ]}
+              disabled={!checkEnabled}
+              onPress={handleCheck}
+            >
+              <Text
+                style={[
+                  styles.footerButtonText,
+                  isSmallPhone && styles.footerButtonTextSmall,
+                  checkEnabled ? activeFooterButtonTextStyle : disabledFooterButtonTextStyle,
+                ]}
+              >
+                Check
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {showWatchAdClueButton ? (
+            <Pressable
+              onPress={() => void handleWatchAdForClue()}
+              disabled={watchingClueAd}
+              style={[
+                styles.watchAdClueButton,
+                {
+                  backgroundColor: actionButtonTheme.backgroundColor,
+                  borderColor: actionButtonTheme.borderColor,
+                },
+                watchingClueAd && styles.fabButtonDimmed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Watch ad for extra clue"
+            >
+              <Ionicons name="play-circle" size={18} color={actionButtonTheme.textColor} />
+              <Text
+                style={[styles.watchAdClueButtonText, { color: actionButtonTheme.textColor }]}
+              >
+                {watchingClueAd ? "Loading ad…" : "Watch ad for extra clue"}
+              </Text>
+            </Pressable>
+          ) : null}
 
           {clueAdMessage ? (
             <Text style={[styles.clueAdMessage, { color: theme.bodyTextColor ?? "#FECACA" }]}>
@@ -772,15 +998,28 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           {quiz.revealed && quiz.isCorrect ? (
             <View style={styles.correctBlock}>
               <View style={styles.correctHeaderRow}>
-                <Text
-                  style={[
-                    styles.correctPoints,
-                    isLightCard && styles.correctPointsBold,
-                    { color: theme.correctLabelColor ?? "#4ADE80" },
-                  ]}
-                >
-                  Correct!
-                </Text>
+                <View style={styles.correctTitleRow}>
+                  <Text
+                    style={[
+                      styles.correctPoints,
+                      isLightCard && styles.correctPointsBold,
+                      { color: theme.correctLabelColor ?? "#4ADE80" },
+                    ]}
+                  >
+                    Correct!
+                  </Text>
+                  {quiz.lastScoreBreakdown ? (
+                    <Text
+                      style={[
+                        styles.correctTotalPoints,
+                        isLightCard && styles.correctTotalPointsBold,
+                        { color: theme.correctLabelColor ?? "#4ADE80" },
+                      ]}
+                    >
+                      +{quiz.lastScoreBreakdown.total}
+                    </Text>
+                  ) : null}
+                </View>
                 {quiz.currentQuestion.fact ? (
                   <Pressable
                     onPress={() => {
@@ -805,6 +1044,86 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                   </Pressable>
                 ) : null}
               </View>
+              {quiz.lastScoreBreakdown ? (
+                <View style={styles.scoreBreakdown}>
+                  <View style={styles.scoreBreakdownRow}>
+                    <Text
+                      style={[
+                        styles.scoreBreakdownLabel,
+                        { color: theme.bodyTextColor ?? "rgba(255,255,255,0.75)" },
+                      ]}
+                    >
+                      Base
+                    </Text>
+                    <Text
+                      style={[
+                        styles.scoreBreakdownValue,
+                        { color: theme.bodyTextColor ?? "rgba(255,255,255,0.9)" },
+                      ]}
+                    >
+                      +{quiz.lastScoreBreakdown.base}
+                    </Text>
+                  </View>
+                  <View style={styles.scoreBreakdownRow}>
+                    <Text
+                      style={[
+                        styles.scoreBreakdownLabel,
+                        { color: theme.bodyTextColor ?? "rgba(255,255,255,0.75)" },
+                      ]}
+                    >
+                      Letters
+                    </Text>
+                    <Text
+                      style={[
+                        styles.scoreBreakdownValue,
+                        { color: theme.bodyTextColor ?? "rgba(255,255,255,0.9)" },
+                      ]}
+                    >
+                      +{quiz.lastScoreBreakdown.letters}
+                    </Text>
+                  </View>
+                  {quiz.lastScoreBreakdown.streak > 0 ? (
+                    <View style={styles.scoreBreakdownRow}>
+                      <Text
+                        style={[
+                          styles.scoreBreakdownLabel,
+                          { color: theme.bodyTextColor ?? "rgba(255,255,255,0.75)" },
+                        ]}
+                      >
+                        Streak
+                      </Text>
+                      <Text
+                        style={[
+                          styles.scoreBreakdownValue,
+                          { color: theme.bodyTextColor ?? "rgba(255,255,255,0.9)" },
+                        ]}
+                      >
+                        +{quiz.lastScoreBreakdown.streak}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {quiz.lastScoreBreakdown.speed > 0 ? (
+                    <View style={styles.scoreBreakdownRow}>
+                      <Text
+                        style={[
+                          styles.scoreBreakdownLabel,
+                          { color: theme.bodyTextColor ?? "rgba(255,255,255,0.75)" },
+                        ]}
+                      >
+                        Speed
+                      </Text>
+                      <Text
+                        style={[
+                          styles.scoreBreakdownValue,
+                          { color: theme.bodyTextColor ?? "rgba(255,255,255,0.9)" },
+                        ]}
+                      >
+                        +{quiz.lastScoreBreakdown.speed}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
               {factExpanded && quiz.currentQuestion.fact ? (
                 <View
                   style={[
@@ -830,58 +1149,30 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
               ) : null}
             </View>
           ) : null}
+
+          {quiz.revealed && quiz.isCorrect ? (
+            <Pressable
+              style={[
+                styles.inlineActionButton,
+                isSmallPhone && styles.inlineActionButtonSmall,
+                activeFooterButtonStyle,
+              ]}
+              onPress={handleNext}
+            >
+              <Text
+                style={[
+                  styles.footerButtonText,
+                  isSmallPhone && styles.footerButtonTextSmall,
+                  activeFooterButtonTextStyle,
+                ]}
+              >
+                NEXT
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
       </GestureDetector>
-
-      <View
-        style={[
-          styles.footer,
-          isSmallPhone && styles.footerSmall,
-          { backgroundColor: theme.footerBg },
-        ]}
-      >
-        {quiz.revealed && quiz.isCorrect ? (
-          <Pressable
-            style={[
-              styles.footerButton,
-              isSmallPhone && styles.footerButtonSmall,
-              activeFooterButtonStyle,
-            ]}
-            onPress={handleNext}
-          >
-            <Text
-              style={[
-                styles.footerButtonText,
-                isSmallPhone && styles.footerButtonTextSmall,
-                activeFooterButtonTextStyle,
-              ]}
-            >
-              NEXT
-            </Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            style={[
-              styles.footerButton,
-              isSmallPhone && styles.footerButtonSmall,
-              checkEnabled ? activeFooterButtonStyle : disabledFooterButtonStyle,
-            ]}
-            disabled={!checkEnabled}
-            onPress={handleCheck}
-          >
-            <Text
-              style={[
-                styles.footerButtonText,
-                isSmallPhone && styles.footerButtonTextSmall,
-                checkEnabled ? activeFooterButtonTextStyle : disabledFooterButtonTextStyle,
-              ]}
-            >
-              Check
-            </Text>
-          </Pressable>
-        )}
-      </View>
 
       <PowerUpsModal
         visible={powerModalVisible}
@@ -895,6 +1186,11 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
         disabled={quiz.revealed || playBlocked}
         accentTheme={actionButtonTheme}
         onSelect={(id) => void handlePowerUpSelect(id)}
+      />
+
+      <HelpModal
+        visible={helpModalVisible}
+        onClose={() => setHelpModalVisible(false)}
       />
     </SafeAreaView>
   );
@@ -1107,8 +1403,107 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 8,
   },
+  watchAdClueButton: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 2,
+    maxWidth: "100%",
+  },
+  watchAdClueButtonText: {
+    fontWeight: "900",
+    fontSize: 14,
+    letterSpacing: 0.2,
+  },
   container: {
     flex: 1,
+  },
+  fabColumn: {
+    position: "absolute",
+    right: 0,
+    top: 4,
+    alignItems: "center",
+    gap: 8,
+    zIndex: 20,
+  },
+  fabColumnSmall: {
+    top: 2,
+    gap: 6,
+  },
+  fabButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "visible",
+  },
+  fabButtonFramed: {
+    borderWidth: 1.5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28,
+    shadowRadius: 3,
+    elevation: 6,
+  },
+  fabButtonSmall: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
+  fabButtonDimmed: {
+    opacity: 0.42,
+  },
+  fabIcon: {
+    width: 18,
+    height: 18,
+  },
+  fabIconSmall: {
+    width: 16,
+    height: 16,
+  },
+  fabArtIcon: {
+    width: 34,
+    height: 34,
+  },
+  fabArtIconSmall: {
+    width: 30,
+    height: 30,
+  },
+  fabArtIconAd: {
+    opacity: 0.9,
+  },
+  fabTokenBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    minWidth: 14,
+    height: 14,
+    borderRadius: 7,
+    paddingHorizontal: 2,
+    backgroundColor: "#FFD700",
+    borderWidth: 1,
+    borderColor: "#7F1D1D",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fabTokenBadgeDisabled: {
+    backgroundColor: "#94A3B8",
+    borderColor: "#64748B",
+  },
+  fabTokenBadgeText: {
+    color: "#7F1D1D",
+    fontSize: 9,
+    fontWeight: "900",
+    lineHeight: 11,
+    includeFontPadding: false,
+    fontVariant: ["tabular-nums"],
   },
   scrollArea: {
     flex: 1,
@@ -1175,7 +1570,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     paddingVertical: 8,
-    overflow: "hidden",
+    overflow: "visible",
   },
   clueSectionCompact: {
     gap: 8,
@@ -1190,7 +1585,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    overflow: "visible",
   },
   clueStageCompact: {
     height: 136,
@@ -1263,6 +1658,40 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontSize: 20,
   },
+  correctTitleRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+    flexShrink: 1,
+  },
+  correctTotalPoints: {
+    fontWeight: "800",
+    fontSize: 18,
+    fontVariant: ["tabular-nums"],
+  },
+  correctTotalPointsBold: {
+    fontWeight: "900",
+    fontSize: 20,
+  },
+  scoreBreakdown: {
+    gap: 2,
+    paddingLeft: 2,
+  },
+  scoreBreakdownRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  scoreBreakdownLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  scoreBreakdownValue: {
+    fontSize: 13,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
   correctBlock: {
     gap: 8,
     marginTop: 2,
@@ -1326,31 +1755,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontWeight: "800",
   },
-  footer: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 14,
-  },
-  footerSmall: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 10,
-  },
-  footerButton: {
-    alignSelf: "stretch",
-    borderRadius: 12,
-    borderWidth: 2,
-    minHeight: 52,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footerButtonSmall: {
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 18,
-  },
   footerButtonText: {
     fontWeight: "900",
     fontSize: 18,
@@ -1360,6 +1764,23 @@ const styles = StyleSheet.create({
   footerButtonTextSmall: {
     fontSize: 16,
     lineHeight: 20,
+  },
+  inlineActionButton: {
+    alignSelf: "stretch",
+    borderRadius: 12,
+    borderWidth: 2,
+    minHeight: 52,
+    marginTop: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inlineActionButtonSmall: {
+    minHeight: 46,
+    marginTop: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
   },
   primaryButton: {
     alignSelf: "stretch",

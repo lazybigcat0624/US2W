@@ -2,19 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 
 type QuizPointsBarProps = {
   points: number;
-  tokens?: number;
 };
 
-export default function QuizPointsBar({ points, tokens }: QuizPointsBarProps) {
+export default function QuizPointsBar({ points }: QuizPointsBarProps) {
   return (
     <View style={styles.wrap} accessibilityRole="text" accessibilityLabel={`${points} points`}>
       <Text style={styles.label}>POINTS</Text>
       <Text style={styles.value}>{points.toLocaleString()}</Text>
-      {typeof tokens === "number" ? (
-        <Text style={styles.tokens} accessibilityLabel={`${tokens} power tokens`}>
-          ⚡ {tokens}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -36,13 +30,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 22,
-    fontVariant: ["tabular-nums"],
-  },
-  tokens: {
-    color: "rgba(255, 255, 255, 0.9)",
-    fontSize: 11,
-    fontWeight: "800",
-    marginTop: 1,
     fontVariant: ["tabular-nums"],
   },
 });

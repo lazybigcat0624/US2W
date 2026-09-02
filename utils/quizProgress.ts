@@ -191,3 +191,33 @@ export async function clearQuizSessionProgress(sessionId: string): Promise<void>
     console.warn("Could not clear quiz session progress:", error);
   }
 }
+
+function extraClueAdIntroKey(year: number, pack: QuizPackId): string {
+  return `3l2w_extra_clue_ad_intro_${year}_${pack}`;
+}
+
+/** True after the player has been shown the first-time “watch ad for clue” CTA on this level. */
+export async function hasSeenExtraClueAdIntro(
+  year: number,
+  pack: QuizPackId,
+): Promise<boolean> {
+  try {
+    const AsyncStorage = await getStorage();
+    const value = await AsyncStorage.getItem(extraClueAdIntroKey(year, pack));
+    return value === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markExtraClueAdIntroSeen(
+  year: number,
+  pack: QuizPackId,
+): Promise<void> {
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(extraClueAdIntroKey(year, pack), "1");
+  } catch (error) {
+    console.warn("Could not save extra-clue ad intro flag:", error);
+  }
+}

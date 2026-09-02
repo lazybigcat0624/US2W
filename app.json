@@ -2,7 +2,7 @@
   "expo": {
     "name": "3L2W",
     "slug": "3l2w",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "l3l2w",
@@ -21,11 +21,12 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 16
+      "versionCode": 17
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",

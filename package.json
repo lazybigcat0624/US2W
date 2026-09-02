@@ -7,6 +7,7 @@
     "android": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli run:android",
     "ios": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli run:ios",
     "web": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli start --web",
+    "web:export": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli export --platform web",
     "lint": "expo lint",
     "android:bundle": "cd android && gradlew.bat bundleRelease",
     "build:apk": "cd android && gradlew.bat assembleRelease",

@@ -18,7 +18,7 @@ import {
   PowerUpContext,
   PowerUpId,
 } from "@/utils/powerUps";
-import { scoreQuestion } from "@/utils/quizScore";
+import { scoreQuestion, type QuestionScoreBreakdown } from "@/utils/quizScore";
 import {
   clearQuizSessionProgress,
   getQuizSessionProgress,
@@ -74,6 +74,8 @@ export function useLetterQuizSession(
   const [correctCount, setCorrectCount] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [checkFeedback, setCheckFeedback] = useState<string | null>(null);
+  const [lastScoreBreakdown, setLastScoreBreakdown] =
+    useState<QuestionScoreBreakdown | null>(null);
   const [streak, setStreak] = useState(0);
   const [attemptsOnQuestion, setAttemptsOnQuestion] = useState(0);
   const [cluesUsed, setCluesUsed] = useState(0);
@@ -85,6 +87,7 @@ export function useLetterQuizSession(
   const questionStartedAt = useRef(Date.now());
   /** Prevents double-counting when Check is tapped twice before `revealed` commits. */
   const scoredQuestionIndexRef = useRef<number | null>(null);
+  const rewardedCluesGrantedRef = useRef(0);
   const onScoreAwardedRef = useRef(onScoreAwarded);
   onScoreAwardedRef.current = onScoreAwarded;
 
@@ -236,14 +239,32 @@ export function useLetterQuizSession(
   const revealClue = useCallback(() => {
     if (!canRevealClue || !currentQuestion) return;
 
-    setSlots((prev) => {
-      const targetIndex = prev.findIndex((slot) => !slot.locked && slot.letter === null);
-      if (targetIndex < 0) return prev;
-      return applyLockedReveals(prev, [targetIndex], currentQuestion.tiles);
-    });
+    const targetIndex = slots.findIndex((slot) => !slot.locked && slot.letter === null);
+    if (targetIndex < 0) return;
+
+    setSlots((prev) => applyLockedReveals(prev, [targetIndex], currentQuestion.tiles));
     setCluesUsed((prev) => prev + 1);
     setCheckFeedback(null);
-  }, [canRevealClue, currentQuestion]);
+  }, [canRevealClue, currentQuestion, slots]);
+
+  /**
+   * After a rewarded ad (or web confirm), grant one extra clue allowance and
+   * immediately reveal a letter. Uses a ref so concurrent taps cannot over-grant.
+   */
+  const redeemRewardedClue = useCallback(() => {
+    if (unlimitedClues || revealed || completed || !currentQuestion) return false;
+    if (rewardedCluesGrantedRef.current >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
+
+    const targetIndex = slots.findIndex((slot) => !slot.locked && slot.letter === null);
+    if (targetIndex < 0) return false;
+
+    rewardedCluesGrantedRef.current += 1;
+    setRewardedCluesGranted(rewardedCluesGrantedRef.current);
+    setSlots((prev) => applyLockedReveals(prev, [targetIndex], currentQuestion.tiles));
+    setCluesUsed((prev) => prev + 1);
+    setCheckFeedback(null);
+    return true;
+  }, [unlimitedClues, revealed, completed, currentQuestion, slots]);
 
   const canUsePowerUp = useCallback(
     (id: PowerUpId, lifetimePoints: number) => {
@@ -289,13 +310,10 @@ export function useLetterQuizSession(
 
   const grantRewardedClue = useCallback(() => {
     if (unlimitedClues) return false;
-    let granted = false;
-    setRewardedCluesGranted((prev) => {
-      if (prev >= MAX_REWARDED_CLUES_PER_QUESTION) return prev;
-      granted = true;
-      return prev + 1;
-    });
-    return granted;
+    if (rewardedCluesGrantedRef.current >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
+    rewardedCluesGrantedRef.current += 1;
+    setRewardedCluesGranted(rewardedCluesGrantedRef.current);
+    return true;
   }, [unlimitedClues]);
 
   const checkAnswer = useCallback(() => {
@@ -323,6 +341,7 @@ export function useLetterQuizSession(
       setTotalScore((prev) => prev + breakdown.total);
       setCorrectCount((prev) => Math.min(prev + 1, totalQuestions));
       setStreak((prev) => prev + 1);
+      setLastScoreBreakdown(breakdown);
       setRevealed(true);
       setCheckFeedback(null);
       onScoreAwardedRef.current?.(breakdown.total);
@@ -360,8 +379,10 @@ export function useLetterQuizSession(
     setSlots(cloneSlots(nextQuestionData.slots));
     setRevealed(false);
     setCheckFeedback(null);
+    setLastScoreBreakdown(null);
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
+    rewardedCluesGrantedRef.current = 0;
     setRewardedCluesGranted(0);
     setPowerUpUsed(false);
     scoredQuestionIndexRef.current = null;
@@ -378,9 +399,11 @@ export function useLetterQuizSession(
     setCorrectCount(0);
     setCompleted(false);
     setCheckFeedback(null);
+    setLastScoreBreakdown(null);
     setStreak(0);
     setAttemptsOnQuestion(0);
     setCluesUsed(0);
+    rewardedCluesGrantedRef.current = 0;
     setRewardedCluesGranted(0);
     setPowerUpUsed(false);
     scoredQuestionIndexRef.current = null;
@@ -417,11 +440,13 @@ export function useLetterQuizSession(
       setRevealed(false);
       setCompleted(false);
       setCheckFeedback(null);
+      setLastScoreBreakdown(null);
       setTotalScore(saved.totalScore);
       setCorrectCount(Math.min(saved.correctCount, sessionQuestions.length));
       setStreak(saved.streak);
       setAttemptsOnQuestion(0);
       setCluesUsed(0);
+      rewardedCluesGrantedRef.current = 0;
       setRewardedCluesGranted(0);
       setPowerUpUsed(false);
       scoredQuestionIndexRef.current = null;
@@ -471,6 +496,7 @@ export function useLetterQuizSession(
     isCorrect,
     lockedCount,
     checkFeedback,
+    lastScoreBreakdown,
     streak,
     placeTileInSlot,
     placeTileInFirstEmpty,
@@ -480,6 +506,7 @@ export function useLetterQuizSession(
     canRevealClue,
     canWatchAdForClue,
     grantRewardedClue,
+    redeemRewardedClue,
     cluesUsed,
     cluesRemaining,
     maxClues: maxCluesThisQuestion,
