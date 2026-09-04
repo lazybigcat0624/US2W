@@ -115,7 +115,7 @@ export const QUIZ_1958_QUESTIONS: QuizQuestion[] = [
     picture: "🇧🇷",
     pictureSource: require("@/assets/images/quiz/1958/10.png"),
     pictureLabel: "Next Opponents",
-    hint: "NEXT OPPONENTS",
+    hint: "NEXT OPPONENT",
     answer: "BRAZIL",
     fact: "A real test for the Three Lions.",
   },

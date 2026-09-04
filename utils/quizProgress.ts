@@ -4,6 +4,8 @@ const LEVEL1_MAIN_KEY = "3l2w_level1_main_complete";
 const LEVEL1_PACK_SCORES_KEY = "3l2w_level1_pack_scores";
 const LEVEL1_INTERSTITIAL_SHOWN_KEY = "3l2w_level1_interstitial_shown";
 const LEVEL1_TOTAL_SCORE_UNLOCKED_KEY = "3l2w_level1_total_score_unlocked";
+/** Best main-pack score per World Cup year — shown on the home level map. */
+const MAIN_LEVEL_SCORES_KEY = "3l2w_main_level_scores";
 
 export type Level1PackScore = {
   score: number;
@@ -11,6 +13,15 @@ export type Level1PackScore = {
   totalQuestions: number;
   completedAt: number;
 };
+
+export type MainLevelScore = {
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  completedAt: number;
+};
+
+export type MainLevelScores = Record<string, MainLevelScore>;
 
 export type Level1PackScores = Record<QuizPackId, Level1PackScore | null>;
 
@@ -141,6 +152,84 @@ export async function unlockTotalScore(): Promise<void> {
   } catch (error) {
     console.warn("Could not unlock total score:", error);
   }
+}
+
+export async function getMainLevelScores(): Promise<MainLevelScores> {
+  try {
+    const AsyncStorage = await getStorage();
+    const raw = await AsyncStorage.getItem(MAIN_LEVEL_SCORES_KEY);
+    let scores: MainLevelScores = {};
+    if (raw) {
+      const parsed = JSON.parse(raw) as MainLevelScores;
+      if (parsed && typeof parsed === "object") scores = parsed;
+    }
+
+    // Backfill 1966 from the older Level 1 pack store if needed.
+    if (!scores["1966"]) {
+      const packs = await getLevel1PackScores();
+      if (packs.main) {
+        scores["1966"] = {
+          score: packs.main.score,
+          correctCount: packs.main.correctCount,
+          totalQuestions: packs.main.totalQuestions,
+          completedAt: packs.main.completedAt,
+        };
+        try {
+          await AsyncStorage.setItem(MAIN_LEVEL_SCORES_KEY, JSON.stringify(scores));
+        } catch {
+          // Read path can still return the in-memory backfill.
+        }
+      }
+    }
+
+    return scores;
+  } catch {
+    return {};
+  }
+}
+
+export async function getMainLevelScore(year: number): Promise<MainLevelScore | null> {
+  const all = await getMainLevelScores();
+  return all[String(year)] ?? null;
+}
+
+/**
+ * Saves a completed main-pack run for the home map.
+ * Keeps the best score if the player replays the level.
+ */
+export async function saveMainLevelScore(
+  year: number,
+  score: number,
+  correctCount: number,
+  totalQuestions: number,
+): Promise<MainLevelScore> {
+  const key = String(year);
+  const existing = await getMainLevelScores();
+  const previous = existing[key];
+  const next: MainLevelScore = {
+    score: Math.max(0, Math.floor(score)),
+    correctCount,
+    totalQuestions,
+    completedAt: Date.now(),
+  };
+  if (previous && previous.score > next.score) {
+    // Keep best pts, but refresh completion metadata from this run.
+    existing[key] = {
+      ...previous,
+      correctCount: Math.max(previous.correctCount, correctCount),
+      totalQuestions,
+      completedAt: Date.now(),
+    };
+  } else {
+    existing[key] = next;
+  }
+  try {
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(MAIN_LEVEL_SCORES_KEY, JSON.stringify(existing));
+  } catch (error) {
+    console.warn("Could not save main level score:", error);
+  }
+  return existing[key];
 }
 
 export async function saveQuizSessionProgress(

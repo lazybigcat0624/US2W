@@ -1,11 +1,12 @@
 import { AUTHORED_QUIZ_YEARS } from "@/constants/quizzes";
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
+import { getMainLevelScores, MainLevelScores } from "@/utils/quizProgress";
 import { getDisplayLevel, getOrderedWcYears } from "@/utils/wcLevels";
 import { useScreenLayout } from "@/utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 function isPlayableYear(year: number): boolean {
@@ -15,13 +16,17 @@ function isPlayableYear(year: number): boolean {
 interface WCBoxItemProps {
   item: WCDATATYPE;
   isSmallPhone: boolean;
+  levelScore: number | null;
   onPress: (year: number) => void;
 }
 
-function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
+function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) {
   const playable = isPlayableYear(item.year);
   const is1966 = item.year === 1966;
   const level = getDisplayLevel(item.year);
+  const completed = playable && levelScore !== null;
+  const scoreLabel =
+    completed && levelScore !== null ? `${levelScore.toLocaleString()} PTS` : null;
 
   return (
     <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, playable && styles.wcBox1966, playable && isSmallPhone && styles.wcBox1966Small]}>
@@ -36,11 +41,13 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
         activeOpacity={playable ? 0.7 : 1}
         accessibilityState={{ disabled: !playable }}
         accessibilityLabel={
-          is1966
-            ? "Level 1 · 1966 · free to play"
-            : playable
-              ? `Level ${level} · ${item.year} · play quiz`
-              : `Level ${level} · ${item.year} · coming soon`
+          !playable
+            ? `Level ${level} · ${item.year} · coming soon`
+            : completed
+              ? `Level ${level} · ${item.year} · ${levelScore?.toLocaleString()} points`
+              : is1966
+                ? "Level 1 · 1966 · free to play"
+                : `Level ${level} · ${item.year} · play quiz`
         }
       >
         <Text
@@ -94,21 +101,35 @@ function WCBoxItem({ item, isSmallPhone, onPress }: WCBoxItemProps) {
             <Ionicons name="lock-closed" size={isSmallPhone ? 11 : 14} color="#FFFFFF" />
           </View>
         )}
-        {is1966 && (
+        {completed && scoreLabel ? (
+          <View
+            style={[
+              styles.scoreBadge,
+              isSmallPhone && styles.scoreBadgeSmall,
+            ]}
+          >
+            <Text
+              style={[styles.scoreBadgeText, isSmallPhone && styles.badgeTextSmall]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              {scoreLabel}
+            </Text>
+          </View>
+        ) : is1966 ? (
           <View style={[styles.quizBadge, isSmallPhone && styles.quizBadgeSmall]}>
             <Text style={[styles.quizBadgeText, isSmallPhone && styles.badgeTextSmall]}>
               FREE • AD-FREE
             </Text>
           </View>
-        )}
-        {playable && !is1966 && (
+        ) : playable ? (
           <View style={[styles.quizBadge, isSmallPhone && styles.quizBadgeSmall]}>
             <Text style={[styles.quizBadgeText, isSmallPhone && styles.badgeTextSmall]}>
               PLAY QUIZ
             </Text>
           </View>
-        )}
-        {!playable && (
+        ) : (
           <View style={[styles.comingSoonBadge, isSmallPhone && styles.comingSoonBadgeSmall]}>
             <Text style={[styles.comingSoonText, isSmallPhone && styles.badgeTextSmall]}>
               COMING SOON
@@ -131,6 +152,19 @@ export default function WCGrid({
 }: WCGridProps) {
   const router = useRouter();
   const { isSmallPhone } = useScreenLayout();
+  const [levelScores, setLevelScores] = useState<MainLevelScores>({});
+
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void getMainLevelScores().then((scores) => {
+        if (!cancelled) setLevelScores(scores);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, []),
+  );
 
   // Authored quizzes (1966, 1950, …) are playable; other years stay locked.
   const handleWCButtonPress = useCallback(
@@ -141,13 +175,17 @@ export default function WCGrid({
     [router]
   );
 
-  const renderItem = ({ item }: { item: WCDATATYPE }) => (
-    <WCBoxItem
-      item={item}
-      isSmallPhone={isSmallPhone}
-      onPress={handleWCButtonPress}
-    />
-  );
+  const renderItem = ({ item }: { item: WCDATATYPE }) => {
+    const saved = levelScores[String(item.year)];
+    return (
+      <WCBoxItem
+        item={item}
+        isSmallPhone={isSmallPhone}
+        levelScore={saved ? saved.score : null}
+        onPress={handleWCButtonPress}
+      />
+    );
+  };
 
   const orderedYears = useMemo(() => getOrderedWcYears(), []);
 
@@ -431,6 +469,28 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     textTransform: "uppercase",
     letterSpacing: 0.4,
+  },
+  scoreBadge: {
+    position: "absolute",
+    bottom: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "#14532D",
+    maxWidth: "92%",
+  },
+  scoreBadgeSmall: {
+    bottom: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  scoreBadgeText: {
+    fontSize: 8,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+    textAlign: "center",
   },
   badgeTextSmall: {
     fontSize: 6,

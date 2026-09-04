@@ -38,6 +38,7 @@ import {
   markExtraClueAdIntroSeen,
   markLevel1InterstitialShown,
   saveLevel1PackScore,
+  saveMainLevelScore,
   unlockTotalScore,
 } from "@/utils/quizProgress";
 import { answerToRows, MAX_CLUES_PER_QUESTION } from "@/utils/letterQuiz";
@@ -332,6 +333,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
         correctCount: quiz.correctCount,
         letterScore: quiz.totalScore,
       });
+      if (isMainPack) {
+        await saveMainLevelScore(
+          year,
+          quiz.totalScore,
+          quiz.correctCount,
+          quiz.totalQuestions,
+        );
+      }
       if (is1966) {
         await saveLevel1PackScore(
           pack,
