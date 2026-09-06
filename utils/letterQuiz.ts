@@ -3,7 +3,8 @@ import { getLetterScore } from "@/utils/scrabbleScore";
 import { balancedTwoRowLengths } from "@/utils/tileLayout";
 
 export const FREE_CLUES_PER_QUESTION = 1;
-export const MAX_REWARDED_CLUES_PER_QUESTION = 2;
+/** One rewarded extra clue per question (closed-test rule). */
+export const MAX_REWARDED_CLUES_PER_QUESTION = 1;
 export const MAX_CLUES_PER_QUESTION =
   FREE_CLUES_PER_QUESTION + MAX_REWARDED_CLUES_PER_QUESTION;
 export const UNLIMITED_CLUES_PER_QUESTION = 99;

@@ -14,7 +14,10 @@ export default function TabBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   // const [showSignupModal, setShowSignupModal] = useState(false);
-  const tabBarStyle = [styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }];
+  const tabBarStyle = [
+    styles.tabBar,
+    { paddingBottom: Math.max(insets.bottom, 12) },
+  ];
 
   // useEffect(() => {
   //   void refreshLevel1Progress();
@@ -155,6 +158,8 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 8,
     flexShrink: 0,
+    zIndex: 20,
+    elevation: 12,
   },
   tabButton: {
     flex: 1,

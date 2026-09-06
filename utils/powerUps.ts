@@ -20,16 +20,11 @@ export type PowerUpDef = {
   unlockAt: number;
 };
 
-/** Unlock ladder. +1 Letter at 0 pts remains the free CLUE — not a power-up. */
+/** Unlock ladder for closed test (levels 1–7). Extra helpers stay in code but hidden. */
 export const POWER_UP_DEFS: PowerUpDef[] = [
-  { id: "plus_2", label: "+2 Letters", description: "Reveal next 2 empty letters", unlockAt: 250 },
-  { id: "paired", label: "Paired Letters", description: "Reveal 2 letters sitting together", unlockAt: 500 },
-  { id: "plus_3", label: "+3 Letters", description: "Reveal next 3 empty letters", unlockAt: 1000 },
-  { id: "plus_4", label: "+4 Letters", description: "Reveal next 4 empty letters", unlockAt: 1750 },
-  { id: "word_reveal", label: "Word Reveal", description: "Finish first unfinished word", unlockAt: 2500 },
-  { id: "next_word", label: "Next Word", description: "Finish next unfinished word", unlockAt: 3500 },
-  { id: "random_word", label: "Random Word", description: "Finish one random unfinished word", unlockAt: 5000 },
-  { id: "last_word", label: "Last Word", description: "Finish the last word only", unlockAt: 6500 },
+  { id: "plus_2", label: "+2 Letters", description: "Reveal next 2 empty letters", unlockAt: 750 },
+  { id: "paired", label: "Paired Letters", description: "Reveal 2 letters sitting together", unlockAt: 1500 },
+  { id: "word_reveal", label: "Word Reveal", description: "Finish first unfinished word", unlockAt: 4000 },
   { id: "vowels", label: "Vowels Reveal", description: "Fill all remaining vowels", unlockAt: 8000 },
 ];
 

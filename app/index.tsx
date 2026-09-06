@@ -15,7 +15,7 @@ export default function HomeScreen() {
       <StatusBar style="light" />
       <AppScreenHeader
         title="3L2W England Football Quiz"
-        subtitle="BY WINSYM STUDIOS"
+        subtitle="BY WINSYM"
         subtitleVariant="studio"
         titleVariant="home"
       />

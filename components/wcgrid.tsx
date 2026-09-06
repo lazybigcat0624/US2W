@@ -13,6 +13,14 @@ function isPlayableYear(year: number): boolean {
   return AUTHORED_QUIZ_YEARS.has(year);
 }
 
+/** Closed-test home tile subtitles (host / DNQ). */
+function getTileSubtitle(year: number, hostNation: string): string {
+  if (year === 1974 || year === 1978 || year === 1994) {
+    return "Did not qualify";
+  }
+  return hostNation;
+}
+
 interface WCBoxItemProps {
   item: WCDATATYPE;
   isSmallPhone: boolean;
@@ -27,6 +35,7 @@ function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) 
   const completed = playable && levelScore !== null;
   const scoreLabel =
     completed && levelScore !== null ? `${levelScore.toLocaleString()} PTS` : null;
+  const tileSubtitle = getTileSubtitle(item.year, item.hostNation);
 
   return (
     <View style={[styles.wcBox, isSmallPhone && styles.wcBoxSmall, playable && styles.wcBox1966, playable && isSmallPhone && styles.wcBox1966Small]}>
@@ -42,12 +51,10 @@ function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) 
         accessibilityState={{ disabled: !playable }}
         accessibilityLabel={
           !playable
-            ? `Level ${level} · ${item.year} · coming soon`
+            ? `Level ${level} · ${item.year} · ${tileSubtitle} · coming soon`
             : completed
               ? `Level ${level} · ${item.year} · ${levelScore?.toLocaleString()} points`
-              : is1966
-                ? "Level 1 · 1966 · free to play"
-                : `Level ${level} · ${item.year} · play quiz`
+              : `Level ${level} · ${item.year} · play quiz`
         }
       >
         <Text
@@ -71,12 +78,17 @@ function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) 
             playable && styles.wcVenue1966,
             playable && isSmallPhone && styles.wcVenue1966Small,
             !playable && styles.wcVenueLocked,
+            (item.year === 1974 || item.year === 1978 || item.year === 1994) &&
+              styles.wcVenueDidNotQualify,
+            (item.year === 1974 || item.year === 1978 || item.year === 1994) &&
+              isSmallPhone &&
+              styles.wcVenueDidNotQualifySmall,
           ]}
-          numberOfLines={1}
+          numberOfLines={2}
           adjustsFontSizeToFit
-          minimumFontScale={0.75}
+          minimumFontScale={0.7}
         >
-          {item.hostNation}
+          {tileSubtitle}
         </Text>
         <Text
           style={[
@@ -115,12 +127,6 @@ function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) 
               minimumFontScale={0.7}
             >
               {scoreLabel}
-            </Text>
-          </View>
-        ) : is1966 ? (
-          <View style={[styles.quizBadge, isSmallPhone && styles.quizBadgeSmall]}>
-            <Text style={[styles.quizBadgeText, isSmallPhone && styles.badgeTextSmall]}>
-              FREE • AD-FREE
             </Text>
           </View>
         ) : playable ? (
@@ -356,6 +362,15 @@ const styles = StyleSheet.create({
   wcVenueLocked: {
     color: "#94A3B8",
     fontWeight: "600",
+  },
+  wcVenueDidNotQualify: {
+    fontSize: 12,
+    lineHeight: 14,
+    textAlign: "center",
+  },
+  wcVenueDidNotQualifySmall: {
+    fontSize: 10,
+    lineHeight: 12,
   },
   levelText: {
     marginTop: 4,

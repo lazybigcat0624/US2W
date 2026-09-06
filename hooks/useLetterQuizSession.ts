@@ -59,6 +59,36 @@ function cloneSlots(slots: LetterSlot[]): LetterSlot[] {
   return slots.map((slot) => ({ ...slot }));
 }
 
+/** Restore saved slots only if they still match this question's layout. */
+function restoreSlotsIfCompatible(
+  freshSlots: LetterSlot[],
+  savedSlots: LetterSlot[] | undefined,
+): LetterSlot[] {
+  if (!savedSlots || savedSlots.length !== freshSlots.length) {
+    return freshSlots;
+  }
+
+  const restored: LetterSlot[] = [];
+  for (let i = 0; i < freshSlots.length; i++) {
+    const fresh = freshSlots[i];
+    const saved = savedSlots[i];
+    if (
+      !saved ||
+      saved.index !== fresh.index ||
+      saved.expectedLetter !== fresh.expectedLetter
+    ) {
+      return freshSlots;
+    }
+    restored.push({
+      ...fresh,
+      tileId: typeof saved.tileId === "string" ? saved.tileId : null,
+      letter: typeof saved.letter === "string" ? saved.letter : null,
+      locked: saved.locked === true,
+    });
+  }
+  return restored;
+}
+
 export function useLetterQuizSession(
   questions: QuizQuestion[],
   options: QuizSessionOptions = {},
@@ -223,6 +253,8 @@ export function useLetterQuizSession(
     if (unlimitedClues || revealed || completed || !currentQuestion || !hasEmptyUnlockedSlot) {
       return false;
     }
+    // Closed-test: no extra (ad) clue on the same question as a power-up.
+    if (powerUpUsed) return false;
     if (rewardedCluesGranted >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
     return cluesUsed >= maxCluesThisQuestion;
   }, [
@@ -231,6 +263,7 @@ export function useLetterQuizSession(
     completed,
     currentQuestion,
     hasEmptyUnlockedSlot,
+    powerUpUsed,
     rewardedCluesGranted,
     cluesUsed,
     maxCluesThisQuestion,
@@ -253,6 +286,7 @@ export function useLetterQuizSession(
    */
   const redeemRewardedClue = useCallback(() => {
     if (unlimitedClues || revealed || completed || !currentQuestion) return false;
+    if (powerUpUsed) return false;
     if (rewardedCluesGrantedRef.current >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
 
     const targetIndex = slots.findIndex((slot) => !slot.locked && slot.letter === null);
@@ -264,14 +298,33 @@ export function useLetterQuizSession(
     setCluesUsed((prev) => prev + 1);
     setCheckFeedback(null);
     return true;
-  }, [unlimitedClues, revealed, completed, currentQuestion, slots]);
+  }, [unlimitedClues, revealed, completed, currentQuestion, powerUpUsed, slots]);
+
+  const grantRewardedClue = useCallback(() => {
+    if (unlimitedClues) return false;
+    if (powerUpUsed) return false;
+    if (rewardedCluesGrantedRef.current >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
+    rewardedCluesGrantedRef.current += 1;
+    setRewardedCluesGranted(rewardedCluesGrantedRef.current);
+    return true;
+  }, [unlimitedClues, powerUpUsed]);
 
   const canUsePowerUp = useCallback(
     (id: PowerUpId, lifetimePoints: number) => {
       if (powerUpUsed || revealed || completed || !currentQuestion) return false;
+      // Closed-test rule: no power-up on the same question as an extra (ad) clue.
+      if (rewardedCluesGranted > 0) return false;
       return canApplyPowerUp(id, slots, powerUpContext, lifetimePoints);
     },
-    [powerUpUsed, revealed, completed, currentQuestion, slots, powerUpContext],
+    [
+      powerUpUsed,
+      revealed,
+      completed,
+      currentQuestion,
+      rewardedCluesGranted,
+      slots,
+      powerUpContext,
+    ],
   );
 
   /**
@@ -281,6 +334,7 @@ export function useLetterQuizSession(
   const applyPowerUp = useCallback(
     (id: PowerUpId, lifetimePoints: number) => {
       if (powerUpUsed || revealed || completed || !currentQuestion) return false;
+      if (rewardedCluesGranted > 0) return false;
       if (!canApplyPowerUp(id, slots, powerUpContext, lifetimePoints)) {
         return false;
       }
@@ -305,16 +359,16 @@ export function useLetterQuizSession(
       setCheckFeedback(null);
       return true;
     },
-    [powerUpUsed, revealed, completed, currentQuestion, slots, powerUpContext],
+    [
+      powerUpUsed,
+      revealed,
+      completed,
+      currentQuestion,
+      rewardedCluesGranted,
+      slots,
+      powerUpContext,
+    ],
   );
-
-  const grantRewardedClue = useCallback(() => {
-    if (unlimitedClues) return false;
-    if (rewardedCluesGrantedRef.current >= MAX_REWARDED_CLUES_PER_QUESTION) return false;
-    rewardedCluesGrantedRef.current += 1;
-    setRewardedCluesGranted(rewardedCluesGrantedRef.current);
-    return true;
-  }, [unlimitedClues]);
 
   const checkAnswer = useCallback(() => {
     if (revealed || !isComplete || !currentQuestion) return;
@@ -435,8 +489,11 @@ export function useLetterQuizSession(
 
       const safeIndex = Math.max(0, Math.min(saved.questionIndex, sessionQuestions.length - 1));
       const resumedQuestion = sessionQuestions[safeIndex];
+      const freshSlots = cloneSlots(resumedQuestion?.slots ?? []);
+      const restoredSlots = restoreSlotsIfCompatible(freshSlots, saved.slots);
+
       setIndex(safeIndex);
-      setSlots(cloneSlots(resumedQuestion?.slots ?? []));
+      setSlots(restoredSlots);
       setRevealed(false);
       setCompleted(false);
       setCheckFeedback(null);
@@ -445,10 +502,10 @@ export function useLetterQuizSession(
       setCorrectCount(Math.min(saved.correctCount, sessionQuestions.length));
       setStreak(saved.streak);
       setAttemptsOnQuestion(0);
-      setCluesUsed(0);
-      rewardedCluesGrantedRef.current = 0;
-      setRewardedCluesGranted(0);
-      setPowerUpUsed(false);
+      setCluesUsed(saved.cluesUsed ?? 0);
+      rewardedCluesGrantedRef.current = saved.rewardedCluesGranted ?? 0;
+      setRewardedCluesGranted(saved.rewardedCluesGranted ?? 0);
+      setPowerUpUsed(saved.powerUpUsed === true);
       scoredQuestionIndexRef.current = null;
       questionStartedAt.current = Date.now();
       setHasHydratedProgress(true);
@@ -467,6 +524,10 @@ export function useLetterQuizSession(
       totalScore,
       correctCount,
       streak,
+      cluesUsed,
+      rewardedCluesGranted,
+      powerUpUsed,
+      slots,
       savedAt: Date.now(),
     });
   }, [
@@ -477,6 +538,10 @@ export function useLetterQuizSession(
     totalScore,
     correctCount,
     streak,
+    cluesUsed,
+    rewardedCluesGranted,
+    powerUpUsed,
+    slots,
   ]);
 
   return {
@@ -510,6 +575,8 @@ export function useLetterQuizSession(
     cluesUsed,
     cluesRemaining,
     maxClues: maxCluesThisQuestion,
+    rewardedCluesGranted,
+    usedExtraClue: rewardedCluesGranted > 0,
     powerUpUsed,
     canUsePowerUp,
     applyPowerUp,

@@ -1,4 +1,4 @@
-import { QuizPackId } from "@/constants/types";
+import { QuizPackId, LetterSlot } from "@/constants/types";
 
 const LEVEL1_MAIN_KEY = "3l2w_level1_main_complete";
 const LEVEL1_PACK_SCORES_KEY = "3l2w_level1_pack_scores";
@@ -31,6 +31,14 @@ export type SavedQuizSession = {
   correctCount: number;
   streak: number;
   savedAt: number;
+  /** Clues consumed on the current question (free + rewarded). */
+  cluesUsed?: number;
+  /** Rewarded (ad) extras granted on the current question. */
+  rewardedCluesGranted?: number;
+  /** Whether a power-up was already used on the current question. */
+  powerUpUsed?: boolean;
+  /** Answer slots for the current question (keeps clue/power reveals). */
+  slots?: LetterSlot[];
 };
 
 const LEVEL1_PACKS: QuizPackId[] = ["main", "setbacks", "pivots", "wins"];
@@ -260,12 +268,29 @@ export async function getQuizSessionProgress(
     ) {
       return null;
     }
+
+    const cluesUsed =
+      typeof parsed.cluesUsed === "number" && Number.isFinite(parsed.cluesUsed)
+        ? Math.max(0, Math.floor(parsed.cluesUsed))
+        : 0;
+    const rewardedCluesGranted =
+      typeof parsed.rewardedCluesGranted === "number" &&
+      Number.isFinite(parsed.rewardedCluesGranted)
+        ? Math.max(0, Math.floor(parsed.rewardedCluesGranted))
+        : 0;
+    const powerUpUsed = parsed.powerUpUsed === true;
+    const slots = Array.isArray(parsed.slots) ? (parsed.slots as LetterSlot[]) : undefined;
+
     return {
       questionIndex: parsed.questionIndex,
       totalScore: parsed.totalScore,
       correctCount: parsed.correctCount,
       streak: parsed.streak,
       savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : Date.now(),
+      cluesUsed,
+      rewardedCluesGranted,
+      powerUpUsed,
+      slots,
     };
   } catch {
     return null;

@@ -22,7 +22,8 @@ export default function HelpPage() {
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, 8) + 12 },
+            // Extra clearance so system media / cast widgets don't cover Help content.
+            { paddingBottom: Math.max(insets.bottom, 8) + 96 },
           ]}
           showsVerticalScrollIndicator={false}
           bounces={false}
@@ -33,7 +34,7 @@ export default function HelpPage() {
             </View>
             <Text style={[styles.title, isSmallPhone && styles.titleSmall]}>Help</Text>
             <Text style={[styles.subtitle, isSmallPhone && styles.subtitleSmall]}>
-              Gameplay, scoring, CLUE, POWER, CLEAR, and ads — everything you need mid-quiz.
+              Play, scoring, CLUE, and POWER — short and simple.
             </Text>
           </View>
 
@@ -42,8 +43,7 @@ export default function HelpPage() {
           <View style={styles.footerNote}>
             <Ionicons name="information-circle-outline" size={18} color="#FCD34D" />
             <Text style={styles.footerNoteText}>
-              During a quiz, use the floating Help / CLUE / POWER / CLEAR buttons on the right
-              without leaving the level.
+              In a quiz, use ? · 💡 · ⚡ · ⌫ on the right without leaving the level.
             </Text>
           </View>
         </ScrollView>

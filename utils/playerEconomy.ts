@@ -2,7 +2,7 @@ const LIFETIME_POINTS_KEY = "3l2w_lifetime_points";
 const TOKENS_SPENT_KEY = "3l2w_power_tokens_spent";
 
 /** 1 Power Token every this many lifetime points. */
-export const POINTS_PER_TOKEN = 250;
+export const POINTS_PER_TOKEN = 400;
 
 export type PlayerEconomy = {
   lifetimePoints: number;

@@ -15,6 +15,8 @@ type PowerUpsModalProps = {
   lifetimePoints: number;
   tokensAvailable: number;
   powerUpUsed: boolean;
+  /** True after an ad-granted extra clue — blocks POWER on this question. */
+  extraClueUsed?: boolean;
   slots: LetterSlot[];
   answer: string;
   answerRows?: string[];
@@ -29,6 +31,7 @@ export default function PowerUpsModal({
   lifetimePoints,
   tokensAvailable,
   powerUpUsed,
+  extraClueUsed = false,
   slots,
   answer,
   answerRows,
@@ -56,6 +59,10 @@ export default function PowerUpsModal({
             </Text>
             {powerUpUsed ? (
               <Text style={styles.limitNote}>Already used on this question</Text>
+            ) : extraClueUsed ? (
+              <Text style={styles.limitNote}>
+                Not available after an extra clue on this question
+              </Text>
             ) : null}
           </View>
 
@@ -69,6 +76,7 @@ export default function PowerUpsModal({
               const usable =
                 unlocked &&
                 !powerUpUsed &&
+                !extraClueUsed &&
                 !disabled &&
                 tokensAvailable >= 1 &&
                 canApplyPowerUp(def.id, slots, powerUpContext, lifetimePoints);

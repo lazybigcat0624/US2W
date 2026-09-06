@@ -35,8 +35,12 @@ export function shouldShowRewardedAds(hasRemovedAds: boolean): boolean {
   return !hasRemovedAds;
 }
 
-/** Payback interstitials when returning from background mid-question. */
+/** Payback interstitials when returning from background mid-question.
+ * Disabled for closed testing — GPC risk; keep off until policy-safe relaunch. */
+export const PAYBACK_ADS_ENABLED = false;
+
 export function shouldShowPaybackAds(hasRemovedAds: boolean): boolean {
+  if (!PAYBACK_ADS_ENABLED) return false;
   return !hasRemovedAds;
 }
 

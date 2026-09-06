@@ -25,7 +25,8 @@ import { usePlayerEconomy } from "@/hooks/usePlayerEconomy";
 import { rewardedAdFailureMessage, showInterstitialAd, showRewardedAd } from "@/utils/ads";
 import { shouldShowLevel1CompletionInterstitial, shouldShowPaybackAds, shouldShowRewardedAds } from "@/utils/monetization";
 import { logQuizEvent } from "@/utils/quizEvents";
-import { PowerUpDef, PowerUpId, POWER_UP_DEFS } from "@/utils/powerUps";
+import { POINTS_PER_TOKEN } from "@/utils/playerEconomy";
+import { PowerUpDef, PowerUpId } from "@/utils/powerUps";
 import {
   clearQuizSessionProgress,
   getLevel1PackScores,
@@ -195,7 +196,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
     !quiz.canRevealClue &&
     !quiz.canWatchAdForClue &&
     quiz.cluesUsed >= MAX_CLUES_PER_QUESTION;
-  const powerFabDisabled = quiz.revealed || playBlocked || tokensAvailable < 1;
+  const powerFabDisabled =
+    quiz.revealed || playBlocked || tokensAvailable < 1 || quiz.usedExtraClue;
   const clueFabDimmed = quiz.revealed || playBlocked || !clueFabReady;
   const clueFabDisabled = quiz.revealed || playBlocked || (!clueFabReady && !atClueLimit);
   const clearFabDisabled = quiz.revealed || playBlocked;
@@ -472,8 +474,14 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
       setPowerMessage("Already used a power-up on this question.");
       return;
     }
+    if (quiz.usedExtraClue) {
+      setPowerMessage("Can't use POWER after an extra clue on this question.");
+      return;
+    }
     if (tokensAvailable < 1) {
-      setPowerMessage("Need 1 power token. Earn 1 every 250 lifetime points.");
+      setPowerMessage(
+        `Need 1 power token. Earn 1 every ${POINTS_PER_TOKEN} lifetime points.`,
+      );
       return;
     }
     if (!quiz.canUsePowerUp(id, lifetimePoints)) {
@@ -1189,6 +1197,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
         lifetimePoints={lifetimePoints}
         tokensAvailable={tokensAvailable}
         powerUpUsed={quiz.powerUpUsed}
+        extraClueUsed={quiz.usedExtraClue}
         slots={quiz.slots}
         answer={quiz.currentQuestion.answer}
         answerRows={quiz.currentQuestion.answerRows}
