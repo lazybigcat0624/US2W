@@ -39,7 +39,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Group 2",
     hint: "GROUP 2",
     answer: "POWER HOUSE",
-    answerRows: ["EURO POWER", "HOUSE"],
+    answerRows: ["POWER", "HOUSE"],
     fact: "The qualifying group included giants Italy.",
   },
   {
