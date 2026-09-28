@@ -43,10 +43,16 @@ export type PowerUpContext = {
 };
 
 function parseAnswerWords(answer: string, answerRows?: string[]): string[] {
+  const fromAnswer = answer.trim().split(/\s+/).filter(Boolean);
   if (answerRows?.length) {
-    return answerRows.flatMap((row) => row.trim().split(/\s+/).filter(Boolean));
+    const fromRows = answerRows.flatMap((row) =>
+      row.trim().split(/\s+/).filter(Boolean),
+    );
+    if (normalizeAnswer(fromRows.join("")) === normalizeAnswer(answer)) {
+      return fromRows;
+    }
   }
-  return answer.trim().split(/\s+/).filter(Boolean);
+  return fromAnswer;
 }
 
 /** Word boundaries aligned with `buildLetterSlots` / `answerRows`. */

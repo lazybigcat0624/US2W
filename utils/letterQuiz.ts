@@ -131,7 +131,11 @@ export function answerToRowWordGroups(
   explicitRows?: string[],
 ): string[][][] {
   if (explicitRows?.length) {
-    return explicitRowsToWordGroups(explicitRows);
+    const fromRows = explicitRowsToWordGroups(explicitRows);
+    // Ignore stale/mismatched answerRows so slots always match the tile bank.
+    if (fromRows.flat(2).join("") === normalizeAnswer(answer)) {
+      return fromRows;
+    }
   }
 
   return autoAnswerRowWordGroups(answer);
