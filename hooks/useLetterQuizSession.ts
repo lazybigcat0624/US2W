@@ -59,34 +59,21 @@ function cloneSlots(slots: LetterSlot[]): LetterSlot[] {
   return slots.map((slot) => ({ ...slot }));
 }
 
-/** Restore saved slots only if they still match this question's layout. */
-function restoreSlotsIfCompatible(
-  freshSlots: LetterSlot[],
-  savedSlots: LetterSlot[] | undefined,
-): LetterSlot[] {
-  if (!savedSlots || savedSlots.length !== freshSlots.length) {
-    return freshSlots;
-  }
-
-  const restored: LetterSlot[] = [];
-  for (let i = 0; i < freshSlots.length; i++) {
-    const fresh = freshSlots[i];
-    const saved = savedSlots[i];
-    if (
-      !saved ||
-      saved.index !== fresh.index ||
-      saved.expectedLetter !== fresh.expectedLetter
-    ) {
-      return freshSlots;
-    }
-    restored.push({
-      ...fresh,
-      tileId: typeof saved.tileId === "string" ? saved.tileId : null,
-      letter: typeof saved.letter === "string" ? saved.letter : null,
-      locked: saved.locked === true,
-    });
-  }
-  return restored;
+/** Fill every slot with its correct letter using this session's own tiles. */
+function buildSolvedSlots(question: PreparedQuestion): LetterSlot[] {
+  const usedTileIds = new Set<string>();
+  return question.slots.map((slot) => {
+    const tile = question.tiles.find(
+      (item) => item.letter === slot.expectedLetter && !usedTileIds.has(item.id),
+    );
+    if (tile) usedTileIds.add(tile.id);
+    return {
+      ...slot,
+      tileId: tile?.id ?? null,
+      letter: slot.expectedLetter,
+      locked: true,
+    };
+  });
 }
 
 export function useLetterQuizSession(
@@ -113,6 +100,8 @@ export function useLetterQuizSession(
   /** Max 1 power-up per question (separate from free CLUE). */
   const [powerUpUsed, setPowerUpUsed] = useState(false);
   const [hasHydratedProgress, setHasHydratedProgress] = useState(!persistenceKey);
+  const sessionQuestionsRef = useRef(sessionQuestions);
+  sessionQuestionsRef.current = sessionQuestions;
 
   const questionStartedAt = useRef(Date.now());
   /** Prevents double-counting when Check is tapped twice before `revealed` commits. */
@@ -482,19 +471,34 @@ export function useLetterQuizSession(
       const saved = await getQuizSessionProgress(persistenceKey);
       if (cancelled) return;
 
+      const liveQuestions = sessionQuestionsRef.current;
+
       if (!saved) {
         setHasHydratedProgress(true);
         return;
       }
 
-      const safeIndex = Math.max(0, Math.min(saved.questionIndex, sessionQuestions.length - 1));
-      const resumedQuestion = sessionQuestions[safeIndex];
-      const freshSlots = cloneSlots(resumedQuestion?.slots ?? []);
-      const restoredSlots = restoreSlotsIfCompatible(freshSlots, saved.slots);
+      const lastIndex = Math.max(0, liveQuestions.length - 1);
+      let safeIndex = Math.max(0, Math.min(saved.questionIndex, lastIndex));
+      // A solved question resumes on the next one so it can't be re-scored. The
+      // final question stays on its "Correct!" screen instead, because the level
+      // score is only saved when the player taps Next.
+      const resumeSolvedFinal = saved.revealed === true && safeIndex >= lastIndex;
+      if (saved.revealed && !resumeSolvedFinal) {
+        safeIndex += 1;
+      }
+
+      const resumedQuestion = liveQuestions[safeIndex];
+      // Tile IDs are regenerated every session, so saved slots are never
+      // restored — the resumed question starts with every tile unused.
+      const resumedSlots =
+        resumeSolvedFinal && resumedQuestion
+          ? buildSolvedSlots(resumedQuestion)
+          : cloneSlots(resumedQuestion?.slots ?? []);
 
       setIndex(safeIndex);
-      setSlots(restoredSlots);
-      setRevealed(false);
+      setSlots(resumedSlots);
+      setRevealed(resumeSolvedFinal);
       setCompleted(false);
       setCheckFeedback(null);
       setLastScoreBreakdown(null);
@@ -502,11 +506,12 @@ export function useLetterQuizSession(
       setCorrectCount(Math.min(saved.correctCount, sessionQuestions.length));
       setStreak(saved.streak);
       setAttemptsOnQuestion(0);
-      setCluesUsed(saved.cluesUsed ?? 0);
-      rewardedCluesGrantedRef.current = saved.rewardedCluesGranted ?? 0;
-      setRewardedCluesGranted(saved.rewardedCluesGranted ?? 0);
-      setPowerUpUsed(saved.powerUpUsed === true);
-      scoredQuestionIndexRef.current = null;
+      // Current question always resets its helpers with the tile board.
+      setCluesUsed(0);
+      rewardedCluesGrantedRef.current = 0;
+      setRewardedCluesGranted(0);
+      setPowerUpUsed(false);
+      scoredQuestionIndexRef.current = resumeSolvedFinal ? safeIndex : null;
       questionStartedAt.current = Date.now();
       setHasHydratedProgress(true);
     })();
@@ -514,7 +519,9 @@ export function useLetterQuizSession(
     return () => {
       cancelled = true;
     };
-  }, [persistenceKey, sessionQuestions]);
+    // Only re-run when the level/pack key changes. Retry updates
+    // sessionQuestions; hydrating again would reload the save we just cleared.
+  }, [persistenceKey]);
 
   useEffect(() => {
     if (!persistenceKey || !hasHydratedProgress || completed) return;
@@ -524,10 +531,7 @@ export function useLetterQuizSession(
       totalScore,
       correctCount,
       streak,
-      cluesUsed,
-      rewardedCluesGranted,
-      powerUpUsed,
-      slots,
+      revealed,
       savedAt: Date.now(),
     });
   }, [
@@ -538,10 +542,7 @@ export function useLetterQuizSession(
     totalScore,
     correctCount,
     streak,
-    cluesUsed,
-    rewardedCluesGranted,
-    powerUpUsed,
-    slots,
+    revealed,
   ]);
 
   return {

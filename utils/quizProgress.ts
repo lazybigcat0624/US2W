@@ -37,8 +37,11 @@ export type SavedQuizSession = {
   rewardedCluesGranted?: number;
   /** Whether a power-up was already used on the current question. */
   powerUpUsed?: boolean;
-  /** Answer slots for the current question (keeps clue/power reveals). */
-  slots?: LetterSlot[];
+  /**
+   * True when the current question was already solved and the player is on the
+   * "Correct!" / Next screen. Resume should advance to the next question.
+   */
+  revealed?: boolean;
 };
 
 const LEVEL1_PACKS: QuizPackId[] = ["main", "setbacks", "pivots", "wins"];
@@ -259,7 +262,10 @@ export async function getQuizSessionProgress(
     const AsyncStorage = await getStorage();
     const raw = await AsyncStorage.getItem(quizSessionKey(sessionId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedQuizSession>;
+    const parsed = JSON.parse(raw) as Partial<SavedQuizSession> & {
+      /** Older app versions saved the answer board; only read for migration. */
+      slots?: LetterSlot[];
+    };
     if (
       typeof parsed.questionIndex !== "number" ||
       typeof parsed.totalScore !== "number" ||
@@ -279,7 +285,20 @@ export async function getQuizSessionProgress(
         ? Math.max(0, Math.floor(parsed.rewardedCluesGranted))
         : 0;
     const powerUpUsed = parsed.powerUpUsed === true;
-    const slots = Array.isArray(parsed.slots) ? (parsed.slots as LetterSlot[]) : undefined;
+    let revealed = parsed.revealed === true;
+
+    // Legacy saves stored answer slots. If every slot was locked correct, the
+    // player had already solved the question — treat as revealed so resume
+    // advances instead of re-scoring.
+    if (!revealed && Array.isArray(parsed.slots) && parsed.slots.length > 0) {
+      revealed = parsed.slots.every(
+        (slot) =>
+          slot &&
+          slot.locked === true &&
+          typeof slot.letter === "string" &&
+          slot.letter === slot.expectedLetter,
+      );
+    }
 
     return {
       questionIndex: parsed.questionIndex,
@@ -290,7 +309,7 @@ export async function getQuizSessionProgress(
       cluesUsed,
       rewardedCluesGranted,
       powerUpUsed,
-      slots,
+      revealed,
     };
   } catch {
     return null;
