@@ -8,6 +8,12 @@ import { QUIZ_1974_QUESTIONS } from "@/constants/quiz1974";
 import { QUIZ_1978_QUESTIONS } from "@/constants/quiz1978";
 import { QUIZ_1982_QUESTIONS } from "@/constants/quiz1982";
 import { QUIZ_1986_QUESTIONS } from "@/constants/quiz1986";
+import { QUIZ_1990_QUESTIONS } from "@/constants/quiz1990";
+import { QUIZ_1994_QUESTIONS } from "@/constants/quiz1994";
+import { QUIZ_1998_QUESTIONS } from "@/constants/quiz1998";
+import { QUIZ_2002_QUESTIONS } from "@/constants/quiz2002";
+import { QUIZ_2006_QUESTIONS } from "@/constants/quiz2006";
+import { QUIZ_2010_QUESTIONS } from "@/constants/quiz2010";
 import {
   QUIZ_1966_PIVOTS,
   QUIZ_1966_SETBACKS,
@@ -27,7 +33,8 @@ export type QuizPackMeta = {
 
 /** Years with hand-authored main quizzes (playable from the level map). */
 export const AUTHORED_QUIZ_YEARS = new Set([
-  1966, 1950, 1954, 1958, 1962, 1970, 1974, 1978, 1982, 1986,
+  1966, 1950, 1954, 1958, 1962, 1970, 1974, 1978, 1982, 1986, 1990, 1994, 1998,
+  2002, 2006, 2010,
 ]);
 
 const PACK_META_1966: Record<QuizPackId, QuizPackMeta> = {
@@ -120,6 +127,48 @@ const PACK_META_1986_MAIN: QuizPackMeta = {
   emoji: "⚽",
 };
 
+const PACK_META_1990_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 1990 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_1994_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 1994 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_1998_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 1998 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2002_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2002 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2006_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2006 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2010_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2010 campaign",
+  emoji: "⚽",
+};
+
 const yearQuizCache = new Map<number, QuizQuestion[]>();
 
 function getYearQuiz(year: number): QuizQuestion[] {
@@ -133,6 +182,12 @@ function getYearQuiz(year: number): QuizQuestion[] {
   if (year === 1978) return QUIZ_1978_QUESTIONS;
   if (year === 1982) return QUIZ_1982_QUESTIONS;
   if (year === 1986) return QUIZ_1986_QUESTIONS;
+  if (year === 1990) return QUIZ_1990_QUESTIONS;
+  if (year === 1994) return QUIZ_1994_QUESTIONS;
+  if (year === 1998) return QUIZ_1998_QUESTIONS;
+  if (year === 2002) return QUIZ_2002_QUESTIONS;
+  if (year === 2006) return QUIZ_2006_QUESTIONS;
+  if (year === 2010) return QUIZ_2010_QUESTIONS;
   let cached = yearQuizCache.get(year);
   if (!cached) {
     cached = buildYearQuiz(year);
@@ -197,6 +252,24 @@ export function getQuizPackMeta(year: number, pack: QuizPackId): QuizPackMeta {
   }
   if (year === 1986 && pack === "main") {
     return PACK_META_1986_MAIN;
+  }
+  if (year === 1990 && pack === "main") {
+    return PACK_META_1990_MAIN;
+  }
+  if (year === 1994 && pack === "main") {
+    return PACK_META_1994_MAIN;
+  }
+  if (year === 1998 && pack === "main") {
+    return PACK_META_1998_MAIN;
+  }
+  if (year === 2002 && pack === "main") {
+    return PACK_META_2002_MAIN;
+  }
+  if (year === 2006 && pack === "main") {
+    return PACK_META_2006_MAIN;
+  }
+  if (year === 2010 && pack === "main") {
+    return PACK_META_2010_MAIN;
   }
   const level = getDisplayLevel(year);
   return {
