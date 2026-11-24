@@ -228,7 +228,7 @@ export default function WCGrid({
           <View style={[styles.comingSoonBanner, isSmallPhone && styles.comingSoonBannerSmall]}>
             <Ionicons name="time-outline" size={isSmallPhone ? 14 : 16} color="#1D4ED8" />
             <Text style={[styles.comingSoonBannerText, isSmallPhone && styles.comingSoonBannerTextSmall]}>
-              Level 1 is free to play. More levels are coming in 2026.
+              19 levels from 1950 to 2022 ready to play. Level 1 is ad-free. 2026 coming soon.
             </Text>
           </View>
         ) : null

@@ -12,6 +12,10 @@ const TAGLINES: Partial<Record<number, string>> = {
   2002: "England's Far East campaign.",
   2006: "England's Golden Generation in Germany.",
   2010: "England's South Africa campaign.",
+  2014: "England's Brazil group-stage exit.",
+  2018: "England's Russia semi-final run.",
+  2022: "England's Qatar quarter-final run.",
+  2026: "England's North America World Cup run.",
 };
 
 export function getUnlockTagline(year: number): string {

@@ -113,9 +113,14 @@ function productNotConfiguredError(): Error {
   return new Error(BILLING_NOT_LIVE_MESSAGE);
 }
 
-/** User-facing copy when Play Console billing is not linked to this build. */
+/**
+ * User-facing copy when the store product is not linked to this build.
+ * iOS must not mention Google Play (App Review guideline 2.3.10).
+ */
 export const BILLING_NOT_LIVE_MESSAGE =
-  "Remove Ads is not available yet. In Google Play Console, create and activate the one-time product remove_ads, complete your payments profile, and install the app from the Play Store listing for this package (com.imur.l2w3).";
+  Platform.OS === "ios"
+    ? "Remove Ads isn't available right now. Please try again later."
+    : "Remove Ads is not available yet. In Google Play Console, create and activate the one-time product remove_ads, complete your payments profile, and install the app from the Play Store listing for this package (com.imur.l2w3).";
 
 function isUserCancelledPurchase(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;

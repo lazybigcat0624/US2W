@@ -172,7 +172,7 @@ export const QUIZ_1994_QUESTIONS: QuizQuestion[] = [
     hint: "SECOND LEG",
     answer: "OSLO DEFEAT",
     answerRows: ["OSLO", "DEFEAT"],
-    fact: "Taylor's defensive tactics against Norway, with the hosts winning 2-0.",
+    fact: "Taylor's defensive tactics against Norway backfired, with the hosts winning 2-0.",
   },
   {
     id: 15,

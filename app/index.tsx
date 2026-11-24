@@ -1,4 +1,5 @@
 import AppScreenHeader from '@/components/AppScreenHeader';
+import DailyChallengeCard from '@/components/DailyChallengeCard';
 import WCGrid from '@/components/wcgrid';
 import { useScreenLayout } from '@/utils/responsive';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -68,6 +69,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             </LinearGradient>
           </View>
+          <DailyChallengeCard compact={isSmallPhone} />
           <WCGrid />
         </View>
       </View>

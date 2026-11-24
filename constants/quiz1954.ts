@@ -224,8 +224,9 @@ export const QUIZ_1954_QUESTIONS: QuizQuestion[] = [
     picture: "🧊",
     pictureSource: require("@/assets/images/quiz/1954/20.png"),
     pictureLabel: "Public Awareness",
-    hint: "Public Awareness",
-    answer: "Cold Hard Truth",
+    hint: "PUBLIC AWARENESS",
+    answer: "COLD HARD TRUTH",
+    answerRows: ["COLD HARD", "TRUTH"],
     fact: "England had fallen behind other nations.",
   },
 ];

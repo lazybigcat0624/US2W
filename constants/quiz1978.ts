@@ -95,7 +95,8 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1978/8.png"),
     pictureLabel: "Royal Winner",
     hint: "ROYAL WINNER",
-    answer: "JOE ROYAL",
+    answer: "JOE ROYLE",
+    answerRows: ["JOE", "ROYLE"],
     fact: "Scored the winning goal with a low, well-placed header.",
   },
   {
@@ -129,7 +130,8 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1978/11.png"),
     pictureLabel: "Scored Twice",
     hint: "Scored Twice",
-    answer: "Mick Channon",
+    answer: "MICK CHANNON",
+    answerRows: ["MICK", "CHANNON"],
     fact: "Taking his tally to 3 goals for the campaign.",
   },
   {
@@ -139,8 +141,9 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     picture: "🎯",
     pictureSource: require("@/assets/images/quiz/1978/12.png"),
     pictureLabel: "Roman Holiday",
-    hint: "Roman Holiday",
-    answer: "Versus Italy",
+    hint: "ROMAN HOLIDAY",
+    answer: "VERSUS ITALY",
+    answerRows: ["VERSUS", "ITALY"],
     fact: "The Three Lions were outclassed 2-0 in Rome.",
   },
   {
@@ -152,6 +155,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Isolated Midfielder",
     hint: "ISOLATED MIDFIELDER",
     answer: "TREVOR BROOKING",
+    answerRows: ["TREVOR", "BROOKING"],
     fact: "Revie's defensive focus restricted the star's creativity.",
   },
   {
@@ -162,7 +166,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1978/14.png"),
     pictureLabel: "Manager Scandal",
     hint: "MANAGER SCANDAL",
-    answer: "Shock Resignation",
+    answer: "SHOCK RESIGNATION",
     answerRows: ["SHOCK", "RESIGNATION"],
     fact: "Revie quit for a big money offer in the Gulf.",
   },
@@ -175,6 +179,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Caretaker Appointed",
     hint: "CARETAKER APPOINTED",
     answer: "RON GREENWOOD",
+    answerRows: ["RON", "GREENWOOD"],
     fact: "Brought in by the FA as interim Manager.",
   },
   {
@@ -185,7 +190,8 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1978/16.png"),
     pictureLabel: "Crucial Points",
     hint: "CRUCIAL POINTS",
-    answer: "In LUXEMBOURG",
+    answer: "IN LUXEMBOURG",
+    answerRows: ["IN", "LUXEMBOURG"],
     fact: "England secured the win keeping campaign hopes alive.",
   },
   {
@@ -209,6 +215,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Wonder Goal",
     hint: "WONDER GOAL",
     answer: "LOOPING HEADER",
+    answerRows: ["LOOPING", "HEADER"],
     fact: "Keegan headed the ball over and beyond the keeper.",
   },
   {
@@ -220,6 +227,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureLabel: "Goal Difference",
     hint: "GOAL DIFFERENCE",
     answer: "MINUS THREE",
+    answerRows: ["MINUS", "THREE"],
     fact: "Overall, England scored less goals than Italy.",
   },
   {
@@ -230,7 +238,7 @@ export const QUIZ_1978_QUESTIONS: QuizQuestion[] = [
     pictureSource: require("@/assets/images/quiz/1978/20.png"),
     pictureLabel: "Back to Back",
     hint: "BACK TO BACK",
-    answer: "Campaign Failure",
+    answer: "CAMPAIGN FAILURE",
     answerRows: ["CAMPAIGN", "FAILURE"],
     fact: "The Three Lions did not qualify for the World Cup again.",
   },

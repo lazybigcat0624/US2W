@@ -88,7 +88,7 @@ export default function LevelIntro({
         <Image
           source={imageSource}
           style={StyleSheet.absoluteFill}
-          contentFit="cover"
+          contentFit="contain"
           transition={250}
           accessibilityLabel={`${year} ${title}`}
         />

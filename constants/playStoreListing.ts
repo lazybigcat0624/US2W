@@ -6,7 +6,7 @@ export const PLAY_STORE_APP_NAME = "3L2W";
 
 /** Max 80 characters — approved by Ieti, Jun 2026 */
 export const PLAY_STORE_SHORT_DESCRIPTION =
-  "Relive England's World Cup glory! Free 1966 quiz + more coming 2026.";
+  "Relive England's World Cup glory! 19 levels from 1950 to 2022 – free to play.";
 
 /** Max 4000 characters — includes disclaimer at bottom */
 export const PLAY_STORE_LONG_DESCRIPTION = `3L2W England Football Quiz – Relive the Three Lions' greatest World Cup moments!
@@ -16,12 +16,13 @@ Start with the legendary 1966 World Cup – England's only triumph – completel
 Drag-and-drop letter tiles to answer short, fun clues featuring iconic players, matches, and historic moments. Perfect for every England fan who wants to relive the glory of 1966 and look forward to future World Cups.
 
 ✅ Free 1966 level (ad-free)
-✅ 19 more levels coming in 2026 (1950–2022)
+✅ 18 more levels to play now (1950–2022)
+✅ 2026 World Cup level coming soon
 ✅ Free-to-play with optional one-time "Remove Ads Forever" purchase
 
 Whether you're a die-hard Three Lions supporter or just love football trivia, 3L2W is the ultimate way to test your knowledge and celebrate England's rich football heritage.
 
-More levels, more glory, more England pride – coming soon!
+More glory, more England pride – the 2026 World Cup level is coming soon!
 
 ---
 

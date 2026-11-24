@@ -328,22 +328,21 @@ export function useLetterQuizSession(
         return false;
       }
 
-      let applied = false;
-      setSlots((prev) => {
-        if (!canApplyPowerUp(id, prev, powerUpContext, lifetimePoints)) {
-          return prev;
-        }
-        const indices = getPowerUpTargetIndices(id, prev, powerUpContext);
-        if (id === "plus_2" && indices.length !== 2) return prev;
-        if (id === "plus_3" && indices.length !== 3) return prev;
-        if (id === "plus_4" && indices.length !== 4) return prev;
-        if (id === "paired" && indices.length !== 2) return prev;
-        if (indices.length === 0) return prev;
-        applied = true;
-        return applyLockedReveals(prev, indices, currentQuestion.tiles);
-      });
+      // Compute the next board synchronously so callers get a reliable success
+      // flag (Word Reveal was occasionally reported as spent with no reveal).
+      const indices = getPowerUpTargetIndices(id, slots, powerUpContext);
+      if (id === "plus_2" && indices.length !== 2) return false;
+      if (id === "plus_3" && indices.length !== 3) return false;
+      if (id === "plus_4" && indices.length !== 4) return false;
+      if (id === "paired" && indices.length !== 2) return false;
+      if (indices.length === 0) return false;
 
-      if (!applied) return false;
+      const nextSlots = applyLockedReveals(
+        slots,
+        indices,
+        currentQuestion.tiles,
+      );
+      setSlots(nextSlots);
       setPowerUpUsed(true);
       setCheckFeedback(null);
       return true;
