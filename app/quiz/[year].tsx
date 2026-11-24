@@ -47,6 +47,7 @@ import { hasSubmittedLevel1Survey } from "@/utils/survey";
 import { getDisplayLevel } from "@/utils/wcLevels";
 import { useScreenLayout } from "@/utils/responsive";
 import { Image, type ImageSource } from "expo-image";
+import { recordQuizCompletion } from "@/utils/dailyStreak";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -335,6 +336,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
         correctCount: quiz.correctCount,
         letterScore: quiz.totalScore,
       });
+      await recordQuizCompletion(year, pack);
       if (isMainPack) {
         await saveMainLevelScore(
           year,

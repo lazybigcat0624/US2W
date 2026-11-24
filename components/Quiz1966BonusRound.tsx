@@ -64,7 +64,7 @@ export default function Quiz1966BonusRound({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.headline}>Bonus Quiz</Text>
+      <Text style={styles.headline}>1966 Bonus Quizzes</Text>
       <View style={styles.cards}>
         {packs.map((pack) => {
           const id = pack.id as Exclude<QuizPackId, "main">;
