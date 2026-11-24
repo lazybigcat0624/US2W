@@ -14,6 +14,10 @@ import { QUIZ_1998_QUESTIONS } from "@/constants/quiz1998";
 import { QUIZ_2002_QUESTIONS } from "@/constants/quiz2002";
 import { QUIZ_2006_QUESTIONS } from "@/constants/quiz2006";
 import { QUIZ_2010_QUESTIONS } from "@/constants/quiz2010";
+import { QUIZ_2014_QUESTIONS } from "@/constants/quiz2014";
+import { QUIZ_2018_QUESTIONS } from "@/constants/quiz2018";
+import { QUIZ_2022_QUESTIONS } from "@/constants/quiz2022";
+import { QUIZ_2026_QUESTIONS } from "@/constants/quiz2026";
 import {
   QUIZ_1966_PIVOTS,
   QUIZ_1966_SETBACKS,
@@ -34,7 +38,7 @@ export type QuizPackMeta = {
 /** Years with hand-authored main quizzes (playable from the level map). */
 export const AUTHORED_QUIZ_YEARS = new Set([
   1966, 1950, 1954, 1958, 1962, 1970, 1974, 1978, 1982, 1986, 1990, 1994, 1998,
-  2002, 2006, 2010,
+  2002, 2006, 2010, 2014, 2018, 2022, 2026,
 ]);
 
 const PACK_META_1966: Record<QuizPackId, QuizPackMeta> = {
@@ -169,6 +173,34 @@ const PACK_META_2010_MAIN: QuizPackMeta = {
   emoji: "⚽",
 };
 
+const PACK_META_2014_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2014 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2018_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2018 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2022_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2022 campaign",
+  emoji: "⚽",
+};
+
+const PACK_META_2026_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "20 questions · full 2026 campaign",
+  emoji: "⚽",
+};
+
 const yearQuizCache = new Map<number, QuizQuestion[]>();
 
 function getYearQuiz(year: number): QuizQuestion[] {
@@ -188,6 +220,10 @@ function getYearQuiz(year: number): QuizQuestion[] {
   if (year === 2002) return QUIZ_2002_QUESTIONS;
   if (year === 2006) return QUIZ_2006_QUESTIONS;
   if (year === 2010) return QUIZ_2010_QUESTIONS;
+  if (year === 2014) return QUIZ_2014_QUESTIONS;
+  if (year === 2018) return QUIZ_2018_QUESTIONS;
+  if (year === 2022) return QUIZ_2022_QUESTIONS;
+  if (year === 2026) return QUIZ_2026_QUESTIONS;
   let cached = yearQuizCache.get(year);
   if (!cached) {
     cached = buildYearQuiz(year);
@@ -270,6 +306,18 @@ export function getQuizPackMeta(year: number, pack: QuizPackId): QuizPackMeta {
   }
   if (year === 2010 && pack === "main") {
     return PACK_META_2010_MAIN;
+  }
+  if (year === 2014 && pack === "main") {
+    return PACK_META_2014_MAIN;
+  }
+  if (year === 2018 && pack === "main") {
+    return PACK_META_2018_MAIN;
+  }
+  if (year === 2022 && pack === "main") {
+    return PACK_META_2022_MAIN;
+  }
+  if (year === 2026 && pack === "main") {
+    return PACK_META_2026_MAIN;
   }
   const level = getDisplayLevel(year);
   return {
