@@ -211,8 +211,6 @@ export default function WCGrid({
 
   const flatListKey = `grid-${selectedYears.length > 0 ? selectedYears.join("-") : "all"}`;
 
-  const showComingSoonBanner = selectedYears.length === 0 && !hasActiveSearch;
-
   return (
     <FlatList
       key={flatListKey}
@@ -223,16 +221,6 @@ export default function WCGrid({
       showsVerticalScrollIndicator={false}
       style={styles.list}
       contentContainerStyle={isSmallPhone ? styles.listContentSmall : styles.listContent}
-      ListHeaderComponent={
-        showComingSoonBanner ? (
-          <View style={[styles.comingSoonBanner, isSmallPhone && styles.comingSoonBannerSmall]}>
-            <Ionicons name="time-outline" size={isSmallPhone ? 14 : 16} color="#1D4ED8" />
-            <Text style={[styles.comingSoonBannerText, isSmallPhone && styles.comingSoonBannerTextSmall]}>
-              19 levels from 1950 to 2022 ready to play. Level 1 is ad-free. 2026 coming soon.
-            </Text>
-          </View>
-        ) : null
-      }
     />
   );
 }
@@ -250,34 +238,6 @@ const styles = StyleSheet.create({
   listContentSmall: {
     paddingTop: 4,
     paddingBottom: 4,
-  },
-  comingSoonBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#EFF6FF",
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-  },
-  comingSoonBannerSmall: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    marginBottom: 6,
-  },
-  comingSoonBannerText: {
-    flexShrink: 1,
-    color: "#1D4ED8",
-    fontSize: 12,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  comingSoonBannerTextSmall: {
-    fontSize: 11,
   },
   wcBox: {
     width: "33.33%",

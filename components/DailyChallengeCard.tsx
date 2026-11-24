@@ -53,9 +53,9 @@ export default function DailyChallengeCard({ compact = false }: Props) {
         </Text>
       </View>
 
-      <View style={styles.rankChip}>
-        <Text style={styles.rankLabel}>WEEKLY{"\n"}RANK</Text>
-        <Text style={styles.rankValue}>Soon</Text>
+      <View style={[styles.rankChip, compact && styles.rankChipCompact]}>
+        <Text style={[styles.rankValue, compact && styles.rankValueCompact]}>Soon</Text>
+        <Text style={styles.rankLabel}>weekly rank</Text>
       </View>
     </Pressable>
   );
@@ -64,43 +64,43 @@ export default function DailyChallengeCard({ compact = false }: Props) {
 const NAVY = "#0F172A";
 
 const styles = StyleSheet.create({
-  // Same yellow + amber border as the 1966 level tile.
+  // Soft yellow card (per the approved mock-up) so it reads lighter than the
+  // free banner above it while staying in the level-tile colour family.
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 76,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: "#FFD700",
-    borderWidth: 3,
-    borderColor: "#F59E0B",
+    minHeight: 88,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: "#FDF0A6",
+    borderWidth: 1.5,
+    borderColor: "#FCD34D",
     flexShrink: 0,
-    shadowColor: "#FCD34D",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.45,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   cardCompact: {
-    minHeight: 62,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    gap: 8,
-    borderWidth: 2,
+    minHeight: 68,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
+    gap: 9,
   },
   pressed: {
     opacity: 0.88,
     transform: [{ scale: 0.99 }],
   },
   flame: {
-    fontSize: 38,
-    lineHeight: 46,
+    fontSize: 44,
+    lineHeight: 52,
   },
   flameCompact: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 32,
+    lineHeight: 38,
   },
   textBlock: {
     flex: 1,
@@ -115,38 +115,43 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   streak: {
-    marginTop: 4,
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#7C2D12",
+    marginTop: 6,
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#1C1917",
   },
   streakCompact: {
-    marginTop: 2,
-    fontSize: 12,
+    marginTop: 3,
+    fontSize: 13,
   },
-  // Small, solid (non-dashed) placeholder that sits beside the text, never over it.
+  // Solid (non-dashed) chip beside the text, never over it. Shows "Soon" until
+  // the Firebase leaderboard provides a real "#X this week".
   rankChip: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    backgroundColor: "#FEF3C7",
-    borderWidth: 1,
-    borderColor: "#F59E0B",
+    minWidth: 76,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: "#FFD84D",
   },
-  rankLabel: {
-    fontSize: 8,
-    lineHeight: 10,
-    fontWeight: "800",
-    letterSpacing: 0.4,
-    color: "#92400E",
-    textAlign: "center",
+  rankChipCompact: {
+    minWidth: 62,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   rankValue: {
-    marginTop: 1,
-    fontSize: 12,
+    fontSize: 19,
     fontWeight: "900",
     color: NAVY,
+  },
+  rankValueCompact: {
+    fontSize: 15,
+  },
+  rankLabel: {
+    marginTop: 1,
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#1C1917",
   },
 });
