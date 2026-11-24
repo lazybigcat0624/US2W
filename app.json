@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 37
+      "versionCode": 38
     },
     "web": {
       "output": "single",

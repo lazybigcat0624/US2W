@@ -241,10 +241,14 @@ const styles = StyleSheet.create({
   list: {
     flex: 1,
   },
+  // Top padding keeps the 1966 tile's trophy badge (which sticks out above the
+  // tile) from being clipped against the Daily Challenge card.
   listContent: {
+    paddingTop: 4,
     paddingBottom: 8,
   },
   listContentSmall: {
+    paddingTop: 4,
     paddingBottom: 4,
   },
   comingSoonBanner: {

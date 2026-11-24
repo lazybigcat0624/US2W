@@ -1,6 +1,4 @@
 import { useDailyHabit } from "@/hooks/useDailyHabit";
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -9,66 +7,56 @@ type Props = {
 };
 
 /**
- * Home-page Daily Challenge card: today's Level 1 pack, the streak, and a
- * Weekly Rank placeholder chip (the real leaderboard arrives with Firebase).
+ * Home-page Daily Challenge card: today's Level 1 pack and the streak, styled
+ * like the 1966 level tile. The whole card is the tap target. The small chip on
+ * the right is a Weekly Rank placeholder until the Firebase leaderboard lands.
  */
 export default function DailyChallengeCard({ compact = false }: Props) {
   const router = useRouter();
   const { streak, challenge } = useDailyHabit();
 
-  // Avoid a layout jump: render the frame with neutral copy until data loads.
   const label = challenge?.label ?? "1966";
   const done = challenge?.done ?? false;
   const count = streak?.count ?? 0;
 
-  const streakText = done
-    ? `✓ Done today · 🔥 ${count}-day streak`
-    : count > 0
-      ? `🔥 ${count}-day streak · keep it alive!`
+  const streakText =
+    count > 0
+      ? `🔥 ${count}-day streak${done ? " · ✓ done today" : ""}`
       : "🔥 Start your streak today";
-
-  const play = () => {
-    if (challenge) router.push(challenge.href as never);
-  };
 
   return (
     <Pressable
-      onPress={play}
+      onPress={() => {
+        if (challenge) router.push(challenge.href as never);
+      }}
       accessibilityRole="button"
-      accessibilityLabel={`Daily Challenge, ${label}. ${streakText}`}
-      style={({ pressed }) => [styles.shadow, pressed && styles.pressed]}
+      accessibilityLabel={`Daily Challenge, ${label}. ${streakText}. Tap to play.`}
+      style={({ pressed }) => [
+        styles.card,
+        compact && styles.cardCompact,
+        pressed && styles.pressed,
+      ]}
     >
-      <LinearGradient
-        colors={["#FFE45C", "#FFD700", "#FBBF24"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.card, compact && styles.cardCompact]}
-      >
-        <View style={[styles.iconCircle, compact && styles.iconCircleCompact]}>
-          <Ionicons name="calendar" size={compact ? 18 : 22} color="#FFD700" />
-        </View>
+      <Text style={[styles.flame, compact && styles.flameCompact]}>🔥</Text>
 
-        <View style={styles.textBlock}>
-          <View style={styles.eyebrowRow}>
-            <Text style={styles.eyebrow}>DAILY CHALLENGE</Text>
-            <View style={styles.rankChip}>
-              <Ionicons name="trophy" size={9} color="#FFD700" />
-              <Text style={styles.rankChipText}>WEEKLY RANK · SOON</Text>
-            </View>
-          </View>
-          <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={1}>
-            {label}
-          </Text>
-          <Text style={styles.streak} numberOfLines={1}>
-            {streakText}
-          </Text>
-        </View>
+      <View style={styles.textBlock}>
+        <Text
+          style={[styles.title, compact && styles.titleCompact]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          Daily Challenge – {label}
+        </Text>
+        <Text style={[styles.streak, compact && styles.streakCompact]} numberOfLines={1}>
+          {streakText}
+        </Text>
+      </View>
 
-        <View style={[styles.playButton, compact && styles.playButtonCompact]}>
-          <Text style={styles.playText}>{done ? "AGAIN" : "PLAY"}</Text>
-          <Ionicons name="play" size={12} color="#FFD700" />
-        </View>
-      </LinearGradient>
+      <View style={styles.rankChip}>
+        <Text style={styles.rankLabel}>WEEKLY{"\n"}RANK</Text>
+        <Text style={styles.rankValue}>Soon</Text>
+      </View>
     </Pressable>
   );
 }
@@ -76,81 +64,50 @@ export default function DailyChallengeCard({ compact = false }: Props) {
 const NAVY = "#0F172A";
 
 const styles = StyleSheet.create({
-  shadow: {
-    borderRadius: 16,
-    flexShrink: 0,
-    shadowColor: "#F59E0B",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  pressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
-  },
+  // Same yellow + amber border as the 1966 level tile.
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    minHeight: 76,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 2,
+    borderRadius: 14,
+    backgroundColor: "#FFD700",
+    borderWidth: 3,
     borderColor: "#F59E0B",
+    flexShrink: 0,
+    shadowColor: "#FCD34D",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 5,
   },
   cardCompact: {
+    minHeight: 62,
     paddingVertical: 8,
     paddingHorizontal: 10,
-    gap: 9,
+    gap: 8,
+    borderWidth: 2,
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: NAVY,
-    alignItems: "center",
-    justifyContent: "center",
+  pressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.99 }],
   },
-  iconCircleCompact: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  flame: {
+    fontSize: 38,
+    lineHeight: 46,
+  },
+  flameCompact: {
+    fontSize: 30,
+    lineHeight: 36,
   },
   textBlock: {
     flex: 1,
     minWidth: 0,
   },
-  eyebrowRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexWrap: "wrap",
-  },
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-    color: "#92400E",
-  },
-  rankChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: NAVY,
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  rankChipText: {
-    fontSize: 8,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    color: "#FFD700",
-  },
   title: {
-    marginTop: 2,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "900",
     color: NAVY,
   },
@@ -158,28 +115,38 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   streak: {
-    marginTop: 2,
-    fontSize: 12,
+    marginTop: 4,
+    fontSize: 14,
     fontWeight: "700",
     color: "#7C2D12",
   },
-  playButton: {
-    flexDirection: "row",
+  streakCompact: {
+    marginTop: 2,
+    fontSize: 12,
+  },
+  // Small, solid (non-dashed) placeholder that sits beside the text, never over it.
+  rankChip: {
     alignItems: "center",
-    gap: 4,
-    backgroundColor: NAVY,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    justifyContent: "center",
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#F59E0B",
   },
-  playButtonCompact: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+  rankLabel: {
+    fontSize: 8,
+    lineHeight: 10,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+    color: "#92400E",
+    textAlign: "center",
   },
-  playText: {
-    fontSize: 13,
+  rankValue: {
+    marginTop: 1,
+    fontSize: 12,
     fontWeight: "900",
-    letterSpacing: 0.5,
-    color: "#FFD700",
+    color: NAVY,
   },
 });
