@@ -193,6 +193,10 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
             />
             {emailError ? <Text style={styles.emailErrorText}>{emailError}</Text> : null}
 
+            <Text style={styles.usageNote}>
+              Your play stats (days played, quizzes completed) are sent with your feedback.
+            </Text>
+
             <Pressable
               onPress={() => void handleSubmit()}
               disabled={!canSubmit}
@@ -344,6 +348,13 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "900",
     letterSpacing: 0.3,
+  },
+  usageNote: {
+    marginTop: 4,
+    fontSize: 11,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 15,
   },
   submitMessage: {
     fontSize: 13,

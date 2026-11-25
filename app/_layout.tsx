@@ -4,12 +4,13 @@ import TabBar from "@/components/TabBar";
 import { MonetizationProvider } from "@/hooks/useMonetization";
 import { PlayerEconomyProvider } from "@/hooks/usePlayerEconomy";
 import { SubscriptionProvider } from "@/hooks/useSubscription";
+import { recordAppOpen } from "@/utils/activityStats";
 import { DailyChallenge, getDailyChallenge, getStreakStatus } from "@/utils/dailyStreak";
 import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -60,6 +61,16 @@ export default function RootLayout() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Closed-test usage stats: count each distinct day the app is opened,
+  // including returns from the background.
+  useEffect(() => {
+    void recordAppOpen();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void recordAppOpen();
+    });
+    return () => subscription.remove();
   }, []);
 
   return (

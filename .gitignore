@@ -43,3 +43,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# EAS local credentials (keystore passwords)
+credentials.json

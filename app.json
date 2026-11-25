@@ -2,7 +2,7 @@
   "expo": {
     "name": "3L2W",
     "slug": "3l2w",
-    "version": "1.4.2-closed",
+    "version": "1.4.3-closed",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "l3l2w",
@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "com.imur.l2w3",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "buildNumber": "1",
       "supportsTablet": false,
       "config": {
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 39
+      "versionCode": 40
     },
     "web": {
       "output": "single",
@@ -65,9 +65,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "50dbd19e-336d-4dc7-9b94-3860d1f23823"
+        "projectId": "debbf454-55ed-40ea-b7f2-b6f3e7601523"
       }
     },
-    "owner": "expodev1118"
+    "owner": "expodev1124"
   }
 }

@@ -1,4 +1,5 @@
 import { QuizPackId } from "@/constants/types";
+import { recordQuizCompletedStat } from "@/utils/activityStats";
 import { hasCompletedLevel1MainQuiz } from "@/utils/quizProgress";
 
 /**
@@ -122,12 +123,17 @@ export async function recordQuizCompletion(year: number, pack: QuizPackId): Prom
     } satisfies StoredStreak);
   }
 
-  if (year !== 1966) return;
-  // Settle today's pick first (e.g. the app stayed open past midnight). Callers
-  // record before saving the pack score, so main-quiz status is pre-completion.
-  await getDailyChallenge();
-  const challenge = await readJson<StoredChallenge>(CHALLENGE_KEY);
-  if (challenge && challenge.day === today && challenge.pack === pack && !challenge.done) {
-    await writeJson(CHALLENGE_KEY, { ...challenge, done: true } satisfies StoredChallenge);
+  let completedChallenge = false;
+  if (year === 1966) {
+    // Settle today's pick first (e.g. the app stayed open past midnight). Callers
+    // record before saving the pack score, so main-quiz status is pre-completion.
+    await getDailyChallenge();
+    const challenge = await readJson<StoredChallenge>(CHALLENGE_KEY);
+    if (challenge && challenge.day === today && challenge.pack === pack && !challenge.done) {
+      await writeJson(CHALLENGE_KEY, { ...challenge, done: true } satisfies StoredChallenge);
+      completedChallenge = true;
+    }
   }
+
+  await recordQuizCompletedStat(completedChallenge);
 }

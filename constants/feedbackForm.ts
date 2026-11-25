@@ -1,3 +1,5 @@
+import { formatActivitySummary, getActivitySummary } from "@/utils/activityStats";
+import { getStreakStatus } from "@/utils/dailyStreak";
 import type { SurveyRecommend } from "@/utils/survey";
 
 /**
@@ -12,6 +14,7 @@ export const FEEDBACK_FORM_QUESTIONS = [
   "What worked well?",
   "What needs improvement?",
   "Email (optional)",
+  "Usage stats (auto-filled by the app)",
 ] as const;
 
 export type FeedbackFormEntryIds = {
@@ -20,6 +23,11 @@ export type FeedbackFormEntryIds = {
   needsImprovement: string;
   /** Present when Form has a Short answer Email question wired via env. */
   email?: string;
+  /**
+   * Optional Short answer "Usage stats" question. When absent, the usage line
+   * is appended to the "What needs improvement?" answer instead.
+   */
+  usage?: string;
 };
 
 export function getFeedbackFormUrl(): string | null {
@@ -41,6 +49,7 @@ export function getFeedbackFormEntryIds(): FeedbackFormEntryIds | null {
   const workedWell = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_WORKED_WELL?.trim();
   const needsImprovement = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_NEEDS_IMPROVEMENT?.trim();
   const email = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_EMAIL?.trim();
+  const usage = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_USAGE?.trim();
 
   if (!rating || !workedWell || !needsImprovement) {
     return null;
@@ -51,6 +60,7 @@ export function getFeedbackFormEntryIds(): FeedbackFormEntryIds | null {
     workedWell,
     needsImprovement,
     ...(email ? { email } : {}),
+    ...(usage ? { usage } : {}),
   };
 }
 
@@ -72,6 +82,7 @@ function buildPartialResponse(
     recommend: SurveyRecommend | null;
     comment: string;
     email: string;
+    usage: string | null;
   },
   fbzx: string,
 ): string {
@@ -82,7 +93,7 @@ function buildPartialResponse(
   const answers: Array<[null, number, [string], number]> = [
     [null, Number(ratingId), [String(input.rating)], 0],
     [null, Number(workedWellId), [recommendLabel(input.recommend)], 0],
-    [null, Number(needsImprovementId), [input.comment.trim() || "—"], 0],
+    [null, Number(needsImprovementId), [input.comment || "—"], 0],
   ];
 
   if (entries.email) {
@@ -94,9 +105,23 @@ function buildPartialResponse(
     ]);
   }
 
+  if (entries.usage && input.usage) {
+    answers.push([null, Number(entryIdNumber(entries.usage)), [input.usage], 0]);
+  }
+
   const payload = [answers, null, fbzx];
 
   return JSON.stringify(payload);
+}
+
+/** Usage line for the feedback form; null if stats can't be read. */
+async function buildUsageLine(): Promise<string | null> {
+  try {
+    const [summary, streak] = await Promise.all([getActivitySummary(), getStreakStatus()]);
+    return formatActivitySummary(summary, streak.count);
+  } catch {
+    return null;
+  }
 }
 
 async function fetchFormFbzx(viewUrl: string): Promise<string | null> {
@@ -127,6 +152,8 @@ export type SubmitFeedbackResult =
  * - recommend → What worked well?
  * - comment → What needs improvement?
  * - email → Email (short answer; not Form "Collect email addresses")
+ * - usage stats → "Usage stats" question if wired via env, otherwise appended
+ *   to the "What needs improvement?" answer
  */
 export async function submitFeedbackToGoogleForm(input: {
   rating: number;
@@ -148,21 +175,30 @@ export async function submitFeedbackToGoogleForm(input: {
   }
 
   const emailValue = input.email.trim() || "—";
+  const usage = await buildUsageLine();
+  const typedComment = input.comment.trim();
+  const comment =
+    usage && !entries.usage
+      ? [typedComment, `[Usage] ${usage}`].filter(Boolean).join("\n\n")
+      : typedComment;
 
   const fields: Record<string, string> = {
     [entries.rating]: String(input.rating),
     [`${entries.rating}_sentinel`]: "",
     [entries.workedWell]: recommendLabel(input.recommend),
-    [entries.needsImprovement]: input.comment.trim() || "—",
+    [entries.needsImprovement]: comment || "—",
     fvv: "1",
     pageHistory: "0",
     fbzx,
     submissionTimestamp: "-1",
-    partialResponse: buildPartialResponse(entries, input, fbzx),
+    partialResponse: buildPartialResponse(entries, { ...input, comment, usage }, fbzx),
   };
 
   if (entries.email) {
     fields[entries.email] = emailValue;
+  }
+  if (entries.usage && usage) {
+    fields[entries.usage] = usage;
   }
 
   try {
