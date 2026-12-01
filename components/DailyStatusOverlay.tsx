@@ -22,7 +22,7 @@ export default function DailyStatusOverlay({
   challenge,
   onPlay,
   onClose,
-  durationMs = 3000,
+  durationMs = 5000,
 }: Props) {
   const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
@@ -89,7 +89,9 @@ export default function DailyStatusOverlay({
               onPress={() => finish(onPlay)}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryText}>PLAY DAILY CHALLENGE</Text>
+              <Text style={styles.primaryText}>
+                {challenge.done ? "PLAY AGAIN" : "PLAY DAILY CHALLENGE"}
+              </Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
