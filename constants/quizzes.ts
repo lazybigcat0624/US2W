@@ -19,10 +19,11 @@ import { QUIZ_2018_QUESTIONS } from "@/constants/quiz2018";
 import { QUIZ_2022_QUESTIONS } from "@/constants/quiz2022";
 import { QUIZ_2026_QUESTIONS } from "@/constants/quiz2026";
 import {
-  QUIZ_1966_PIVOTS,
-  QUIZ_1966_SETBACKS,
-  QUIZ_1966_WINS,
-} from "@/constants/quiz1966Bonuses";
+  BONUS_PACK_COPY,
+  getBonusPackIds,
+  getBonusQuestions,
+  isBonusPackId,
+} from "@/constants/bonusPacks";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
 import { buildYearQuiz } from "@/utils/quizBuilder";
@@ -41,31 +42,11 @@ export const AUTHORED_QUIZ_YEARS = new Set([
   2002, 2006, 2010, 2014, 2018, 2022, 2026,
 ]);
 
-const PACK_META_1966: Record<QuizPackId, QuizPackMeta> = {
-  main: {
-    id: "main",
-    title: "Main quiz",
-    subtitle: "10 questions · full 1966 campaign",
-    emoji: "🏆",
-  },
-  setbacks: {
-    id: "setbacks",
-    title: "Bonus Quiz – Setbacks",
-    subtitle: "8 questions · setbacks & controversies",
-    emoji: "⚡",
-  },
-  pivots: {
-    id: "pivots",
-    title: "Bonus Quiz – Pivots & Tactics",
-    subtitle: "8 questions · tactical pivots",
-    emoji: "🧭",
-  },
-  wins: {
-    id: "wins",
-    title: "Bonus Quiz – Wins & Celebrations",
-    subtitle: "8 questions · wins & successes",
-    emoji: "🏅",
-  },
+const PACK_META_1966_MAIN: QuizPackMeta = {
+  id: "main",
+  title: "Main quiz",
+  subtitle: "10 questions · full 1966 campaign",
+  emoji: "🏆",
 };
 
 const PACK_META_1950_MAIN: QuizPackMeta = {
@@ -233,19 +214,7 @@ function getYearQuiz(year: number): QuizQuestion[] {
 }
 
 export function getQuizQuestions(year: number, pack: QuizPackId = "main"): QuizQuestion[] {
-  if (year === 1966) {
-    switch (pack) {
-      case "setbacks":
-        return QUIZ_1966_SETBACKS;
-      case "pivots":
-        return QUIZ_1966_PIVOTS;
-      case "wins":
-        return QUIZ_1966_WINS;
-      default:
-        return QUIZ_1966_QUESTIONS;
-    }
-  }
-  if (pack !== "main") return [];
+  if (isBonusPackId(pack)) return getBonusQuestions(year, pack);
   return getYearQuiz(year);
 }
 
@@ -254,13 +223,28 @@ export function hasQuizForYear(year: number): boolean {
   return Boolean(WC_DATA[year]) && getYearQuiz(year).length >= 10;
 }
 
-export function get1966BonusPacks(): QuizPackMeta[] {
-  return [PACK_META_1966.setbacks, PACK_META_1966.pivots, PACK_META_1966.wins];
+function bonusPackMeta(year: number, pack: Exclude<QuizPackId, "main">): QuizPackMeta {
+  const copy = BONUS_PACK_COPY[pack];
+  const count = getBonusQuestions(year, pack).length;
+  return {
+    id: pack,
+    title: copy.title,
+    subtitle: `${count} questions · ${copy.cardTitle.toLowerCase()}`,
+    emoji: copy.emoji,
+  };
+}
+
+/** Bonus packs authored for a level (empty when it has none yet). */
+export function getBonusPacks(year: number): QuizPackMeta[] {
+  return getBonusPackIds(year).map((pack) => bonusPackMeta(year, pack));
 }
 
 export function getQuizPackMeta(year: number, pack: QuizPackId): QuizPackMeta {
-  if (year === 1966 && pack in PACK_META_1966) {
-    return PACK_META_1966[pack];
+  if (isBonusPackId(pack)) {
+    return bonusPackMeta(year, pack);
+  }
+  if (year === 1966) {
+    return PACK_META_1966_MAIN;
   }
   if (year === 1950 && pack === "main") {
     return PACK_META_1950_MAIN;

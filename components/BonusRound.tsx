@@ -1,62 +1,35 @@
-import { get1966BonusPacks } from "@/constants/quizzes";
-import { QuizPackId } from "@/constants/types";
-import { Level1PackScores } from "@/utils/quizProgress";
+import { BONUS_PACK_COPY, getBonusPackIds } from "@/constants/bonusPacks";
+import { BonusPackScores, getBonusPackScores } from "@/utils/quizProgress";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { getLevel1PackScores } from "@/utils/quizProgress";
+import { getQuizQuestions } from "@/constants/quizzes";
 
-const PACK_ROUTES: Record<Exclude<QuizPackId, "main">, string> = {
-  setbacks: "setbacks",
-  pivots: "pivots",
-  wins: "wins",
-};
-
-const CARD_COPY: Record<
-  Exclude<QuizPackId, "main">,
-  { title: string; questionCount: string }
-> = {
-  setbacks: {
-    title: "Setbacks & Controversies",
-    questionCount: "8 questions",
-  },
-  pivots: {
-    title: "Pivots & Tactics",
-    questionCount: "8 questions",
-  },
-  wins: {
-    title: "Wins & Celebrations",
-    questionCount: "8 questions",
-  },
-};
-
-type Quiz1966BonusRoundProps = {
-  totalScore: number;
-  hasRemovedAds?: boolean;
+type BonusRoundProps = {
+  /** Level (World Cup year) whose bonus quizzes to list. */
+  year: number;
   onRetryMain: () => void;
   onBackHome: () => void;
 };
 
-export default function Quiz1966BonusRound({
-  onRetryMain,
-  onBackHome,
-}: Quiz1966BonusRoundProps) {
+/** Bonus hub shown after a level's main quiz: its three bonus quizzes. */
+export default function BonusRound({ year, onRetryMain, onBackHome }: BonusRoundProps) {
   const router = useRouter();
-  const packs = get1966BonusPacks();
-  const [packScores, setPackScores] = useState<Level1PackScores | null>(null);
+  const packs = getBonusPackIds(year);
+  const [packScores, setPackScores] = useState<BonusPackScores | null>(null);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const scores = await getLevel1PackScores();
+      const scores = await getBonusPackScores(year);
       if (!active) return;
       setPackScores(scores);
     })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [year]);
 
   return (
     <ScrollView
@@ -64,18 +37,18 @@ export default function Quiz1966BonusRound({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.headline}>1966 Bonus Quizzes</Text>
+      <Text style={styles.headline}>{year} Bonus Quizzes</Text>
       <View style={styles.cards}>
         {packs.map((pack) => {
-          const id = pack.id as Exclude<QuizPackId, "main">;
-          const copy = CARD_COPY[id];
-          const completed = packScores?.[id];
+          const copy = BONUS_PACK_COPY[pack];
+          const questionCount = getQuizQuestions(year, pack).length;
+          const completed = packScores?.[pack];
           return (
-            <View key={pack.id} style={styles.card}>
+            <View key={pack} style={styles.card}>
               <View style={styles.cardHeader}>
-                <Text style={styles.cardEmoji}>{pack.emoji}</Text>
+                <Text style={styles.cardEmoji}>{copy.emoji}</Text>
                 <View style={styles.cardTitleBlock}>
-                  <Text style={styles.cardTitle}>{copy.title}</Text>
+                  <Text style={styles.cardTitle}>{copy.cardTitle}</Text>
                   {completed ? (
                     <Text style={styles.completedBadge}>
                       ✓ {completed.score.toLocaleString()} pts
@@ -84,12 +57,12 @@ export default function Quiz1966BonusRound({
                 </View>
               </View>
               <View style={styles.cardFooter}>
-                <Text style={styles.cardMeta}>{copy.questionCount}</Text>
+                <Text style={styles.cardMeta}>{questionCount} questions</Text>
                 <Pressable
                   style={styles.playIconButton}
                   accessibilityLabel={completed ? "Play again" : "Play bonus"}
                   onPress={() =>
-                    router.push(`/quiz/1966?pack=${PACK_ROUTES[id]}` as never)
+                    router.push(`/quiz/${year}?pack=${pack}` as never)
                   }
                 >
                   <Ionicons name="play" size={20} color="#0F172A" style={styles.playIcon} />
@@ -100,9 +73,11 @@ export default function Quiz1966BonusRound({
         })}
       </View>
 
-      <Text style={styles.totalHint}>
-        Complete all four Level 1 quizzes to unlock your combined score.
-      </Text>
+      {year === 1966 ? (
+        <Text style={styles.totalHint}>
+          Complete all four Level 1 quizzes to unlock your combined score.
+        </Text>
+      ) : null}
 
       <View style={styles.secondaryActions}>
         <Pressable style={styles.secondaryButton} onPress={onRetryMain}>

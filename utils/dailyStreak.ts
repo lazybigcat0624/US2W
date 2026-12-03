@@ -1,33 +1,40 @@
+import {
+  BonusPackId,
+  bonusPackLabel,
+  getBonusPackIds,
+  getBonusYears,
+} from "@/constants/bonusPacks";
 import { QuizPackId } from "@/constants/types";
 import { recordQuizCompletedStat } from "@/utils/activityStats";
-import { hasCompletedLevel1MainQuiz } from "@/utils/quizProgress";
+import { hasCompletedMainQuiz } from "@/utils/quizProgress";
 
 /**
- * Daily habit layer: a play streak plus a Daily Challenge that rotates through
- * the Level 1 (1966) packs. Everything is stored on-device; there is no server.
+ * Daily habit layer: a play streak plus a Daily Challenge. Everything is stored
+ * on-device; there is no server.
  *
  * - Streak: +1 on the first completed quiz (any level/pack) of a new day,
  *   reset to 1 when a full calendar day is skipped.
- * - Daily Challenge: one 1966 pack per day. Players who haven't finished the
- *   main quiz yet always get the main quiz (bonuses are locked until then).
+ * - Daily Challenge: one bonus quiz per day, drawn at random from every bonus
+ *   quiz the player has unlocked (a level's bonuses unlock when its main quiz
+ *   is complete). Draws don't repeat until the whole pool has been used, then
+ *   the pool resets. Newly unlocked bonuses join the pool straight away.
+ *   Before any bonus is unlocked, the challenge is the Level 1 main quiz.
  *   The pick is stored for the day so it doesn't change mid-day.
  */
 
 const STREAK_KEY = "3l2w_daily_streak";
 const CHALLENGE_KEY = "3l2w_daily_challenge";
+/** Pool entries already drawn in the current no-repeat cycle. */
+const CHALLENGE_BAG_KEY = "3l2w_daily_challenge_bag";
 
-/** Rotation once the main quiz is done — bonuses first, then a main replay. */
-const CHALLENGE_ROTATION: QuizPackId[] = ["setbacks", "pivots", "wins", "main"];
-
-export const DAILY_CHALLENGE_LABELS: Record<QuizPackId, string> = {
-  main: "1966 Main Quiz",
-  setbacks: "1966 Setbacks",
-  pivots: "1966 Pivots",
-  wins: "1966 Wins",
-};
+/** Level whose main quiz is the challenge before any bonus is unlocked. */
+const FIRST_LEVEL_YEAR = 1966;
 
 type StoredStreak = { count: number; lastDay: number };
-type StoredChallenge = { day: number; pack: QuizPackId; done: boolean };
+/** `year` is missing in picks saved before multi-level bonuses (= 1966). */
+type StoredChallenge = { day: number; year?: number; pack: QuizPackId; done: boolean };
+type StoredBag = { used: string[] };
+type PoolEntry = { year: number; pack: BonusPackId };
 
 export type StreakStatus = {
   /** Active streak length; 0 when there is none (or it lapsed). */
@@ -36,7 +43,9 @@ export type StreakStatus = {
 };
 
 export type DailyChallenge = {
+  year: number;
   pack: QuizPackId;
+  /** e.g. "1966 Setbacks", "1950 Pivots" */
   label: string;
   done: boolean;
   /** Route that starts this challenge. */
@@ -83,33 +92,98 @@ export async function getStreakStatus(): Promise<StreakStatus> {
   return { count: 0, playedToday: false };
 }
 
-function hrefFor(pack: QuizPackId, mainComplete: boolean): string {
-  if (pack === "main") return mainComplete ? "/quiz/1966?retry=1" : "/quiz/1966";
-  return `/quiz/1966?pack=${pack}`;
+const poolId = (entry: { year: number; pack: QuizPackId }) => `${entry.year}:${entry.pack}`;
+
+async function readChallenge(): Promise<Required<StoredChallenge> | null> {
+  const stored = await readJson<StoredChallenge>(CHALLENGE_KEY);
+  return stored ? { ...stored, year: stored.year ?? FIRST_LEVEL_YEAR } : null;
 }
 
-export async function getDailyChallenge(): Promise<DailyChallenge> {
-  const today = localDayNumber();
-  const mainComplete = await hasCompletedLevel1MainQuiz();
-  let stored = await readJson<StoredChallenge>(CHALLENGE_KEY);
+/** Every bonus quiz the player has unlocked, in level order. */
+async function getUnlockedBonusPool(): Promise<PoolEntry[]> {
+  const pool: PoolEntry[] = [];
+  for (const year of getBonusYears()) {
+    if (!(await hasCompletedMainQuiz(year))) continue;
+    for (const pack of getBonusPackIds(year)) pool.push({ year, pack });
+  }
+  return pool;
+}
 
-  // A bonus pick is only valid once the main quiz is done (e.g. after reinstall).
+/** Random draw without repeats until the pool is used up, then a fresh cycle. */
+async function drawFromPool(pool: PoolEntry[], previousId: string | null): Promise<PoolEntry> {
+  const ids = new Set(pool.map(poolId));
+  // Drop entries that are no longer in the pool (e.g. progress reset).
+  let used = ((await readJson<StoredBag>(CHALLENGE_BAG_KEY))?.used ?? []).filter((id) =>
+    ids.has(id),
+  );
+  let remaining = pool.filter((entry) => !used.includes(poolId(entry)));
+  if (remaining.length === 0) {
+    used = [];
+    // New cycle: don't repeat the last pick on consecutive days.
+    remaining =
+      pool.length > 1 ? pool.filter((entry) => poolId(entry) !== previousId) : pool;
+  }
+  const choice = remaining[Math.floor(Math.random() * remaining.length)];
+  await writeJson(CHALLENGE_BAG_KEY, { used: [...used, poolId(choice)] } satisfies StoredBag);
+  return choice;
+}
+
+function challengeLabel(year: number, pack: QuizPackId): string {
+  return pack === "main" ? `${year} Main Quiz` : bonusPackLabel(year, pack);
+}
+
+async function challengeHref(year: number, pack: QuizPackId): Promise<string> {
+  if (pack !== "main") return `/quiz/${year}?pack=${pack}`;
+  return (await hasCompletedMainQuiz(year)) ? `/quiz/${year}?retry=1` : `/quiz/${year}`;
+}
+
+async function resolveDailyChallenge(): Promise<DailyChallenge> {
+  const today = localDayNumber();
+  const pool = await getUnlockedBonusPool();
+  let stored = await readChallenge();
+
+  const isTodays = stored !== null && stored.day === today;
   const storedValid =
-    stored && stored.day === today && (stored.pack === "main" || mainComplete);
+    isTodays &&
+    (stored!.pack === "main"
+      ? // Main quiz only stands in while no bonus is unlocked; keep it if it was
+        // already completed today so the "done" state sticks.
+        pool.length === 0 || stored!.done
+      : pool.some((entry) => poolId(entry) === poolId(stored!)));
 
   if (!storedValid) {
-    const pack = mainComplete ? CHALLENGE_ROTATION[today % CHALLENGE_ROTATION.length] : "main";
-    stored = { day: today, pack, done: false };
-    await writeJson(CHALLENGE_KEY, stored);
+    const previousId = stored ? poolId(stored) : null;
+    const pick: { year: number; pack: QuizPackId } =
+      pool.length > 0
+        ? await drawFromPool(pool, previousId)
+        : { year: FIRST_LEVEL_YEAR, pack: "main" };
+    stored = { day: today, year: pick.year, pack: pick.pack, done: false };
+    await writeJson(CHALLENGE_KEY, stored satisfies StoredChallenge);
   }
 
-  const { pack, done } = stored as StoredChallenge;
-  return { pack, label: DAILY_CHALLENGE_LABELS[pack], done, href: hrefFor(pack, mainComplete) };
+  const { year, pack, done } = stored!;
+  return {
+    year,
+    pack,
+    label: challengeLabel(year, pack),
+    done,
+    href: await challengeHref(year, pack),
+  };
+}
+
+// Calls are serialized: Home and the Daily Status screen ask at the same time
+// on launch, and a random draw must only happen once per day.
+let challengeQueue: Promise<unknown> = Promise.resolve();
+
+export function getDailyChallenge(): Promise<DailyChallenge> {
+  const next = challengeQueue.then(resolveDailyChallenge, resolveDailyChallenge);
+  challengeQueue = next.catch(() => undefined);
+  return next;
 }
 
 /**
  * Call once when a quiz is fully completed. Extends the streak and marks the
- * Daily Challenge done when the completed pack is today's pick.
+ * Daily Challenge done when the completed quiz is today's pick.
  */
 export async function recordQuizCompletion(year: number, pack: QuizPackId): Promise<void> {
   const today = localDayNumber();
@@ -123,16 +197,20 @@ export async function recordQuizCompletion(year: number, pack: QuizPackId): Prom
     } satisfies StoredStreak);
   }
 
+  // Settle today's pick first (e.g. the app stayed open past midnight). Callers
+  // record before saving the score, so unlock status is pre-completion.
+  await getDailyChallenge();
   let completedChallenge = false;
-  if (year === 1966) {
-    // Settle today's pick first (e.g. the app stayed open past midnight). Callers
-    // record before saving the pack score, so main-quiz status is pre-completion.
-    await getDailyChallenge();
-    const challenge = await readJson<StoredChallenge>(CHALLENGE_KEY);
-    if (challenge && challenge.day === today && challenge.pack === pack && !challenge.done) {
-      await writeJson(CHALLENGE_KEY, { ...challenge, done: true } satisfies StoredChallenge);
-      completedChallenge = true;
-    }
+  const challenge = await readChallenge();
+  if (
+    challenge &&
+    challenge.day === today &&
+    challenge.year === year &&
+    challenge.pack === pack &&
+    !challenge.done
+  ) {
+    await writeJson(CHALLENGE_KEY, { ...challenge, done: true } satisfies StoredChallenge);
+    completedChallenge = true;
   }
 
   await recordQuizCompletedStat(completedChallenge);

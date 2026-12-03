@@ -1,3 +1,4 @@
+import type { BonusPackId } from "@/constants/bonusPacks";
 import { QuizPackId, LetterSlot } from "@/constants/types";
 
 const LEVEL1_MAIN_KEY = "3l2w_level1_main_complete";
@@ -6,6 +7,8 @@ const LEVEL1_INTERSTITIAL_SHOWN_KEY = "3l2w_level1_interstitial_shown";
 const LEVEL1_TOTAL_SCORE_UNLOCKED_KEY = "3l2w_level1_total_score_unlocked";
 /** Best main-pack score per World Cup year — shown on the home level map. */
 const MAIN_LEVEL_SCORES_KEY = "3l2w_main_level_scores";
+/** Bonus pack scores for levels other than 1966: { [year]: { [pack]: score } }. */
+const BONUS_PACK_SCORES_KEY = "3l2w_bonus_pack_scores";
 
 export type Level1PackScore = {
   score: number;
@@ -162,6 +165,82 @@ export async function unlockTotalScore(): Promise<void> {
     await AsyncStorage.setItem(LEVEL1_TOTAL_SCORE_UNLOCKED_KEY, "1");
   } catch (error) {
     console.warn("Could not unlock total score:", error);
+  }
+}
+
+/** True once the level's main quiz has been completed (unlocks its bonus quizzes). */
+export async function hasCompletedMainQuiz(year: number): Promise<boolean> {
+  if (year === 1966 && (await hasCompletedLevel1MainQuiz())) return true;
+  return (await getMainLevelScore(year)) !== null;
+}
+
+export type BonusPackScores = Partial<Record<BonusPackId, Level1PackScore>>;
+
+type StoredBonusPackScores = Record<string, BonusPackScores>;
+
+async function readBonusPackScoreStore(): Promise<StoredBonusPackScores> {
+  try {
+    const AsyncStorage = await getStorage();
+    const raw = await AsyncStorage.getItem(BONUS_PACK_SCORES_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? (parsed as StoredBonusPackScores) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Completed bonus pack scores for a level. 1966 reads the Level 1 store. */
+export async function getBonusPackScores(year: number): Promise<BonusPackScores> {
+  if (year === 1966) {
+    const { setbacks, pivots, wins } = await getLevel1PackScores();
+    const scores: BonusPackScores = {};
+    if (setbacks) scores.setbacks = setbacks;
+    if (pivots) scores.pivots = pivots;
+    if (wins) scores.wins = wins;
+    return scores;
+  }
+  return (await readBonusPackScoreStore())[String(year)] ?? {};
+}
+
+/**
+ * Saves a completed bonus pack run. 1966 goes through the Level 1 store (it
+ * feeds the Level 1 total score); other levels keep their best score.
+ */
+export async function saveBonusPackScore(
+  year: number,
+  pack: BonusPackId,
+  score: number,
+  correctCount: number,
+  totalQuestions: number,
+): Promise<void> {
+  if (year === 1966) {
+    await saveLevel1PackScore(pack, score, correctCount, totalQuestions);
+    return;
+  }
+  try {
+    const store = await readBonusPackScoreStore();
+    const key = String(year);
+    const levelScores = store[key] ?? {};
+    const previous = levelScores[pack];
+    const next: Level1PackScore = {
+      score: Math.max(0, Math.floor(score)),
+      correctCount,
+      totalQuestions,
+      completedAt: Date.now(),
+    };
+    levelScores[pack] =
+      previous && previous.score > next.score
+        ? {
+            ...previous,
+            correctCount: Math.max(previous.correctCount, correctCount),
+            completedAt: next.completedAt,
+          }
+        : next;
+    store[key] = levelScores;
+    const AsyncStorage = await getStorage();
+    await AsyncStorage.setItem(BONUS_PACK_SCORES_KEY, JSON.stringify(store));
+  } catch (error) {
+    console.warn("Could not save bonus pack score:", error);
   }
 }
 

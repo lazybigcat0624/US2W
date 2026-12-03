@@ -6,9 +6,10 @@ import Level1SurveyModal from "@/components/Level1SurveyModal";
 import LevelEconomySummary from "@/components/LevelEconomySummary";
 import LevelIntro from "@/components/LevelIntro";
 import PowerUpsModal from "@/components/PowerUpsModal";
-import Quiz1966BonusRound from "@/components/Quiz1966BonusRound";
+import BonusRound from "@/components/BonusRound";
 import QuizScreenHeader from "@/components/QuizScreenHeader";
 import { BONUS_HUB_THEME, get1966QuizTheme, QUIZ_FOOTER_BUTTON, resolveActionButton, resolveFooterButton } from "@/constants/quizThemes";
+import { hasBonusPacks, isBonusPackId } from "@/constants/bonusPacks";
 import {
     getQuizPackMeta,
     getQuizQuestions,
@@ -18,7 +19,7 @@ import {
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
-import { useLevel1Progress } from "@/hooks/useLevel1Progress";
+import { useMainQuizProgress } from "@/hooks/useMainQuizProgress";
 import { useMonetization } from "@/hooks/useMonetization";
 import { usePaybackAd } from "@/hooks/usePaybackAd";
 import { usePlayerEconomy } from "@/hooks/usePlayerEconomy";
@@ -31,6 +32,7 @@ import {
   clearQuizSessionProgress,
   getLevel1PackScores,
   getLevel1TotalScore,
+  getMainLevelScore,
   hasSeenExtraClueAdIntro,
   hasShownLevel1Interstitial,
   isLevel1FullyComplete,
@@ -38,6 +40,7 @@ import {
   Level1PackScores,
   markExtraClueAdIntroSeen,
   markLevel1InterstitialShown,
+  saveBonusPackScore,
   saveLevel1PackScore,
   saveMainLevelScore,
   unlockTotalScore,
@@ -95,12 +98,13 @@ type QuizPlayProps = {
   questions: QuizQuestion[];
   packTitle: string;
   onBack: () => void;
-  onLevel1Complete?: () => void;
+  /** Called after a completed run is saved (refreshes the level's unlock state). */
+  onProgressSaved?: () => void;
   /** False during level intro / overlays — no payback monitoring. */
   allowPayback?: boolean;
 };
 
-function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, allowPayback = true }: QuizPlayProps) {
+function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, allowPayback = true }: QuizPlayProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { hasRemovedAds } = useMonetization();
@@ -143,9 +147,10 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   });
   const is1966 = year === 1966;
   const isMainPack = pack === "main";
-  const is1966Main = is1966 && isMainPack;
-  const isBonusPack = is1966 && !isMainPack;
-  const theme = year === 1966 ? get1966QuizTheme(pack) : get1966QuizTheme("main");
+  // Main quiz of a level that has bonus quizzes: its end screen is the bonus hub.
+  const isMainWithBonus = isMainPack && hasBonusPacks(year);
+  const isBonusPack = !isMainPack;
+  const theme = get1966QuizTheme(pack);
   const actionButtonTheme = resolveActionButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
   const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
@@ -345,6 +350,15 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           quiz.totalQuestions,
         );
       }
+      if (!is1966 && isBonusPackId(pack)) {
+        await saveBonusPackScore(
+          year,
+          pack,
+          quiz.totalScore,
+          quiz.correctCount,
+          quiz.totalQuestions,
+        );
+      }
       if (is1966) {
         await saveLevel1PackScore(
           pack,
@@ -352,7 +366,6 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           quiz.correctCount,
           quiz.totalQuestions,
         );
-        onLevel1Complete?.();
         await refreshLevel1Summary();
 
         const complete = await isLevel1FullyComplete();
@@ -364,6 +377,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           }
         }
       }
+      onProgressSaved?.();
     }
     quiz.nextQuestion();
   };
@@ -509,7 +523,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
 
   if (quiz.completed) {
     const showCongratulations = quiz.correctCount === quiz.totalQuestions;
-    const completionTheme = is1966Main ? BONUS_HUB_THEME : theme;
+    const completionTheme = isMainWithBonus ? BONUS_HUB_THEME : theme;
     const isLightSummary = (completionTheme.summaryTone ?? "dark") === "light";
     const summaryAccent = isLightSummary ? "#1E3A8A" : "#FFD700";
     const summaryMuted = isLightSummary ? "#334155" : (theme.bodyTextColor ?? "#E2E8F0");
@@ -550,7 +564,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
           points={quiz.totalScore}
           onBack={
             isBonusPack
-              ? () => router.replace("/quiz/1966" as never)
+              ? () => router.replace(`/quiz/${year}` as never)
               : onBack
           }
         />
@@ -575,10 +589,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                 },
               ]}
             >
-              {is1966Main ? (
-                <Quiz1966BonusRound
-                  totalScore={quiz.totalScore}
-                  hasRemovedAds={hasRemovedAds}
+              {isMainWithBonus ? (
+                <BonusRound
+                  year={year}
                   onRetryMain={handleRetry}
                   onBackHome={() => router.push("/" as never)}
                 />
@@ -616,7 +629,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                   />
                 </>
               )}
-              {is1966Main ? (
+              {isMainWithBonus ? (
                 <LevelEconomySummary
                   sessionPoints={quiz.totalScore}
                   lifetimePoints={lifetimePoints}
@@ -626,7 +639,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                   mutedColor={summaryMuted}
                 />
               ) : null}
-              {!is1966Main ? (
+              {!isMainWithBonus ? (
                 <View style={styles.summaryActions}>
                   {isBonusPack ? (
                     <Pressable
@@ -635,7 +648,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
                         styles.summarySecondaryButton,
                         { borderColor: summaryActionBorder },
                       ]}
-                      onPress={() => router.replace("/quiz/1966" as never)}
+                      onPress={() => router.replace(`/quiz/${year}` as never)}
                     >
                       <Text style={[styles.secondaryButtonText, { color: summaryActionText }]}>
                         Back to bonus quizzes
@@ -1216,11 +1229,13 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onLevel1Complete, 
   );
 }
 
-function Level1MainHub({
+function BonusHubScreen({
+  year,
   onBack,
   onRetryMain,
   onBackHome,
 }: {
+  year: number;
   onBack: () => void;
   onRetryMain: () => void;
   onBackHome: () => void;
@@ -1230,10 +1245,10 @@ function Level1MainHub({
   const completionTheme = BONUS_HUB_THEME;
 
   useEffect(() => {
-    void getLevel1PackScores().then((scores) => {
-      setMainScore(scores.main?.score ?? 0);
+    void getMainLevelScore(year).then((score) => {
+      setMainScore(score?.score ?? 0);
     });
-  }, []);
+  }, [year]);
 
   return (
     <SafeAreaView
@@ -1260,8 +1275,8 @@ function Level1MainHub({
               },
             ]}
           >
-            <Quiz1966BonusRound
-              totalScore={mainScore}
+            <BonusRound
+              year={year}
               onRetryMain={onRetryMain}
               onBackHome={onBackHome}
             />
@@ -1274,16 +1289,19 @@ function Level1MainHub({
 
 export default function QuizLevelScreen() {
   const router = useRouter();
-  const { level1MainComplete, level1Ready, refreshLevel1Progress } = useLevel1Progress();
   const params = useLocalSearchParams<{ year?: string; pack?: string; retry?: string }>();
   const year = params.year ? Number(params.year) : 1966;
   const pack = parseQuizPack(params.pack);
   const forceMainRetry = params.retry === "1";
   const packMeta = getQuizPackMeta(year, pack);
   const questions = useMemo(() => getQuizQuestions(year, pack), [year, pack]);
-  const is1966BonusPack = year === 1966 && pack !== "main";
-  const is1966MainHub =
-    year === 1966 && pack === "main" && level1Ready && level1MainComplete && !forceMainRetry;
+  // Levels with bonus quizzes: finishing the main quiz unlocks them, and the
+  // main quiz route then opens the bonus hub instead of replaying the quiz.
+  const levelHasBonus = hasBonusPacks(year);
+  const { mainComplete, mainProgressReady, refreshMainProgress } = useMainQuizProgress(year);
+  const isBonusRoute = pack !== "main";
+  const showBonusHub =
+    levelHasBonus && pack === "main" && mainProgressReady && mainComplete && !forceMainRetry;
   // Cinematic level intro plays on the first main-quiz run only — not when
   // returning to the bonus hub or explicitly retrying the main quiz.
   const introImage = getLevelIntroImage(year);
@@ -1297,22 +1315,22 @@ export default function QuizLevelScreen() {
   }, [router]);
 
   useEffect(() => {
-    // 1966 intro waits on Level 1 progress; other years show intro each visit.
-    if (year === 1966 && !level1Ready) return;
+    // Levels with bonus quizzes wait on progress; others show the intro each visit.
+    if (levelHasBonus && !mainProgressReady) return;
     const shouldIntro =
       pack === "main" &&
       Boolean(introImage) &&
       !forceMainRetry &&
-      (year !== 1966 || !level1MainComplete);
+      (!levelHasBonus || !mainComplete);
     setShowIntro(shouldIntro);
-  }, [year, level1Ready, pack, introImage, level1MainComplete, forceMainRetry]);
+  }, [levelHasBonus, mainProgressReady, pack, introImage, mainComplete, forceMainRetry]);
 
   const handleRetryMainQuiz = useCallback(() => {
-    router.replace("/quiz/1966?retry=1" as never);
-  }, [router]);
+    router.replace(`/quiz/${year}?retry=1` as never);
+  }, [router, year]);
 
   const packTitle =
-    year === 1966 && pack !== "main"
+    isBonusRoute
       ? packMeta.title
       : `Level ${getDisplayLevel(year)} · ${year}`;
 
@@ -1339,7 +1357,7 @@ export default function QuizLevelScreen() {
     );
   }
 
-  if (is1966BonusPack && !level1MainComplete) {
+  if (isBonusRoute && mainProgressReady && !mainComplete) {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
         <StatusBar style="light" />
@@ -1354,9 +1372,9 @@ export default function QuizLevelScreen() {
           <Text style={styles.lockedEyebrow}>Bonus quiz locked</Text>
           <Text style={styles.lockedTitle}>{packMeta.title}</Text>
           <Text style={styles.lockedBody}>
-            Complete the main 1966 quiz first to unlock Setbacks, Pivots, and Wins.
+            Complete the main {year} quiz first to unlock Setbacks, Pivots, and Wins.
           </Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push("/quiz/1966" as never)}>
+          <Pressable style={styles.primaryButton} onPress={() => router.push(`/quiz/${year}` as never)}>
             <Text style={styles.primaryButtonText}>Play Main Quiz</Text>
           </Pressable>
         </View>
@@ -1364,9 +1382,10 @@ export default function QuizLevelScreen() {
     );
   }
 
-  if (is1966MainHub) {
+  if (showBonusHub) {
     return (
-      <Level1MainHub
+      <BonusHubScreen
+        year={year}
         onBack={handleBack}
         onRetryMain={handleRetryMainQuiz}
         onBackHome={() => router.push("/" as never)}
@@ -1374,7 +1393,8 @@ export default function QuizLevelScreen() {
     );
   }
 
-  if (!level1Ready && year === 1966 && pack === "main") {
+  // Wait for unlock state before choosing between the quiz, hub and lock screen.
+  if (!mainProgressReady && (levelHasBonus || isBonusRoute)) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: BONUS_HUB_THEME.screenBg }]} edges={["top"]}>
         <StatusBar style="light" />
@@ -1391,7 +1411,7 @@ export default function QuizLevelScreen() {
         questions={questions}
         packTitle={packTitle}
         onBack={handleBack}
-        onLevel1Complete={refreshLevel1Progress}
+        onProgressSaved={refreshMainProgress}
         allowPayback={!showIntro}
       />
       {showIntro && introImage ? (
