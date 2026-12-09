@@ -1,4 +1,9 @@
 import {
+  QUIZ_1950_PIVOTS,
+  QUIZ_1950_SETBACKS,
+  QUIZ_1950_WINS,
+} from "@/constants/quiz1950Bonuses";
+import {
   QUIZ_1966_PIVOTS,
   QUIZ_1966_SETBACKS,
   QUIZ_1966_WINS,
@@ -60,7 +65,11 @@ const BONUS_QUIZZES: Record<number, Partial<Record<BonusPackId, QuizQuestion[]>>
     pivots: QUIZ_1966_PIVOTS,
     wins: QUIZ_1966_WINS,
   },
-  // 1950: { setbacks: QUIZ_1950_SETBACKS, pivots: QUIZ_1950_PIVOTS, wins: QUIZ_1950_WINS }, // Level 2
+  1950: {
+    setbacks: QUIZ_1950_SETBACKS,
+    pivots: QUIZ_1950_PIVOTS,
+    wins: QUIZ_1950_WINS,
+  }, // Level 2
   // 1954: { setbacks: QUIZ_1954_SETBACKS, pivots: QUIZ_1954_PIVOTS, wins: QUIZ_1954_WINS }, // Level 3
 };
 
