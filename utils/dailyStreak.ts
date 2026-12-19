@@ -7,6 +7,7 @@ import {
 import { QuizPackId } from "@/constants/types";
 import { recordQuizCompletedStat } from "@/utils/activityStats";
 import { hasCompletedMainQuiz } from "@/utils/quizProgress";
+import { LEVEL1_YEAR } from "@/constants/game";
 
 /**
  * Daily habit layer: a play streak plus a Daily Challenge. Everything is stored
@@ -28,7 +29,7 @@ const CHALLENGE_KEY = "3l2w_daily_challenge";
 const CHALLENGE_BAG_KEY = "3l2w_daily_challenge_bag";
 
 /** Level whose main quiz is the challenge before any bonus is unlocked. */
-const FIRST_LEVEL_YEAR = 1966;
+const FIRST_LEVEL_YEAR = LEVEL1_YEAR;
 
 type StoredStreak = { count: number; lastDay: number };
 /** `year` is missing in picks saved before multi-level bonuses (= 1966). */

@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { DEMO_AD_FREE } from "@/constants/game";
 import {
   initializeBilling,
   purchaseRemoveAds as purchaseRemoveAdsBilling,
@@ -30,14 +31,15 @@ export function useMonetization() {
 }
 
 export function MonetizationProvider({ children }: { children: ReactNode }) {
-  const [hasRemovedAds, setHasRemovedAdsState] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [hasRemovedAds, setHasRemovedAdsState] = useState(DEMO_AD_FREE);
+  const [isLoading, setIsLoading] = useState(!DEMO_AD_FREE);
   const [isBillingProductAvailable, setIsBillingProductAvailable] = useState<boolean | null>(
     null,
   );
   const [removeAdsPrice, setRemoveAdsPrice] = useState<string | null>(null);
 
   const refreshMonetization = useCallback(async () => {
+    if (DEMO_AD_FREE) return;
     setIsLoading(true);
     try {
       await Promise.all([initializeAds(), initializeBilling()]);

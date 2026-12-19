@@ -114,7 +114,7 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
 
             <Text style={styles.title}>Nice work — Level 1 complete!</Text>
             <Text style={styles.subtitle}>
-              A few quick questions help us make 3L2W better.
+              A few quick questions help us make US2W better.
             </Text>
 
             <Text style={styles.question}>How would you rate Level 1?</Text>
@@ -137,7 +137,7 @@ export default function Level1SurveyModal({ visible, onClose }: Level1SurveyModa
             </View>
 
             <Text style={styles.question}>
-              Would you recommend 3L2W to other England fans?
+              Would you recommend US2W to other sports fans?
             </Text>
             <View style={styles.recommendRow}>
               {RECOMMEND_OPTIONS.map((option) => {

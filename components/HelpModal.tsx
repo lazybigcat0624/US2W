@@ -1,4 +1,5 @@
 import HelpContent from "@/components/HelpContent";
+import { APP_NAME } from "@/constants/game";
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +32,7 @@ export default function HelpModal({ visible, onClose }: HelpModalProps) {
         >
           <View style={styles.header}>
             <View style={styles.headerTitles}>
-              <Text style={styles.eyebrow}>3L2W</Text>
+              <Text style={styles.eyebrow}>{APP_NAME}</Text>
               <Text style={styles.title}>Help</Text>
             </View>
             <Pressable

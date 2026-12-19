@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getQuizQuestions } from "@/constants/quizzes";
 
 type BonusRoundProps = {
-  /** Level (World Cup year) whose bonus quizzes to list. */
+  /** Level (Games year) whose bonus quizzes to list. */
   year: number;
   onRetryMain: () => void;
   onBackHome: () => void;

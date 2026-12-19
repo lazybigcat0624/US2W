@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MICRO_SURVEY_PREVIEW = [
   "Rate Level 1 (1–5 stars)",
-  "Would you recommend 3L2W to other England fans?",
+  "Would you recommend US2W to other sports fans?",
   "Anything else? (optional comment)",
   "Email (optional)",
 ];
@@ -64,7 +64,7 @@ export default function FeedbackPage() {
             <Ionicons name="chatbubble-ellipses" size={isSmallPhone ? 52 : 64} color="#FFD700" />
             <Text style={[styles.title, isSmallPhone && styles.titleSmall]}>Give Feedback</Text>
             <Text style={[styles.subtitle, isSmallPhone && styles.subtitleSmall]}>
-              Help us improve 3L2W during internal testing. It takes under a minute and stays private.
+              Help us improve US2W. It takes under a minute and stays private.
             </Text>
           </View>
 

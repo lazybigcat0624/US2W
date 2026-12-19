@@ -1,4 +1,4 @@
-import EnglandFlag from '@/components/EnglandFlag';
+import UsFlag from '@/components/UsFlag';
 import QuizPointsBar from '@/components/QuizPointsBar';
 import { BRAND_FLAG_WIDTH } from '@/constants/branding';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,7 +21,7 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
     <View style={[styles.header, { paddingTop: insets.top + 2 }]}>
       <View style={styles.row}>
         <View style={styles.sideSlot}>
-          <EnglandFlag width={BRAND_FLAG_WIDTH} />
+          <UsFlag width={BRAND_FLAG_WIDTH} />
         </View>
 
         <View style={styles.centerSlot}>

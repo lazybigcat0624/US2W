@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const REMOVE_ADS_HERO = require("@/assets/images/remove-ads/1966-england.png");
+const REMOVE_ADS_HERO = require("@/assets/images/logo.png");
 
 export default function PlansPage() {
   const insets = useSafeAreaInsets();
@@ -118,7 +118,7 @@ export default function PlansPage() {
                 source={REMOVE_ADS_HERO}
                 style={styles.heroImage}
                 contentFit="contain"
-                accessibilityLabel="1966 England World Cup victory illustration"
+                accessibilityLabel="US2W Olympic Quiz logo"
               />
             </View>
           </View>

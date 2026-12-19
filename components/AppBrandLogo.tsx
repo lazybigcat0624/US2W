@@ -1,4 +1,5 @@
 import { BRAND_LOGO_ASPECT, BRAND_LOGO_SIZE } from '@/constants/branding';
+import { APP_TITLE } from '@/constants/game';
 import { Image } from 'expo-image';
 import { PixelRatio } from 'react-native';
 
@@ -19,7 +20,7 @@ export default function AppBrandLogo({ size }: AppBrandLogoProps) {
       contentFit="contain"
       transition={0}
       cachePolicy="memory-disk"
-      accessibilityLabel="3L2W England Football Quiz"
+      accessibilityLabel={APP_TITLE}
     />
   );
 }

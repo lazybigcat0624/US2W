@@ -9,8 +9,8 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const END_OF_LEVEL_HERO = require("@/assets/images/level1/end-of-level-2022-rice.png");
-const COMBINED_SCORE_HERO = require("@/assets/images/level1/combined-score-2026-england.png");
+const END_OF_LEVEL_HERO = require("@/assets/images/logo.png");
+const COMBINED_SCORE_HERO = require("@/assets/images/logo.png");
 
 type Level1CompleteScreenProps = {
   totalScore: number;
@@ -65,8 +65,8 @@ export default function Level1CompleteScreen({
 
   const heroSource = unlocked ? COMBINED_SCORE_HERO : END_OF_LEVEL_HERO;
   const heroLabel = unlocked
-    ? "2026 England combined score illustration"
-    : "2022 Rice end of level illustration";
+    ? "US2W Olympic Quiz logo"
+    : "US2W Olympic Quiz logo";
 
   return (
     <View

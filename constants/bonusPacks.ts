@@ -1,18 +1,3 @@
-import {
-  QUIZ_1950_PIVOTS,
-  QUIZ_1950_SETBACKS,
-  QUIZ_1950_WINS,
-} from "@/constants/quiz1950Bonuses";
-import {
-  QUIZ_1954_PIVOTS,
-  QUIZ_1954_SETBACKS,
-  QUIZ_1954_WINS,
-} from "@/constants/quiz1954Bonuses";
-import {
-  QUIZ_1966_PIVOTS,
-  QUIZ_1966_SETBACKS,
-  QUIZ_1966_WINS,
-} from "@/constants/quiz1966Bonuses";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
 import { getDisplayLevel } from "@/utils/wcLevels";
 
@@ -22,7 +7,7 @@ import { getDisplayLevel } from "@/utils/wcLevels";
  *
  * ADDING A LEVEL'S BONUS QUIZZES
  * 1. Create `constants/quiz<YEAR>Bonuses.ts` exporting the three question
- *    arrays (copy `quiz1966Bonuses.ts`; put images under
+ *    arrays (see the 3L2W repo for an example; put images under
  *    `assets/images/quiz/<YEAR>/{setbacks,pivots,wins}/`).
  * 2. Add the year to `BONUS_QUIZZES` below.
  * That's all — the bonus hub, unlock rule, scores and Daily Challenge pool
@@ -65,21 +50,7 @@ export const BONUS_PACK_COPY: Record<BonusPackId, BonusPackCopy> = {
 };
 
 const BONUS_QUIZZES: Record<number, Partial<Record<BonusPackId, QuizQuestion[]>>> = {
-  1966: {
-    setbacks: QUIZ_1966_SETBACKS,
-    pivots: QUIZ_1966_PIVOTS,
-    wins: QUIZ_1966_WINS,
-  },
-  1950: {
-    setbacks: QUIZ_1950_SETBACKS,
-    pivots: QUIZ_1950_PIVOTS,
-    wins: QUIZ_1950_WINS,
-  }, // Level 2
-  1954: {
-    setbacks: QUIZ_1954_SETBACKS,
-    pivots: QUIZ_1954_PIVOTS,
-    wins: QUIZ_1954_WINS,
-  }, // Level 3
+  // e.g. 2012: { setbacks: QUIZ_2012_SETBACKS, pivots: …, wins: … },
 };
 
 export function isBonusPackId(pack: QuizPackId): pack is BonusPackId {
@@ -99,7 +70,7 @@ export function hasBonusPacks(year: number): boolean {
   return getBonusPackIds(year).length > 0;
 }
 
-/** Years with at least one bonus pack, in level order (1966 = Level 1). */
+/** Years with at least one bonus pack, in level order (LEVEL1_YEAR = Level 1). */
 export function getBonusYears(): number[] {
   return Object.keys(BONUS_QUIZZES)
     .map(Number)

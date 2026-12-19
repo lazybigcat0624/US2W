@@ -1,6 +1,7 @@
 import { useDailyHabit } from "@/hooks/useDailyHabit";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { LEVEL1_YEAR } from "@/constants/game";
 
 type Props = {
   compact?: boolean;
@@ -15,7 +16,7 @@ export default function DailyChallengeCard({ compact = false }: Props) {
   const router = useRouter();
   const { streak, challenge } = useDailyHabit();
 
-  const label = challenge?.label ?? "1966";
+  const label = challenge?.label ?? String(LEVEL1_YEAR);
   const done = challenge?.done ?? false;
   const count = streak?.count ?? 0;
 

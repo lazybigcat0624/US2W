@@ -69,7 +69,7 @@ function entryIdNumber(entryKey: string): string {
 }
 
 function recommendLabel(value: SurveyRecommend | null): string {
-  if (value === "yes") return "Yes — would recommend to other England fans";
+  if (value === "yes") return "Yes — would recommend to other sports fans";
   if (value === "maybe") return "Maybe — might recommend";
   if (value === "no") return "No — would not recommend";
   return "No answer";

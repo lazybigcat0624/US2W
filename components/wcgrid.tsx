@@ -8,15 +8,23 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { LEVEL1_YEAR } from "@/constants/game";
 
 function isPlayableYear(year: number): boolean {
   return AUTHORED_QUIZ_YEARS.has(year);
 }
 
-/** Closed-test home tile subtitles (host / DNQ). */
+/** Games the USA did not take part in (1980 boycott). */
+const DID_NOT_COMPETE_YEARS = new Set([1980]);
+
+function didNotCompete(year: number): boolean {
+  return DID_NOT_COMPETE_YEARS.has(year);
+}
+
+/** Home tile subtitle: host city, or why Team USA was absent. */
 function getTileSubtitle(year: number, hostNation: string): string {
-  if (year === 1974 || year === 1978 || year === 1994) {
-    return "Did not qualify";
+  if (didNotCompete(year)) {
+    return `${hostNation} · US boycott`;
   }
   return hostNation;
 }
@@ -30,7 +38,7 @@ interface WCBoxItemProps {
 
 function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) {
   const playable = isPlayableYear(item.year);
-  const is1966 = item.year === 1966;
+  const is1966 = item.year === LEVEL1_YEAR;
   const level = getDisplayLevel(item.year);
   const completed = playable && levelScore !== null;
   const scoreLabel =
@@ -78,9 +86,8 @@ function WCBoxItem({ item, isSmallPhone, levelScore, onPress }: WCBoxItemProps) 
             playable && styles.wcVenue1966,
             playable && isSmallPhone && styles.wcVenue1966Small,
             !playable && styles.wcVenueLocked,
-            (item.year === 1974 || item.year === 1978 || item.year === 1994) &&
-              styles.wcVenueDidNotQualify,
-            (item.year === 1974 || item.year === 1978 || item.year === 1994) &&
+            didNotCompete(item.year) && styles.wcVenueDidNotQualify,
+            didNotCompete(item.year) &&
               isSmallPhone &&
               styles.wcVenueDidNotQualifySmall,
           ]}
@@ -172,7 +179,7 @@ export default function WCGrid({
     }, []),
   );
 
-  // Authored quizzes (1966, 1950, …) are playable; other years stay locked.
+  // Authored quizzes (LEVEL1_YEAR, …) are playable; other years stay locked.
   const handleWCButtonPress = useCallback(
     (year: number) => {
       if (!isPlayableYear(year)) return;
@@ -229,7 +236,7 @@ const styles = StyleSheet.create({
   list: {
     flex: 1,
   },
-  // Top padding keeps the 1966 tile's trophy badge (which sticks out above the
+  // Top padding keeps the Level 1 tile's trophy badge (which sticks out above the
   // tile) from being clipped against the Daily Challenge card.
   listContent: {
     paddingTop: 4,

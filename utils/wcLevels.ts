@@ -1,9 +1,10 @@
+import { LEVEL1_YEAR } from '@/constants/game';
 import { WC_DATA } from '@/constants/wcdata';
 
-/** 1966 is product Level 1; other years follow in chronological order. */
+/** LEVEL1_YEAR is product Level 1; other Games follow in chronological order. */
 export function getOrderedWcYears(): number[] {
   const years = Object.keys(WC_DATA).map(Number);
-  return [1966, ...years.filter((y) => y !== 1966).sort((a, b) => a - b)];
+  return [LEVEL1_YEAR, ...years.filter((y) => y !== LEVEL1_YEAR).sort((a, b) => a - b)];
 }
 
 export function getDisplayLevel(year: number): number {

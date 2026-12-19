@@ -17,7 +17,6 @@ import {
     parseQuizPack,
 } from "@/constants/quizzes";
 import { QuizPackId, QuizQuestion } from "@/constants/types";
-import { getUnlockHeroImage } from "@/constants/wcUnlockHero";
 import { useLetterQuizSession } from "@/hooks/useLetterQuizSession";
 import { useMainQuizProgress } from "@/hooks/useMainQuizProgress";
 import { useMonetization } from "@/hooks/useMonetization";
@@ -55,6 +54,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { APP_NAME, LEVEL1_YEAR } from "@/constants/game";
 import {
   Alert,
   BackHandler,
@@ -82,14 +82,9 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-// 1966 has no unlock hero (it was the playable level), so the Level 1 intro
-// reuses the iconic 1966 illustration. Other years fall back to their unlock
-// hero art, which the intro screens are repurposing.
-const INTRO_HERO_1966 = require("@/assets/images/remove-ads/1966-england.png");
-
-function getLevelIntroImage(year: number): ImageSource | number | null {
-  if (year === 1966) return INTRO_HERO_1966;
-  return getUnlockHeroImage(year);
+/** Level intro artwork. None yet for US2W, so the intro screen is skipped. */
+function getLevelIntroImage(_year: number): ImageSource | number | null {
+  return null;
 }
 
 type QuizPlayProps = {
@@ -145,7 +140,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
       void handleScoreAwarded(points);
     },
   });
-  const is1966 = year === 1966;
+  const is1966 = year === LEVEL1_YEAR;
   const isMainPack = pack === "main";
   // Main quiz of a level that has bonus quizzes: its end screen is the bonus hub.
   const isMainWithBonus = isMainPack && hasBonusPacks(year);
@@ -1299,7 +1294,7 @@ function BonusHubScreen({
 export default function QuizLevelScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ year?: string; pack?: string; retry?: string }>();
-  const year = params.year ? Number(params.year) : 1966;
+  const year = params.year ? Number(params.year) : LEVEL1_YEAR;
   const pack = parseQuizPack(params.pack);
   const forceMainRetry = params.retry === "1";
   const packMeta = getQuizPackMeta(year, pack);
@@ -1349,8 +1344,8 @@ export default function QuizLevelScreen() {
         <StatusBar style="light" />
         <AppScreenHeader
           compact
-          title="3L2W"
-          subtitle="England Football Quiz"
+          title={APP_NAME}
+          subtitle="Olympic Quiz"
           hideLogo
           onLogoPress={handleBack}
         />
@@ -1372,8 +1367,8 @@ export default function QuizLevelScreen() {
         <StatusBar style="light" />
         <AppScreenHeader
           compact
-          title="3L2W"
-          subtitle="England Football Quiz"
+          title={APP_NAME}
+          subtitle="Olympic Quiz"
           hideLogo
           onLogoPress={handleBack}
         />
@@ -1427,7 +1422,7 @@ export default function QuizLevelScreen() {
         <LevelIntro
           imageSource={introImage}
           year={year}
-          title="England's Journey"
+          title="Team USA's Journey"
           backgroundColor={get1966QuizTheme("main").screenBg}
           onDone={() => setShowIntro(false)}
         />

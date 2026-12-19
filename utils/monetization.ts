@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Platform } from "react-native";
 import { getDisplayLevel } from "@/utils/wcLevels";
+import { LEVEL1_YEAR } from "@/constants/game";
 
 export const REMOVE_ADS_PRODUCT_ID = "remove_ads";
 
@@ -16,7 +17,7 @@ const REMOVE_ADS_KEY = "3l2w_remove_ads_purchased";
 /** Level 1 (1966) is ad-free during navigation. Levels 2–21 may show ads unless purchased. */
 export function shouldShowAdsForYear(year: number, hasRemovedAds: boolean): boolean {
   if (hasRemovedAds) return false;
-  if (year === 1966) return false;
+  if (year === LEVEL1_YEAR) return false;
   const level = getDisplayLevel(year);
   return level >= 2 && level <= 21;
 }

@@ -1,7 +1,7 @@
 {
-  "name": "android",
+  "name": "us2w",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "scripts": {
     "start": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli start",
     "android": "node --max-old-space-size=8192 ./node_modules/expo/bin/cli run:android",

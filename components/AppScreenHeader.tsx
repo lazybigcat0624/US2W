@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppBrandLogo from '@/components/AppBrandLogo';
-import EnglandFlag from '@/components/EnglandFlag';
+import UsFlag from '@/components/UsFlag';
 import { useScreenLayout } from '@/utils/responsive';
 
 type AppScreenHeaderProps = {
@@ -89,7 +89,7 @@ export default function AppScreenHeader({
   const useDefaultBranding =
     !hideLogo && leftElement === undefined && rightElement === undefined;
 
-  const defaultLeft = <EnglandFlag width={flagWidth} />;
+  const defaultLeft = <UsFlag width={flagWidth} />;
   const logoNode = <AppBrandLogo size={logoHeight} />;
   const defaultRight = onLogoPress ? (
     <Pressable

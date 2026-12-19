@@ -1,4 +1,5 @@
 import AppScreenHeader from '@/components/AppScreenHeader';
+import { APP_TITLE, LEVEL1_YEAR, PROMO_BUTTON, PROMO_TITLE } from '@/constants/game';
 import DailyChallengeCard from '@/components/DailyChallengeCard';
 import WCGrid from '@/components/wcgrid';
 import { useScreenLayout } from '@/utils/responsive';
@@ -15,7 +16,7 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <StatusBar style="light" />
       <AppScreenHeader
-        title="3L2W England Football Quiz"
+        title={APP_TITLE}
         subtitle="BY WINSYM"
         subtitleVariant="studio"
         titleVariant="home"
@@ -48,14 +49,14 @@ export default function HomeScreen() {
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
               >
-                FREE- 1966 England World Cup Glory.
+                {PROMO_TITLE}
               </Text>
               <TouchableOpacity
                 style={[
                   styles.promoPlayButton,
                   isSmallPhone && styles.promoPlayButtonSmall,
                 ]}
-                onPress={() => router.push('/quiz/1966' as never)}
+                onPress={() => router.push(`/quiz/${LEVEL1_YEAR}` as never)}
                 activeOpacity={0.85}
               >
                 <Text
@@ -64,7 +65,7 @@ export default function HomeScreen() {
                     isSmallPhone && styles.promoPlayButtonTextSmall,
                   ]}
                 >
-                  PLAY 1966 QUIZ NOW
+                  {PROMO_BUTTON}
                 </Text>
               </TouchableOpacity>
             </LinearGradient>

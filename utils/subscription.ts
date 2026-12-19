@@ -1,3 +1,4 @@
+import { LEVEL1_YEAR } from "@/constants/game";
 // Using a simple in-memory storage for now
 // In production, this would use AsyncStorage or SecureStore
 let subscriptionTier: SubscriptionTier = 'free';
@@ -29,7 +30,7 @@ export const setSubscriptionTier = (tier: SubscriptionTier, expiryDate?: Date) =
 };
 
 export const getRequiredTierForYear = (year: number): SubscriptionTier => {
-  if (year === 1966) return 'free';
+  if (year === LEVEL1_YEAR) return 'free';
   if (year >= 1950 && year <= 1982) return 'basic';
   if (year >= 1986 && year <= 2002) return 'standard';
   if (year >= 2006 && year <= 2026) return 'premium';

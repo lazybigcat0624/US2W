@@ -1,11 +1,12 @@
 import type { BonusPackId } from "@/constants/bonusPacks";
 import { QuizPackId, LetterSlot } from "@/constants/types";
+import { LEVEL1_YEAR } from "@/constants/game";
 
 const LEVEL1_MAIN_KEY = "3l2w_level1_main_complete";
 const LEVEL1_PACK_SCORES_KEY = "3l2w_level1_pack_scores";
 const LEVEL1_INTERSTITIAL_SHOWN_KEY = "3l2w_level1_interstitial_shown";
 const LEVEL1_TOTAL_SCORE_UNLOCKED_KEY = "3l2w_level1_total_score_unlocked";
-/** Best main-pack score per World Cup year — shown on the home level map. */
+/** Best main-pack score per Games year — shown on the home level map. */
 const MAIN_LEVEL_SCORES_KEY = "3l2w_main_level_scores";
 /** Bonus pack scores for levels other than 1966: { [year]: { [pack]: score } }. */
 const BONUS_PACK_SCORES_KEY = "3l2w_bonus_pack_scores";
@@ -170,7 +171,7 @@ export async function unlockTotalScore(): Promise<void> {
 
 /** True once the level's main quiz has been completed (unlocks its bonus quizzes). */
 export async function hasCompletedMainQuiz(year: number): Promise<boolean> {
-  if (year === 1966 && (await hasCompletedLevel1MainQuiz())) return true;
+  if (year === LEVEL1_YEAR && (await hasCompletedLevel1MainQuiz())) return true;
   return (await getMainLevelScore(year)) !== null;
 }
 
@@ -191,7 +192,7 @@ async function readBonusPackScoreStore(): Promise<StoredBonusPackScores> {
 
 /** Completed bonus pack scores for a level. 1966 reads the Level 1 store. */
 export async function getBonusPackScores(year: number): Promise<BonusPackScores> {
-  if (year === 1966) {
+  if (year === LEVEL1_YEAR) {
     const { setbacks, pivots, wins } = await getLevel1PackScores();
     const scores: BonusPackScores = {};
     if (setbacks) scores.setbacks = setbacks;
@@ -213,7 +214,7 @@ export async function saveBonusPackScore(
   correctCount: number,
   totalQuestions: number,
 ): Promise<void> {
-  if (year === 1966) {
+  if (year === LEVEL1_YEAR) {
     await saveLevel1PackScore(pack, score, correctCount, totalQuestions);
     return;
   }
@@ -255,10 +256,10 @@ export async function getMainLevelScores(): Promise<MainLevelScores> {
     }
 
     // Backfill 1966 from the older Level 1 pack store if needed.
-    if (!scores["1966"]) {
+    if (!scores[String(LEVEL1_YEAR)]) {
       const packs = await getLevel1PackScores();
       if (packs.main) {
-        scores["1966"] = {
+        scores[String(LEVEL1_YEAR)] = {
           score: packs.main.score,
           correctCount: packs.main.correctCount,
           totalQuestions: packs.main.totalQuestions,

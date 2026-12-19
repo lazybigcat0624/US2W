@@ -55,7 +55,7 @@ let preloadedRewarded: PreloadedRewarded | null = null;
 
 const AD_REQUEST_OPTIONS = {
   requestNonPersonalizedAdsOnly: true,
-  keywords: ["football", "soccer", "sports", "quiz", "england"],
+  keywords: ["olympics", "sports", "quiz", "usa"],
 };
 
 async function getMobileAds() {

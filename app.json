@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "3L2W",
-    "slug": "3l2w",
-    "version": "1.4.7-closed",
+    "name": "US2W",
+    "slug": "us2w",
+    "version": "0.1.0-demo",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "l3l2w",
+    "scheme": "us2w",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.imur.l2w3",
-      "version": "1.4.7",
+      "bundleIdentifier": "com.winsym.us2w",
+      "version": "0.1.0",
       "buildNumber": "1",
       "supportsTablet": false,
       "config": {
@@ -18,7 +18,7 @@
       }
     },
     "android": {
-      "package": "com.imur.l2w3",
+      "package": "com.winsym.us2w",
       "adaptiveIcon": {
         "backgroundColor": "#DC143C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 44
+      "versionCode": 1
     },
     "web": {
       "output": "single",
@@ -63,11 +63,7 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "debbf454-55ed-40ea-b7f2-b6f3e7601523"
-      }
-    },
-    "owner": "expodev1124"
+      "router": {}
+    }
   }
 }
