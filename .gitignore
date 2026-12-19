@@ -46,3 +46,6 @@ app-example
 
 # EAS local credentials (keystore passwords)
 credentials.json
+
+# Landing page: generated web demo
+landing/play/

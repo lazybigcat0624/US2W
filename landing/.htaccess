@@ -1,0 +1,6 @@
+# Apache / cPanel: serve the web demo's index.html for any /play/... route.
+RewriteEngine On
+RewriteRule ^privacy/?$ /privacy.html [L]
+RewriteCond %{REQUEST_URI} ^/play/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ /play/index.html [L]
