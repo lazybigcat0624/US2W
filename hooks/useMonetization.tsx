@@ -14,7 +14,7 @@ type MonetizationContextType = {
   isLoading: boolean;
   isBillingProductAvailable: boolean | null;
   removeAdsPrice: string | null;
-  purchaseRemoveAds: () => Promise<void>;
+  purchaseRemoveAds: () => Promise<boolean>;
   restorePurchases: () => Promise<boolean>;
   refreshMonetization: () => Promise<void>;
 };
@@ -67,6 +67,7 @@ export function MonetizationProvider({ children }: { children: ReactNode }) {
     if (purchased) {
       await refreshMonetization();
     }
+    return purchased;
   }, [refreshMonetization]);
 
   const restorePurchases = useCallback(async () => {

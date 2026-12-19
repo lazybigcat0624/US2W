@@ -45,7 +45,6 @@ export default function England1966Hero({
   onFixturesPress,
 }: England1966HeroProps) {
   const router = useRouter();
-  const base = `/wc/${year}`;
 
   const pillar = (label: string, emoji: string, onPress: () => void) => (
     <TouchableOpacity style={styles.pillar} onPress={onPress} activeOpacity={0.85}>

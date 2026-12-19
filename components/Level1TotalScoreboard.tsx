@@ -74,7 +74,7 @@ export default function Level1TotalScoreboard({
       </Text>
 
       <View style={styles.packList}>
-        {(Object.keys(PACK_LABELS) as Array<keyof typeof PACK_LABELS>).map((packId) => {
+        {(Object.keys(PACK_LABELS) as (keyof typeof PACK_LABELS)[]).map((packId) => {
           const meta = PACK_LABELS[packId];
           const entry = packScores[packId];
           return (

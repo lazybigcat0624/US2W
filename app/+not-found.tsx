@@ -20,7 +20,7 @@ export default function NotFoundScreen() {
         <Text style={styles.title}>404</Text>
         <Text style={styles.subtitle}>Page Not Found</Text>
         <Text style={styles.description}>
-          The page you're looking for doesn't exist or has been moved.
+          The page you&apos;re looking for doesn&apos;t exist or has been moved.
         </Text>
         <TouchableOpacity
           style={styles.button}
