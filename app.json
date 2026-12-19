@@ -2,7 +2,7 @@
   "expo": {
     "name": "3L2W",
     "slug": "3l2w",
-    "version": "1.4.6-closed",
+    "version": "1.4.7-closed",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "l3l2w",
@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "com.imur.l2w3",
-      "version": "1.4.6",
+      "version": "1.4.7",
       "buildNumber": "1",
       "supportsTablet": false,
       "config": {
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [],
-      "versionCode": 43
+      "versionCode": 44
     },
     "web": {
       "output": "single",
