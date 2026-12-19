@@ -153,6 +153,9 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
   const theme = get1966QuizTheme(pack);
   const actionButtonTheme = resolveActionButton(theme);
   const footerButtonTheme = resolveFooterButton(theme);
+  const fabArtBackdropStyle = theme.fabArtBackdrop
+    ? [styles.fabButtonFramed, theme.fabArtBackdrop]
+    : null;
   const playTitle = isMainPack ? `Q${quiz.index + 1}` : packTitle;
   const isLiveQuestion =
     allowPayback &&
@@ -833,6 +836,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
                   style={[
                     styles.fabButton,
                     isSmallPhone && styles.fabButtonSmall,
+                    fabArtBackdropStyle,
                     clueFabDimmed && styles.fabButtonDimmed,
                   ]}
                   hitSlop={6}
@@ -855,6 +859,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
                     style={[
                       styles.fabArtIcon,
                       isSmallPhone && styles.fabArtIconSmall,
+                      theme.fabArtBackdrop && styles.fabArtIconFramed,
+                      theme.fabArtBackdrop && isSmallPhone && styles.fabArtIconFramedSmall,
                     ]}
                     contentFit="contain"
                   />
@@ -869,6 +875,7 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
                   style={[
                     styles.fabButton,
                     isSmallPhone && styles.fabButtonSmall,
+                    fabArtBackdropStyle,
                     powerFabDisabled && styles.fabButtonDimmed,
                   ]}
                   hitSlop={6}
@@ -881,6 +888,8 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
                     style={[
                       styles.fabArtIcon,
                       isSmallPhone && styles.fabArtIconSmall,
+                      theme.fabArtBackdrop && styles.fabArtIconFramed,
+                      theme.fabArtBackdrop && isSmallPhone && styles.fabArtIconFramedSmall,
                     ]}
                     contentFit="contain"
                   />
@@ -1331,7 +1340,7 @@ export default function QuizLevelScreen() {
 
   const packTitle =
     isBonusRoute
-      ? packMeta.title
+      ? `${year} ${packMeta.title}`
       : `Level ${getDisplayLevel(year)} · ${year}`;
 
   if (!hasQuizForYear(year) || questions.length === 0) {
@@ -1370,7 +1379,7 @@ export default function QuizLevelScreen() {
         />
         <View style={styles.lockedWrap}>
           <Text style={styles.lockedEyebrow}>Bonus quiz locked</Text>
-          <Text style={styles.lockedTitle}>{packMeta.title}</Text>
+          <Text style={styles.lockedTitle}>{year} {packMeta.title}</Text>
           <Text style={styles.lockedBody}>
             Complete the main {year} quiz first to unlock Setbacks, Pivots, and Wins.
           </Text>
@@ -1518,6 +1527,15 @@ const styles = StyleSheet.create({
   },
   fabArtIconAd: {
     opacity: 0.9,
+  },
+  /** Art icon inside a backing circle — smaller so it sits within the ring. */
+  fabArtIconFramed: {
+    width: 24,
+    height: 24,
+  },
+  fabArtIconFramedSmall: {
+    width: 21,
+    height: 21,
   },
   fabTokenBadge: {
     position: "absolute",

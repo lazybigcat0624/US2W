@@ -85,7 +85,7 @@ type AnswerSlotProps = {
   gridEmptySize: number;
   disabled?: boolean;
   onRemoveFromSlot: (slotIndex: number) => void;
-  onMeasure: (index: number, layout: LayoutRectangle) => void;
+  onRegister: (index: number, node: View | null) => void;
 };
 
 function AnswerSlot({
@@ -94,20 +94,12 @@ function AnswerSlot({
   gridEmptySize,
   disabled,
   onRemoveFromSlot,
-  onMeasure,
+  onRegister,
 }: AnswerSlotProps) {
   const isLocked = Boolean(slot.locked);
-  const slotRef = useRef<View>(null);
 
   return (
-    <View
-      ref={slotRef}
-      onLayout={() => {
-        slotRef.current?.measureInWindow((x, y, width, height) => {
-          onMeasure(slot.index, { x, y, width, height });
-        });
-      }}
-    >
+    <View ref={(node) => onRegister(slot.index, node)}>
       <Pressable
         disabled={disabled || isLocked || slot.letter === null}
         onPress={() => onRemoveFromSlot(slot.index)}
@@ -333,37 +325,60 @@ export default function LetterGridQuiz({
     minTileSize - 4,
     Math.round(tileSize * (isSmallPhone ? 0.8 : 0.78)),
   );
-  const slotLayouts = useRef<SlotLayout[]>([]);
+  const slotRefs = useRef<(View | null)[]>([]);
   const availableTileIds = useMemo(
     () => new Set(availableTiles.map((tile) => tile.id)),
     [availableTiles],
   );
 
-  const registerSlotLayout = useCallback((index: number, layout: LayoutRectangle) => {
-    slotLayouts.current[index] = { ...layout, index };
+  const registerSlotRef = useCallback((index: number, node: View | null) => {
+    slotRefs.current[index] = node;
   }, []);
 
-  const findSlotAtPoint = useCallback((x: number, y: number) => {
-    return slotLayouts.current.find(
-      (layout) =>
-        layout &&
-        x >= layout.x &&
-        x <= layout.x + layout.width &&
-        y >= layout.y &&
-        y <= layout.y + layout.height,
-    );
-  }, []);
+  /**
+   * Measure every answer slot at drop time. Positions cached at layout time go
+   * stale once the quiz scrolls or content above the grid changes height, and
+   * a drop then lands in the wrong slot (or none, falling back to the first
+   * empty one).
+   */
+  const measureSlots = useCallback(
+    () =>
+      Promise.all(
+        slotRefs.current.slice(0, slots.length).map(
+          (node, index) =>
+            new Promise<SlotLayout | null>((resolve) => {
+              if (!node) {
+                resolve(null);
+                return;
+              }
+              node.measureInWindow((x, y, width, height) =>
+                resolve({ x, y, width, height, index }),
+              );
+            }),
+        ),
+      ),
+    [slots.length],
+  );
 
   const handleDrop = useCallback(
     (tileId: string, x: number, y: number) => {
-      const target = findSlotAtPoint(x, y);
-      if (target) {
-        onPlaceTile(tileId, target.index);
-        return;
-      }
-      onPlaceTileFirstEmpty(tileId);
+      void measureSlots().then((layouts) => {
+        const target = layouts.find(
+          (layout) =>
+            layout !== null &&
+            x >= layout.x &&
+            x <= layout.x + layout.width &&
+            y >= layout.y &&
+            y <= layout.y + layout.height,
+        );
+        if (target) {
+          onPlaceTile(tileId, target.index);
+          return;
+        }
+        onPlaceTileFirstEmpty(tileId);
+      });
     },
-    [findSlotAtPoint, onPlaceTile, onPlaceTileFirstEmpty],
+    [measureSlots, onPlaceTile, onPlaceTileFirstEmpty],
   );
 
   let slotCursor = 0;
@@ -397,7 +412,7 @@ export default function LetterGridQuiz({
                       gridEmptySize={gridEmptySize}
                       disabled={disabled}
                       onRemoveFromSlot={onRemoveFromSlot}
-                      onMeasure={registerSlotLayout}
+                      onRegister={registerSlotRef}
                     />
                   );
                 })}

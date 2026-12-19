@@ -36,7 +36,7 @@ export const QUIZ_1966_SETBACKS: QuizQuestion[] = [
     pictureLabel: "Dangerous tackle",
     hint: "DANGEROUS TACKLE",
     answer: "NOBBY STILES",
-    fact: "Stiles was later booked and fined.",
+    fact: "Stiles was later booked.",
   },
   {
     id: 104,

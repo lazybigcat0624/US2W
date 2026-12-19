@@ -60,6 +60,11 @@ export type QuizScreenTheme = {
   watchAdButton?: QuizButtonTheme;
   /** Results / total scoreboard — light card needs dark text */
   summaryTone?: "light" | "dark";
+  /**
+   * Circle behind the Clue and Power icons. Their art is yellow, so light
+   * backgrounds (Wins) need a dark backing to keep them visible.
+   */
+  fabArtBackdrop?: { backgroundColor: string; borderColor: string };
 };
 
 /** Progress bar fill — bright green (Main Quiz). */
@@ -163,6 +168,10 @@ const WINS_THEME: QuizScreenTheme = {
     disabledTextColor: "#1E293B",
   },
   summaryTone: "light",
+  fabArtBackdrop: {
+    backgroundColor: "#1E3A8A",
+    borderColor: "#0F172A",
+  },
 };
 
 export function get1966QuizTheme(pack: QuizPackId): QuizScreenTheme {

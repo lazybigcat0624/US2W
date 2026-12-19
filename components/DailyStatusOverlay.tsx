@@ -13,9 +13,10 @@ type Props = {
 };
 
 /**
- * Full-screen "Daily Status" shown once per cold start, after the splash, when
- * the player has an active streak. Auto-closes to Home after `durationMs`;
- * a tap anywhere outside the play button also closes it.
+ * Full-screen "Daily Status" shown on launch (after the splash) and when the
+ * player returns to the app after a while, if they have an active streak.
+ * Auto-closes to Home after `durationMs`; a tap anywhere outside the play
+ * button also closes it.
  */
 export default function DailyStatusOverlay({
   streakCount,
