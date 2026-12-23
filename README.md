@@ -1,7 +1,7 @@
 # US2W Olympic Quiz (demo)
 
 A short playable demo built on the 3L2W app's format and mechanics: Team USA at
-the London 2012 Olympic Games, 10 questions.
+the London 2012 Olympic Games, 12 questions.
 
 ## Run
 
@@ -16,7 +16,7 @@ npm run web:export   # static web build in dist/ for the landing page
 | What | File |
 |---|---|
 | Featured Games (Level 1), titles, demo ad-free switch | `constants/game.ts` |
-| The 10 questions | `constants/quiz2012.ts` (sample content until the real clues arrive) |
+| The 12 questions | `constants/quiz2012.ts` |
 | Games on the level map | `constants/wcdata.ts` |
 | Logo, icon, splash | `assets/images/` (temporary, cut from the mockup) |
 
