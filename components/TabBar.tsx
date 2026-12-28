@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { UI } from "@/constants/uiTheme";
 import { usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,7 +49,7 @@ export default function TabBar() {
           <Ionicons
             name={isActive("/") ? "home" : "home-outline"}
             size={24}
-            color={isActive("/") ? "#FFD700" : "#FFFFFF"}
+            color={isActive("/") ? UI.tabBar.activeIcon : UI.tabBar.icon}
           />
           <Text style={[styles.tabLabel, isActive("/") && styles.tabLabelActive]}>
             Home
@@ -62,7 +63,7 @@ export default function TabBar() {
           <Ionicons
             name={isActive("/plans") ? "shield-checkmark" : "shield-checkmark-outline"}
             size={24}
-            color={isActive("/plans") ? "#FFD700" : "#FFFFFF"}
+            color={isActive("/plans") ? UI.tabBar.activeIcon : UI.tabBar.icon}
           />
           <Text style={[styles.tabLabel, isActive("/plans") && styles.tabLabelActive]}>
             Remove Ads
@@ -76,7 +77,7 @@ export default function TabBar() {
           <Ionicons
             name={isActive("/help") ? "help-circle" : "help-circle-outline"}
             size={24}
-            color={isActive("/help") ? "#FFD700" : "#FFFFFF"}
+            color={isActive("/help") ? UI.tabBar.activeIcon : UI.tabBar.icon}
           />
           <Text style={[styles.tabLabel, isActive("/help") && styles.tabLabelActive]}>
             Help
@@ -90,7 +91,7 @@ export default function TabBar() {
           <Ionicons
             name={isActive("/feedback") ? "chatbubble-ellipses" : "chatbubble-ellipses-outline"}
             size={24}
-            color={isActive("/feedback") ? "#FFD700" : "#FFFFFF"}
+            color={isActive("/feedback") ? UI.tabBar.activeIcon : UI.tabBar.icon}
           />
           <Text
             style={[styles.tabLabel, isActive("/feedback") && styles.tabLabelActive]}
@@ -109,7 +110,7 @@ export default function TabBar() {
             <Ionicons
               name={showSignupModal ? "person" : "person-outline"}
               size={24}
-              color={showSignupModal ? "#FFD700" : "#FFFFFF"}
+              color={showSignupModal ? UI.tabBar.activeIcon : UI.tabBar.icon}
             />
             <Text style={[styles.tabLabel, showSignupModal && styles.tabLabelActive]}>
               Sign Up
@@ -127,7 +128,7 @@ export default function TabBar() {
             <Ionicons
               name={isActive("/settings") ? "settings" : "settings-outline"}
               size={24}
-              color={isActive("/settings") ? "#FFD700" : "#FFFFFF"}
+              color={isActive("/settings") ? UI.tabBar.activeIcon : UI.tabBar.icon}
             />
             <Text style={[styles.tabLabel, isActive("/settings") && styles.tabLabelActive]}>
               Settings
@@ -151,7 +152,9 @@ export default function TabBar() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: "#DC143C",
+    backgroundColor: UI.tabBar.bg,
+    borderTopWidth: UI.tabBar.borderTop ? 1 : 0,
+    borderTopColor: UI.tabBar.borderTop ?? "transparent",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -173,17 +176,17 @@ const styles = StyleSheet.create({
     borderTopColor: "transparent",
   },
   tabButtonActive: {
-    backgroundColor: "#7F1D1D",
-    borderTopColor: "#FFD700",
+    backgroundColor: UI.tabBar.activeBg,
+    borderTopColor: UI.tabBar.activeBorder,
   },
   tabLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: UI.tabBar.label,
     marginTop: 4,
     textAlign: "center",
   },
   tabLabelActive: {
-    color: "#FFD700",
+    color: UI.tabBar.activeLabel,
   },
 });

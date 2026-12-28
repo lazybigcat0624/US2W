@@ -1,4 +1,5 @@
 import { QuizPackId } from "@/constants/types";
+import { UI } from "@/constants/uiTheme";
 
 /** Clear / Clue — bright blue with white text (all quizzes). */
 export const QUIZ_ACTION_BUTTON = {
@@ -9,12 +10,12 @@ export const QUIZ_ACTION_BUTTON = {
 
 /** Check / Next — orange button, yellow text (all quizzes). */
 export const QUIZ_FOOTER_BUTTON = {
-  backgroundColor: "#FFA500",
-  borderColor: "#FFCA28",
-  textColor: "#FFEB3B",
-  disabledBackgroundColor: "#FFB020",
-  disabledBorderColor: "#FFCC66",
-  disabledTextColor: "#7F1D1D",
+  backgroundColor: UI.quiz.checkBg,
+  borderColor: UI.quiz.checkBorder,
+  textColor: UI.quiz.checkText,
+  disabledBackgroundColor: UI.quiz.checkDisabledBg,
+  disabledBorderColor: UI.quiz.checkDisabledBorder,
+  disabledTextColor: UI.quiz.checkDisabledText,
 } as const;
 
 /** Watch ad for clue — default for dark quiz cards. */
@@ -79,19 +80,41 @@ const PROGRESS_WINS = "#EAB308";
 /** Main Quiz — single dominant brown across screen, content, and footer. */
 const MAIN_BROWN = "#4A372F";
 
-const MAIN_THEME: QuizScreenTheme = {
-  screenBg: MAIN_BROWN,
-  cardBg: MAIN_BROWN,
-  cardBorder: MAIN_BROWN,
-  titleColor: "#F8FAFC",
-  hintColor: "#FFD700",
-  progressTrack: "#3A2A24",
-  progressFill: PROGRESS_MAIN,
-  footerBg: MAIN_BROWN,
-  correctLabelColor: "#4ADE80",
-  factBoxBg: "rgba(0, 0, 0, 0.28)",
-  factTextColor: "#F8FAFC",
-};
+const MAIN_THEME: QuizScreenTheme =
+  UI.id === "classic"
+    ? {
+        screenBg: MAIN_BROWN,
+        cardBg: MAIN_BROWN,
+        cardBorder: MAIN_BROWN,
+        titleColor: "#F8FAFC",
+        hintColor: "#FFD700",
+        progressTrack: "#3A2A24",
+        progressFill: PROGRESS_MAIN,
+        footerBg: MAIN_BROWN,
+        correctLabelColor: "#4ADE80",
+        factBoxBg: "rgba(0, 0, 0, 0.28)",
+        factTextColor: "#F8FAFC",
+      }
+    : {
+        screenBg: UI.quiz.screenBg,
+        cardBg: UI.quiz.screenBg,
+        cardBorder: UI.quiz.screenBg,
+        titleColor: UI.quiz.titleColor,
+        hintColor: UI.quiz.hintColor,
+        bodyTextColor: UI.quiz.bodyText,
+        progressTrack: UI.quiz.progressTrack,
+        progressFill: UI.quiz.progressFill,
+        footerBg: UI.quiz.screenBg,
+        correctLabelColor: UI.quiz.correct,
+        factBoxBg: UI.quiz.factBoxBg,
+        factBoxBorder: UI.quiz.factBoxBorder,
+        factTextColor: UI.quiz.factText,
+        summaryTone: UI.statusBar === "dark" ? "light" : "dark",
+        fabArtBackdrop:
+          UI.statusBar === "dark"
+            ? { backgroundColor: UI.quiz.tileBg, borderColor: UI.quiz.tileBorder }
+            : undefined,
+      };
 
 /** Navy & cyan — bonus hub after main quiz (distinct from quiz packs). */
 export const BONUS_HUB_THEME: QuizScreenTheme = {

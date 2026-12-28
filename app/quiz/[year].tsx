@@ -1,4 +1,5 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
+import { UI } from "@/constants/uiTheme";
 import HelpModal from "@/components/HelpModal";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
 import Level1CompleteScreen from "@/components/Level1CompleteScreen";
@@ -523,10 +524,12 @@ function QuizPlay({ year, pack, questions, packTitle, onBack, onProgressSaved, a
     const showCongratulations = quiz.correctCount === quiz.totalQuestions;
     const completionTheme = isMainWithBonus ? BONUS_HUB_THEME : theme;
     const isLightSummary = (completionTheme.summaryTone ?? "dark") === "light";
-    const summaryAccent = isLightSummary ? "#1E3A8A" : "#FFD700";
+    // US2W themes colour the main-quiz results; packs keep their own look.
+    const useUiAccent = UI.id !== "classic" && completionTheme === get1966QuizTheme("main");
+    const summaryAccent = useUiAccent ? UI.quiz.accent : isLightSummary ? "#1E3A8A" : "#FFD700";
     const summaryMuted = isLightSummary ? "#334155" : (theme.bodyTextColor ?? "#E2E8F0");
-    const summaryActionBorder = isLightSummary ? "#1E3A8A" : "#FFD700";
-    const summaryActionText = isLightSummary ? "#1E3A8A" : "#FFD700";
+    const summaryActionBorder = useUiAccent ? UI.quiz.accent : isLightSummary ? "#1E3A8A" : "#FFD700";
+    const summaryActionText = useUiAccent ? UI.quiz.accent : isLightSummary ? "#1E3A8A" : "#FFD700";
 
     if (level1Complete && packScores) {
       return (

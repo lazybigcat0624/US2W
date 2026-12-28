@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { UI } from "@/constants/uiTheme";
 
 type QuizPointsBarProps = {
   points: number;
@@ -20,13 +21,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   label: {
-    color: "rgba(255, 255, 255, 0.85)",
+    color: UI.header.pointsLabel,
     fontSize: 9,
     fontWeight: "800",
     letterSpacing: 1.2,
   },
   value: {
-    color: "#FFD700",
+    color: UI.header.pointsValue,
     fontSize: 20,
     fontWeight: "900",
     lineHeight: 22,

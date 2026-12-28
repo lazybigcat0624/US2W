@@ -1,4 +1,5 @@
 import { useDailyHabit } from "@/hooks/useDailyHabit";
+import { UI } from "@/constants/uiTheme";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LEVEL1_YEAR } from "@/constants/game";
@@ -62,7 +63,7 @@ export default function DailyChallengeCard({ compact = false }: Props) {
   );
 }
 
-const NAVY = "#0F172A";
+const NAVY = UI.home.dailyTitle;
 
 const styles = StyleSheet.create({
   // Soft yellow card (per the approved mock-up) so it reads lighter than the
@@ -75,9 +76,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 16,
-    backgroundColor: "#FDF0A6",
+    backgroundColor: UI.home.dailyBg,
     borderWidth: 1.5,
-    borderColor: "#FCD34D",
+    borderColor: UI.home.dailyBorder,
     flexShrink: 0,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 15,
     fontWeight: "600",
-    color: "#1C1917",
+    color: UI.home.dailyText,
   },
   streakCompact: {
     marginTop: 3,
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 12,
-    backgroundColor: "#FFD84D",
+    backgroundColor: UI.home.dailyChipBg,
   },
   rankChipCompact: {
     minWidth: 62,
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   rankValue: {
     fontSize: 19,
     fontWeight: "900",
-    color: NAVY,
+    color: UI.home.dailyChipText,
   },
   rankValueCompact: {
     fontSize: 15,
@@ -153,6 +154,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
     fontSize: 11,
     fontWeight: "600",
-    color: "#1C1917",
+    color: UI.home.dailyChipText,
   },
 });

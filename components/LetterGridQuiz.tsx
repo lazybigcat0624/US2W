@@ -1,4 +1,5 @@
 import { LetterSlot, LetterTile } from "@/constants/types";
+import { UI } from "@/constants/uiTheme";
 import { QUIZ_ACTION_BUTTON } from "@/constants/quizThemes";
 import type { QuizButtonTheme } from "@/constants/quizThemes";
 import { answerToRowWordGroups } from "@/utils/letterQuiz";
@@ -527,10 +528,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   slot: {
-    borderRadius: 8,
+    borderRadius: UI.quiz.tileRadius + 2,
     borderWidth: 2,
-    borderColor: "#8B6914",
-    backgroundColor: "#D4A574",
+    borderColor: UI.quiz.slotBorder,
+    backgroundColor: UI.quiz.slotBg,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -572,10 +573,10 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   tile: {
-    borderRadius: 6,
-    backgroundColor: "#F5E6C8",
+    borderRadius: UI.quiz.tileRadius,
+    backgroundColor: UI.quiz.tileBg,
     borderWidth: 2,
-    borderColor: "#8B6914",
+    borderColor: UI.quiz.tileBorder,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -585,7 +586,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   tileLetter: {
-    color: "#0F172A",
+    color: UI.quiz.tileText,
     fontWeight: "900",
     fontSize: 22,
   },

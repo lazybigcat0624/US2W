@@ -1,4 +1,5 @@
 import { BRAND_LOGO_ASPECT } from '@/constants/branding';
+import { UI } from "@/constants/uiTheme";
 import { ReactNode } from 'react';
 import {
   Pressable,
@@ -191,7 +192,9 @@ export default function AppScreenHeader({
 
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: '#DC143C',
+    backgroundColor: UI.header.bg,
+    borderBottomWidth: UI.header.borderBottom ? 3 : 0,
+    borderBottomColor: UI.header.borderBottom ?? 'transparent',
     paddingBottom: 8,
     paddingHorizontal: 8,
     flexShrink: 0,
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    color: '#FFD700',
+    color: UI.header.title,
     fontWeight: '700',
     letterSpacing: 0.5,
     textAlign: 'center',
@@ -251,7 +254,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   subtitle: {
-    color: '#FFFFFF',
+    color: UI.header.subtitle,
     fontWeight: '700',
     marginTop: 2,
     textAlign: 'center',

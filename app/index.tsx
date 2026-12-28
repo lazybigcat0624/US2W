@@ -1,4 +1,5 @@
 import AppScreenHeader from '@/components/AppScreenHeader';
+import { UI } from "@/constants/uiTheme";
 import { APP_TITLE, LEVEL1_YEAR, PROMO_BUTTON, PROMO_TITLE } from '@/constants/game';
 import DailyChallengeCard from '@/components/DailyChallengeCard';
 import WCGrid from '@/components/wcgrid';
@@ -14,7 +15,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style={UI.statusBar} />
       <AppScreenHeader
         title={APP_TITLE}
         subtitle="BY WINSYM"
@@ -31,7 +32,7 @@ export default function HomeScreen() {
         >
           <View style={styles.promoBanner}>
             <LinearGradient
-              colors={['#0f172a', '#7f1d1d', '#0f172a']}
+              colors={UI.home.promoGradient}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={[
@@ -81,7 +82,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: UI.home.bg,
   },
   contentWrapper: {
     flex: 1,
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
   },
   wccontainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: UI.home.bg,
     overflow: 'hidden',
     padding: 20,
     gap: 12,
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   promoTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: UI.home.promoTitle,
     textAlign: 'center',
     lineHeight: 24,
   },
@@ -140,7 +141,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   promoPlayButton: {
-    backgroundColor: '#FBBF24',
+    backgroundColor: UI.home.promoButtonBg,
     borderRadius: 14,
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   promoPlayButtonText: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#0F172A',
+    color: UI.home.promoButtonText,
     letterSpacing: 0.5,
   },
   promoPlayButtonTextSmall: {

@@ -1,4 +1,5 @@
 import UsFlag from '@/components/UsFlag';
+import { UI } from "@/constants/uiTheme";
 import QuizPointsBar from '@/components/QuizPointsBar';
 import { BRAND_FLAG_WIDTH } from '@/constants/branding';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +36,7 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
             style={styles.backButton}
             accessibilityLabel="Go back"
           >
-            <Ionicons name="chevron-back" size={28} color="#FFD700" />
+            <Ionicons name="chevron-back" size={28} color={UI.header.icon} />
           </Pressable>
         </View>
       </View>
@@ -45,7 +46,9 @@ export default function QuizScreenHeader({ points, onBack }: QuizScreenHeaderPro
 
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: '#DC143C',
+    backgroundColor: UI.header.bg,
+    borderBottomWidth: UI.header.borderBottom ? 3 : 0,
+    borderBottomColor: UI.header.borderBottom ?? 'transparent',
     paddingBottom: 4,
     paddingHorizontal: 12,
   },

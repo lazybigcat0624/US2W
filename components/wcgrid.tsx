@@ -1,4 +1,5 @@
 import { AUTHORED_QUIZ_YEARS } from "@/constants/quizzes";
+import { UI } from "@/constants/uiTheme";
 import { WCDATATYPE } from "@/constants/types";
 import { WC_DATA } from "@/constants/wcdata";
 import { getMainLevelScores, MainLevelScores } from "@/utils/quizProgress";
@@ -271,16 +272,16 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   wcButtonLocked: {
-    backgroundColor: "#E2E8F0",
+    backgroundColor: UI.home.tileLockedBg,
     borderWidth: 2,
-    borderColor: "#CBD5E1",
+    borderColor: UI.home.tileLockedBorder,
     opacity: 0.92,
   },
   wcButton1966: {
-    backgroundColor: "#FFD700",
+    backgroundColor: UI.home.tileActiveBg,
     borderWidth: 3,
-    borderColor: "#F59E0B",
-    shadowColor: "#FCD34D",
+    borderColor: UI.home.tileActiveBorder,
+    shadowColor: UI.home.tileActiveGlow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.5,
     shadowRadius: 12,
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
   },
   wcYear1966: {
     fontSize: 24,
-    color: "#1C1917",
+    color: UI.home.tileActiveText,
     fontWeight: "800",
     textShadowColor: "rgba(0, 0, 0, 0.1)",
     textShadowOffset: { width: 0, height: 2 },
@@ -308,7 +309,7 @@ const styles = StyleSheet.create({
     fontSize: 19,
   },
   wcYearLocked: {
-    color: "#64748B",
+    color: UI.home.tileLockedText,
     fontWeight: "800",
   },
   wcVenue: {
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
   },
   wcVenue1966: {
     fontSize: 15,
-    color: "#1C1917",
+    color: UI.home.tileActiveSub,
     fontWeight: "600",
     textShadowColor: "rgba(0, 0, 0, 0.1)",
     textShadowOffset: { width: 0, height: 1 },
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   wcVenueLocked: {
-    color: "#94A3B8",
+    color: UI.home.tileLockedSub,
     fontWeight: "600",
   },
   wcVenueDidNotQualify: {
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 999,
-    backgroundColor: "#F59E0B",
+    backgroundColor: UI.home.trophyBg,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 3,
@@ -402,7 +403,7 @@ const styles = StyleSheet.create({
     height: 28,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(15, 23, 42, 0.9)",
+    backgroundColor: UI.home.lockBadgeBg,
     borderWidth: 2,
     borderColor: "#FFFFFF",
     shadowColor: "#000",
@@ -422,7 +423,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "#334155",
+    backgroundColor: UI.home.comingSoonBg,
   },
   comingSoonBadgeSmall: {
     bottom: 2,
@@ -432,7 +433,7 @@ const styles = StyleSheet.create({
   comingSoonText: {
     fontSize: 8,
     fontWeight: "800",
-    color: "#F8FAFC",
+    color: UI.home.comingSoonText,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: "#0F172A",
+    backgroundColor: UI.home.tileBadgeBg,
   },
   quizBadgeSmall: {
     bottom: 2,
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   quizBadgeText: {
     fontSize: 8,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: UI.home.tileBadgeText,
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
