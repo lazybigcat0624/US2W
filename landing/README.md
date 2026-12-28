@@ -38,7 +38,4 @@ Deploy from the machine, not via Git import: `landing/play` is not in git.
 
 ## Placeholders to replace
 
-- `assets/photo-track.jpg`, `assets/photo-stopwatch.jpg`, `assets/photo-medal.jpg`:
-  cut from a screenshot of the Base44 page (low-res, stopwatch cropped short).
-  Replace with the original image files from Base44, same names.
 - `assets/og-image.png`: link-preview image (1200×630), still the old red US2W design.
