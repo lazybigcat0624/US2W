@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { SIMPLE_DEMO, useDemoPalette } from "@/constants/demoTheme";
 import { UI } from "@/constants/uiTheme";
 import { usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -9,6 +10,52 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 // import SignUpModal from "./SignUpModal";
 
 export default function TabBar() {
+  return SIMPLE_DEMO ? <DemoTabBar /> : <FullTabBar />;
+}
+
+/** The demo's bar: Home only, shown on every screen including the quiz. */
+function DemoTabBar() {
+  const p = useDemoPalette();
+  const router = useRouter();
+  const pathname = usePathname();
+  const insets = useSafeAreaInsets();
+  const onHome = pathname === "/" || pathname === "/index";
+  return (
+    <View
+      style={[
+        demoStyles.bar,
+        {
+          backgroundColor: p.tabBg,
+          borderTopColor: p.line,
+          paddingBottom: Math.max(insets.bottom, 10),
+        },
+      ]}
+    >
+      <Pressable
+        onPress={() => (onHome ? undefined : router.replace("/" as never))}
+        style={demoStyles.tab}
+        accessibilityRole="button"
+        accessibilityLabel="Home"
+      >
+        <Ionicons name="home-outline" size={28} color={p.red} />
+        <Text style={[demoStyles.label, { color: p.red }]}>Home</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const demoStyles = StyleSheet.create({
+  bar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  tab: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 2 },
+  label: { marginTop: 3, fontSize: 13, fontWeight: "500" },
+});
+
+function FullTabBar() {
   // const { isLoggedIn } = useSubscription();
   // const { level1MainComplete, refreshLevel1Progress } = useLevel1Progress();
   const router = useRouter();

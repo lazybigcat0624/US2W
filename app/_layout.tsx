@@ -1,4 +1,5 @@
 import DailyStatusOverlay from "@/components/DailyStatusOverlay";
+import { SIMPLE_DEMO } from "@/constants/demoTheme";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import TabBar from "@/components/TabBar";
 import { MonetizationProvider } from "@/hooks/useMonetization";
@@ -137,7 +138,7 @@ export default function RootLayout() {
                 <Stack.Screen name="wc-detail" />
               </Stack>
               <TabBar />
-              {dailyStatus ? (
+              {dailyStatus && !SIMPLE_DEMO ? (
                 <DailyStatusOverlay
                   streakCount={dailyStatus.streakCount}
                   challenge={dailyStatus.challenge}

@@ -4,7 +4,7 @@ import { QUIZ_ACTION_BUTTON } from "@/constants/quizThemes";
 import type { QuizButtonTheme } from "@/constants/quizThemes";
 import { answerToRowWordGroups } from "@/utils/letterQuiz";
 import { useScreenLayout } from "@/utils/responsive";
-import { useCallback, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef } from "react";
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, type NativeGesture } from "react-native-gesture-handler";
 import Animated, {
@@ -15,6 +15,17 @@ import Animated, {
 } from "react-native-reanimated";
 
 type SlotLayout = LayoutRectangle & { index: number };
+
+/** Optional colours for slots and tiles (the US2W demo's dark/light modes). */
+export type TilePalette = {
+  slotBg: string;
+  slotBorder: string;
+  tileBg: string;
+  tileBorder: string;
+  tileText: string;
+};
+
+export const TilePaletteContext = createContext<TilePalette | null>(null);
 
 type LetterGridQuizProps = {
   answer: string;
@@ -73,9 +84,30 @@ function ScrabbleTileFace({ letter, style }: ScrabbleTileFaceProps) {
       : 42;
   const letterSize = size <= 34 ? 16 : size <= 38 ? 18 : 22;
 
+  const palette = useContext(TilePaletteContext);
   return (
-    <View style={[styles.tile, style]}>
-      <Text style={[styles.tileLetter, { fontSize: letterSize }]}>{letter}</Text>
+    <View
+      style={[
+        styles.tile,
+        palette && {
+          backgroundColor: palette.tileBg,
+          borderColor: palette.tileBorder,
+          borderWidth: 1,
+          borderRadius: 8,
+          shadowOpacity: 0.12,
+        },
+        style,
+      ]}
+    >
+      <Text
+        style={[
+          styles.tileLetter,
+          { fontSize: letterSize },
+          palette && { color: palette.tileText, fontWeight: "800" },
+        ]}
+      >
+        {letter}
+      </Text>
     </View>
   );
 }
@@ -98,6 +130,7 @@ function AnswerSlot({
   onRegister,
 }: AnswerSlotProps) {
   const isLocked = Boolean(slot.locked);
+  const palette = useContext(TilePaletteContext);
 
   return (
     <View ref={(node) => onRegister(slot.index, node)}>
@@ -117,7 +150,14 @@ function AnswerSlot({
             style={[
               styles.slot,
               { width: gridEmptySize, height: gridEmptySize },
-              isLocked ? styles.slotLocked : null,
+              palette && {
+                backgroundColor: palette.slotBg,
+                borderColor: palette.slotBorder,
+                borderRadius: 8,
+                shadowOpacity: 0,
+                elevation: 0,
+              },
+              isLocked && !palette ? styles.slotLocked : null,
             ]}
           />
         )}

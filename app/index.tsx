@@ -1,4 +1,6 @@
 import AppScreenHeader from '@/components/AppScreenHeader';
+import DemoHome from '@/components/demo/DemoHome';
+import { SIMPLE_DEMO } from '@/constants/demoTheme';
 import { UI } from "@/constants/uiTheme";
 import { APP_TITLE, LEVEL1_YEAR, PROMO_BUTTON, PROMO_TITLE } from '@/constants/game';
 import DailyChallengeCard from '@/components/DailyChallengeCard';
@@ -9,7 +11,11 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function HomeScreen() {
+export default function HomeRoute() {
+  return SIMPLE_DEMO ? <DemoHome /> : <HomeScreen />;
+}
+
+function HomeScreen() {
   const router = useRouter();
   const { isSmallPhone, isVeryShortPhone } = useScreenLayout();
 

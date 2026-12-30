@@ -1,4 +1,6 @@
 import AppScreenHeader from "@/components/AppScreenHeader";
+import DemoQuiz from "@/components/demo/DemoQuiz";
+import { SIMPLE_DEMO } from "@/constants/demoTheme";
 import { UI } from "@/constants/uiTheme";
 import HelpModal from "@/components/HelpModal";
 import LetterGridQuiz from "@/components/LetterGridQuiz";
@@ -1294,7 +1296,14 @@ function BonusHubScreen({
   );
 }
 
-export default function QuizLevelScreen() {
+export default function QuizRoute() {
+  const params = useLocalSearchParams<{ year?: string }>();
+  const year = params.year ? Number(params.year) : LEVEL1_YEAR;
+  if (SIMPLE_DEMO) return <DemoQuiz questions={getQuizQuestions(year, "main")} />;
+  return <QuizLevelScreen />;
+}
+
+function QuizLevelScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ year?: string; pack?: string; retry?: string }>();
   const year = params.year ? Number(params.year) : LEVEL1_YEAR;
